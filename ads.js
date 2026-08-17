@@ -6,13 +6,16 @@
    and served at /api/ads/weights). Better-earning networks win more slots; a
    10% exploration floor keeps sampling the others so weights stay fresh.
 
-   GO LIVE:
-   1. Create zones/spots on each network for the site, paste IDs into AD_CONFIG.
+   STATUS: ExoClick is LIVE (zones below, ADS_ENABLED=true on index + watch).
+   The other networks are still dark — they fire only once their ids are filled in.
+
+   TO ADD A NETWORK:
+   1. Create zones/spots for the site, paste IDs into AD_CONFIG. For ExoClick copy
+      the ins class AND the ad-provider host per zone — both vary by zone.
    2. Any network without a first-class block (Adsterra, HilltopAds, …): paste
       the "get code" snippet into raw[placement] (display/native) or popunder[]
       (popunder) or headSnippets[] (site-wide tags).
-   3. Set window.ADS_ENABLED = true at the top of the page.
-   4. Add the reporting API keys on the backend (EXOCLICK_API_TOKEN, …) so the
+   3. Add the reporting API keys on the backend (EXOCLICK_API_TOKEN, …) so the
       dashboard + performance rotation get real numbers.
 
    A unit fires only if ADS_ENABLED && its network enabled && its id/snippet set.
@@ -21,7 +24,18 @@
 (function () {
   window.AD_CONFIG = window.AD_CONFIG || {
     primary: "exoclick",                        // network favored for every slot until real eCPM data exists
-    exoclick: { enabled: true, class: "eas6a97888e31", zones: { outstream: "", multiformat: "", native: "", slider: "", interstitial: "" } },
+    // ExoClick — publisher account "34vault", site 34vaultvideo (site id 1108842).
+    // Zones live at Sites & Zones → Zones; cls/host are copied from each zone's HTML tag.
+    exoclick: {
+      enabled: true, class: "eas6a97888e2", host: "a.magsrv.com",
+      zones: {
+        multiformat:  { id: "6003904", cls: "eas6a97888e38" },  // Multi-Format: 300x250 banner + native compete
+        native:       { id: "6003896", cls: "eas6a97888e20" },  // Recommendation Widget, 2x2 desktop / 1x2 mobile
+        outstream:    { id: "6003898", cls: "eas6a97888e37" },  // Outstream Video, responsive, hides 1h once closed
+        interstitial: { id: "6003902", cls: "eas6a97888e33", host: "a.pemsrv.com" },  // Mobile Fullpage, capped 1/12h
+        slider:       ""                                        // no zone; nothing in ads.js serves this slot
+      }
+    },
     trafficstars: { enabled: true, spots: { popunder: "", video: "", native: "" }, popCount: 3, popWindow: 1800 },
     juicyads: { enabled: true, zones: { multiformat: "", native: "" } },
     // Per-placement raw tags from ANY other network. Either a snippet string, OR an
@@ -72,20 +86,36 @@
 
   // ─────────── ExoClick ───────────
   var exo = CFG.exoclick || {};
-  function exoOn(fmt) { return exo.enabled && exo.zones && exo.zones[fmt]; }
-  function exoProvider() {
-    if (document.querySelector('script[src*="magsrv.com/ad-provider"]')) return;
-    var s = document.createElement("script"); s.async = true; s.src = "https://a.magsrv.com/ad-provider.js"; document.head.appendChild(s);
+  // A zone entry is either "6003904" or {id, cls, host}. ExoClick issues a DIFFERENT
+  // ins class per zone AND serves some formats from a different provider host
+  // (fullpage interstitial comes from pemsrv, the rest from magsrv), so both are
+  // per-zone. Copy them verbatim from the zone's "Your Zone HTML Tag" panel.
+  function exoZone(fmt) {
+    var z = exo.zones && exo.zones[fmt];
+    if (!z) return null;
+    var o = typeof z === "string" ? { id: z } : z;
+    if (!o.id) return null;
+    return { id: o.id, cls: o.cls || exo.class, host: o.host || exo.host || "a.magsrv.com" };
+  }
+  function exoOn(fmt) { return exo.enabled && !!exoZone(fmt); }
+  function exoZid(fmt) { var z = exoZone(fmt); return z && z.id; }   // for eCPM weighting
+  function exoProvider(host) {
+    host = host || "a.magsrv.com";
+    if (document.querySelector('script[src="https://' + host + '/ad-provider.js"]')) return;
+    var s = document.createElement("script"); s.async = true; s.src = "https://" + host + "/ad-provider.js"; document.head.appendChild(s);
   }
   function exoServe() { (window.AdProvider = window.AdProvider || []).push({ serve: {} }); }
   function exoIns(elId, fmt, keywords) {
-    if (!exoOn(fmt)) return false;
+    var z = exoZone(fmt);
+    if (!exo.enabled || !z) return false;
     var el = document.getElementById(elId); if (!el) return false;
-    exoProvider();
+    exoProvider(z.host);
     var ins = document.createElement("ins");
-    ins.className = exo.class || "eas6a97888e31";
-    ins.dataset.zoneid = exo.zones[fmt];
-    ins.setAttribute("data-block-ad-types", "0");
+    ins.className = z.cls;
+    ins.dataset.zoneid = z.id;
+    // No data-block-ad-types here on purpose: "0" means "block nothing", which would
+    // override the zone's own filters (High CTR Elements is blocked there) and let
+    // deceptive creatives back in. Let the panel settings govern.
     ins.dataset.keywords = kw(keywords);
     if (fmt === "native") ins.setAttribute("data-ad_tags", kw(keywords));
     el.appendChild(ins);
@@ -159,28 +189,28 @@
 
   window.injectMultiformat = function (elId, sub, keywords) {
     serveWeighted(elId, [
-      { net: "exoclick", zid: exo.zones && exo.zones.multiformat, run: function () { return exoIns(elId, "multiformat", keywords); } },
+      { net: "exoclick", zid: exoZid("multiformat"), run: function () { return exoIns(elId, "multiformat", keywords); } },
       { net: "juicyads", zid: ja.zones && ja.zones.multiformat, run: function () { return jaIns(elId, "multiformat"); } }
     ].concat(rawCands("multiformat")));
   };
   window.injectBanner = window.injectMultiformat;
   window.injectRecommendationWidget = function (elId, sub, keywords) {
     serveWeighted(elId, [
-      { net: "exoclick", zid: exo.zones && exo.zones.native, run: function () { return exoIns(elId, "native", keywords); } },
+      { net: "exoclick", zid: exoZid("native"), run: function () { return exoIns(elId, "native", keywords); } },
       { net: "juicyads", zid: ja.zones && ja.zones.native, run: function () { return jaIns(elId, "native"); } },
       { net: "trafficstars", zid: ts.spots && ts.spots.native, run: function () { return tsNative(elId); } }
     ].concat(rawCands("native")));
   };
   window.injectOutstreamVideo = function (elId, sub, keywords) {
     serveWeighted(elId, [
-      { net: "exoclick", zid: exo.zones && exo.zones.outstream, run: function () { return exoIns(elId, "outstream", keywords); } },
+      { net: "exoclick", zid: exoZid("outstream"), run: function () { return exoIns(elId, "outstream", keywords); } },
       { net: "trafficstars", zid: ts.spots && ts.spots.video, run: function () { return tsVideo(elId); } }
     ].concat(rawCands("outstream")));
   };
   window.injectTSVideo = function (elId) {
     serveWeighted(elId, [
       { net: "trafficstars", zid: ts.spots && ts.spots.video, run: function () { return tsVideo(elId); } },
-      { net: "exoclick", zid: exo.zones && exo.zones.outstream, run: function () { return exoIns(elId, "outstream"); } }
+      { net: "exoclick", zid: exoZid("outstream"), run: function () { return exoIns(elId, "outstream"); } }
     ].concat(rawCands("outstream")));
   };
   window.injectTSNative = function (elId) { tsNative(elId); };
@@ -217,7 +247,9 @@
   function boot() {
     if (!window.ADS_ENABLED) return;
     loadWeights();
-    if (exoOn("multiformat") || exoOn("native") || exoOn("outstream") || exoOn("interstitial")) exoProvider();
+    ["multiformat", "native", "outstream", "interstitial"].forEach(function (f) {
+      var z = exo.enabled && exoZone(f); if (z) exoProvider(z.host);   // warm each host in use
+    });
     firePopunder();
     (CFG.headSnippets || []).forEach(injectBody);
     if (exoOn("interstitial") && !onReader && window.innerWidth < 900) {

@@ -301,7 +301,7 @@ body{padding-top:var(--topH);padding-bottom:32px}
 </div>
 
 <script>
-window.ADS_ENABLED = false; // TODO: enable after the new ExoClick account zones for 34vaultvideo.com are created (see the ads.js comment block at the bottom of this file).
+window.ADS_ENABLED = true; // ExoClick zones for 34vaultvideo.com are live (site id 1108842) — see AD_CONFIG in ads.js.
 
 const API=window.__API__||"";
 const slug=new URLSearchParams(location.search).get("slug");
@@ -1320,7 +1320,7 @@ load();
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Units stay silent until their id is filled in. If a network requires a referrer,
      re-check <meta name="referrer"> in <head> against its domain-verification rules. -->
-<script src="/ads.js?v=1" defer></script>
+<script src="/ads.js?v=2" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
