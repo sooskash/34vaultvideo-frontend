@@ -54,6 +54,7 @@
   <div class="brand" onclick="location.href='index.html'">34<i>Vault</i><i>Video</i></div>
   <span class="tag">ADMIN</span>
   <div style="flex:1"></div>
+  <a href="moderation.html" style="font-size:12.5px;font-weight:800;color:var(--sub,#8891a8);text-decoration:none;padding:6px 12px;border-radius:8px;margin-right:4px">🛡 Moderation</a>
   <a href="sourcing.html" style="font-size:12.5px;font-weight:800;color:var(--sub,#8891a8);text-decoration:none;padding:6px 12px;border-radius:8px;margin-right:4px">✦ Sourcing</a>
   <button class="btn ghost" style="height:34px;padding:0 14px;font-size:12px" onclick="logout()">Lock</button>
 </header>
@@ -83,6 +84,13 @@
       <div class="stat"><div class="n" id="sUnhosted">—</div><div class="l">Queued</div></div>
       <div class="stat"><div class="n" id="sCats">—</div><div class="l">Categories</div></div>
       <div class="stat"><div class="n" id="sArtists">—</div><div class="l">Artists</div></div>
+    </div>
+    <div class="stats" style="margin-top:10px">
+      <div class="stat"><div class="n" id="sPublic">—</div><div class="l">Public</div></div>
+      <div class="stat"><div class="n" id="sRemoved">—</div><div class="l">Removed for users</div></div>
+      <div class="stat"><div class="n" id="sReview">—</div><div class="l">In review</div></div>
+      <div class="stat"><div class="n" id="sBlocked">—</div><div class="l">Blocked</div></div>
+      <div class="stat"><div class="n" id="sDone">—</div><div class="l">Reviewed (done)</div></div>
     </div>
     <div class="row" style="margin-top:14px">
       <button class="btn" id="hostBtn" onclick="host()">▶ Host queued videos</button>
@@ -139,6 +147,13 @@
   </div>
 
   <div class="card">
+    <h2>Removed for users <span class="tag" id="rmCount" style="margin-left:6px">0</span></h2>
+    <div class="hint" style="margin:0 0 10px">Hidden from the public site but still watchable by admins and owners. <b>Done</b> marks the ones a staff member has already decided on. Blocked content is handled in <a href="moderation.html" style="color:var(--accent)">Moderation</a>.</div>
+    <div id="removed"><div class="hint">Nothing removed.</div></div>
+    <div class="msg" id="rmMsg"></div>
+  </div>
+
+  <div class="card">
     <h2>Pending uploads <span class="tag" id="upCount" style="margin-left:6px">0</span></h2>
     <div id="uploads"><div class="hint">Nothing waiting for review.</div></div>
     <div class="msg" id="upMsg"></div>
@@ -178,11 +193,20 @@ async function saveKey(){
 }
 function logout(){ localStorage.removeItem("_vadminKey"); KEY=""; gate(); }
 
+const nfmt=n=>Number(n||0).toLocaleString();
 async function loadStats(){
   try{
     const s=await api("/api/admin/stats");
     $("sTotal").textContent=s.total; $("sHosted").textContent=s.hosted;
     $("sUnhosted").textContent=s.unhosted; $("sCats").textContent=s.categories; $("sArtists").textContent=s.artists;
+    const m=s.moderation;
+    if(m){
+      $("sPublic").textContent=nfmt(m.visibility&&m.visibility.PUBLIC);
+      $("sRemoved").textContent=nfmt(m.removed);
+      $("sReview").textContent=nfmt(m.inReview);
+      $("sBlocked").textContent=nfmt(m.blocked);
+      $("sDone").textContent=nfmt(m.done);
+    }
   }catch(e){ if(String(e.message).includes("Unauthorized")) gate(); }
 }
 
@@ -300,6 +324,47 @@ async function loadQueues(){
     rqEl.querySelectorAll(".rq-scrape").forEach(b=>b.addEventListener("click",()=>fulfillReq(b.dataset.id,_reqUrls[b.dataset.id])));
   }catch(e){}
 }
+// ── removed-for-users list ──
+// Same XSS discipline as the queues above: titles go through escq into text
+// positions only, and the Restore buttons carry data-* + addEventListener.
+async function loadRemoved(){
+  try{
+    const d=await api("/api/admin/videos?visibility=admin_only&limit=60");
+    const list=Array.isArray(d.videos)?d.videos:[];
+    document.getElementById("rmCount").textContent=String(d.total||list.length);
+    const el=document.getElementById("removed");
+    el.innerHTML=list.length?list.map(v=>`
+      <div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border,#1e222e)">
+        <a href="https://34vaultvideo.com/watch.html?slug=${encodeURIComponent(v.slug)}" target="_blank" rel="noopener"
+           style="width:96px;flex-shrink:0;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#0d1018;display:block">
+          <img src="https://cdn.34vault.com/thumbs/${encodeURIComponent(String(v.sourceId||""))}.jpg" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover" alt=""/>
+        </a>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escq(v.title)}</div>
+          <div style="font-size:11px;color:var(--sub,#8891a8)">
+            ${v.done?`<span style="color:#86efac;font-weight:800">✓ Done</span>${v.reviewedByName?" by "+escq(v.reviewedByName):""} · `:`<span style="color:#fcd34d;font-weight:800">Not reviewed</span> · `}
+            ${Number(v.views)||0} views · <a href="https://34vaultvideo.com/watch.html?slug=${encodeURIComponent(v.slug)}" target="_blank" rel="noopener" style="color:var(--accent)">preview</a>
+          </div>
+          ${v.visibilityReason?`<div style="font-size:11px;color:#fcd34d">${escq(v.visibilityReason)}</div>`:""}
+        </div>
+        <button class="btn ghost rm-act" data-id="${Number(v.id)||0}" style="height:32px;padding:0 12px;font-size:12px">Restore to public</button>
+      </div>`).join(""):`<div class="hint">Nothing removed.</div>`;
+    el.querySelectorAll(".rm-act").forEach(b=>b.addEventListener("click",()=>restoreVideo(Number(b.dataset.id),b)));
+  }catch(e){}
+}
+async function restoreVideo(id,btn){
+  const reason=prompt("Why is this going back to public? (recorded in the audit log)")||"";
+  if(btn) btn.disabled=true;
+  try{
+    await api("/api/admin/videos/"+id+"/visibility",{method:"PATCH",body:JSON.stringify({visibility:"public",reason})});
+    show(document.getElementById("rmMsg"),"ok","Restored — it's public again.");
+    loadRemoved(); loadStats();
+  }catch(e){
+    show(document.getElementById("rmMsg"),"err",e.message||"Failed");
+    if(btn) btn.disabled=false;
+  }
+}
+
 async function modUpload(id,action){
   try{ await api("/api/admin/video-uploads/"+id,{method:"POST",body:JSON.stringify({action})}); show(document.getElementById("upMsg"),"ok",action==="approve"?"Approved — it's live.":"Rejected and removed."); }
   catch(e){ show(document.getElementById("upMsg"),"err",e.message||"Failed"); }
@@ -321,10 +386,16 @@ async function fulfillReq(id,url){
   loadQueues();
 }
 const _mainOrig=main;
-main=function(){ _mainOrig(); loadQueues(); };
+main=function(){ _mainOrig(); loadQueues(); loadRemoved(); };
 
 // boot
-if(KEY){ api("/api/admin/stats").then(main).catch(gate); } else { gate(); }
+// Try the SESSION first, unconditionally. requireAdminOrOwner accepts either an
+// OWNER/ADMIN session cookie or the admin key, but this page used to gate on the
+// key alone — so a signed-in owner with no key in localStorage got the key prompt
+// and never saw the panel at all. Key stays the fallback for a logged-out browser.
+api("/api/admin/stats")
+  .then(main)
+  .catch(()=>{ if(KEY) api("/api/admin/stats").then(main).catch(gate); else gate(); });
 $("keyInput")&&$("keyInput").addEventListener("keydown",e=>{ if(e.key==="Enter") saveKey(); });
 $("url")&&$("url").addEventListener("keydown",e=>{ if(e.key==="Enter") scrape(); });
 </script>

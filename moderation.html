@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script src="/config.js?v=2"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="stylesheet" href="/shared.css" />
+<title>Moderation | 34VaultVideo</title>
+<meta name="robots" content="noindex, nofollow" />
+<style>
+  *{box-sizing:border-box}
+  body{background:var(--bg,#0a0b0e);color:var(--text,#eef1f8);margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  /* position:static + opaque bg — shared.css's fixed glass bar would float over content */
+  .topbar{position:static;background:var(--bg,#0a0b0e);height:58px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--border,#1e222e)}
+  .brand{font-size:19px;font-weight:900;letter-spacing:-.5px;cursor:pointer}
+  .brand i{font-style:normal;background:var(--grad-accent,linear-gradient(120deg,#ffcb45,#f59e0b));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{font-size:11px;font-weight:800;color:var(--sub,#8891a8);border:1px solid var(--border2,#262b3a);border-radius:999px;padding:3px 10px}
+  .wrap{max-width:1160px;margin:0 auto;padding:22px 18px 80px}
+  h1{font-size:20px;font-weight:900;margin:6px 0 2px}
+  .sub{font-size:13px;color:var(--sub,#8891a8);margin-bottom:18px;line-height:1.6}
+  .card{background:var(--surface,#111318);border:1px solid var(--border,#1e222e);border-radius:14px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:14px;font-weight:900;margin:0 0 12px}
+  label{display:block;font-size:12px;font-weight:700;color:var(--sub,#8891a8);margin:0 0 6px}
+  input,select,textarea{width:100%;height:42px;background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);border-radius:10px;color:var(--text,#eef1f8);font-size:13.5px;padding:0 12px;outline:none;font-family:inherit}
+  textarea{height:auto;min-height:70px;padding:10px 12px;line-height:1.6;resize:vertical}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent,#ecba58)}
+  .btn{height:42px;padding:0 18px;border-radius:10px;border:none;cursor:pointer;font-size:13.5px;font-weight:800;
+    background:var(--grad-accent,linear-gradient(135deg,#ffce54,#f59e0b));color:#2a1500;transition:transform .12s,opacity .15s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn.ghost{background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);color:var(--text,#eef1f8)}
+  .btn.danger{background:rgba(225,29,72,.14);border:1px solid rgba(225,29,72,.4);color:#fca5a5}
+  .btn.ok{background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.4);color:#86efac}
+  .btn.hold{background:rgba(99,102,241,.14);border:1px solid rgba(99,102,241,.4);color:#a5b4fc}
+  .btn.sm{height:32px;padding:0 12px;font-size:12px;border-radius:8px}
+  .hint{font-size:11.5px;color:var(--sub,#8891a8);line-height:1.65;margin-top:10px}
+  .hint code{background:var(--surface2,#181b22);padding:1px 6px;border-radius:5px;color:#dfe3ee;font-size:11px}
+  .msg{margin-top:12px;font-size:13px;font-weight:700;padding:10px 14px;border-radius:10px;display:none;line-height:1.6}
+  .msg.ok{display:block;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:#86efac}
+  .msg.err{display:block;background:rgba(225,29,72,.1);border:1px solid rgba(225,29,72,.3);color:#fca5a5}
+  .msg.busy{display:block;background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);color:var(--sub,#8891a8)}
+  .msg.warn{display:block;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);color:#fcd34d}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}
+  .stat{background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);border-radius:12px;padding:13px}
+  .stat .n{font-size:22px;font-weight:900}
+  .stat .l{font-size:10.5px;font-weight:700;color:var(--sub,#8891a8);margin-top:2px;text-transform:uppercase;letter-spacing:.4px}
+  .stat.alarm{border-color:rgba(225,29,72,.45);background:rgba(225,29,72,.07)}
+  .stat.alarm .n{color:#fca5a5}
+  .gate{max-width:380px;margin:80px auto;text-align:center}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+  .tabs button{height:36px;padding:0 15px;border-radius:9px;border:1px solid var(--border2,#262b3a);background:var(--surface2,#181b22);
+    color:var(--sub,#8891a8);font-size:12.5px;font-weight:800;cursor:pointer}
+  .tabs button.on{background:var(--grad-accent,linear-gradient(135deg,#ffce54,#f59e0b));color:#2a1500;border-color:transparent}
+  .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .row .f{flex:1;min-width:150px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  /* review rows */
+  .item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border,#1e222e);align-items:flex-start}
+  .item.sel{background:rgba(236,186,88,.05)}
+  .item .cov{width:150px;flex:none;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:#0d1018;display:block;position:relative}
+  .item .cov img{width:100%;height:100%;object-fit:cover;display:block}
+  .item .meta{flex:1;min-width:0}
+  .item .t{font-size:13.5px;font-weight:800;line-height:1.4;margin-bottom:4px;word-break:break-word}
+  .item .m{font-size:11.5px;color:var(--sub,#8891a8);line-height:1.6}
+  .item .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+  .chip{font-size:10.5px;font-weight:700;padding:2.5px 8px;border-radius:999px;background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);color:var(--sub,#8891a8)}
+  .chip.bad{background:rgba(225,29,72,.14);border-color:rgba(225,29,72,.4);color:#fca5a5}
+  .badge{font-size:10px;font-weight:900;padding:2.5px 8px;border-radius:6px;letter-spacing:.4px;text-transform:uppercase}
+  .badge.PUBLIC{background:rgba(34,197,94,.14);color:#86efac}
+  .badge.ADMIN_ONLY{background:rgba(99,102,241,.16);color:#a5b4fc}
+  .badge.REVIEW_QUEUE{background:rgba(245,158,11,.16);color:#fcd34d}
+  .badge.BLOCKED{background:rgba(225,29,72,.16);color:#fca5a5}
+  /* "Done" = a staff member has actually decided on this video (reviewedAt is
+     stamped by every review decision and every visibility change). It is the
+     at-a-glance answer to "what still needs a human?" */
+  .badge.done{background:rgba(34,197,94,.14);color:#86efac}
+  .badge.todo{background:rgba(148,163,184,.14);color:#94a3b8}
+  .cb{width:auto;height:auto;margin:4px 0 0}
+  .logrow{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--border,#1e222e);font-size:12px;line-height:1.55}
+  .logrow .when{color:var(--sub,#8891a8)}
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:11px 13px;background:var(--surface2,#181b22);
+    border:1px solid var(--border2,#262b3a);border-radius:11px;margin-bottom:12px}
+  .kbd{font-size:10.5px;font-weight:800;background:var(--bg,#0a0b0e);border:1px solid var(--border2,#262b3a);border-radius:5px;padding:1.5px 5px;color:var(--sub,#8891a8)}
+  a.lnk{color:var(--accent,#ecba58);text-decoration:none}
+  @media(max-width:640px){ .item .cov{width:104px} .wrap{padding:16px 12px 70px} }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand" onclick="location.href='index.html'">34<i>Vault</i><i>Video</i></div>
+  <span class="tag">MODERATION</span>
+  <div style="flex:1"></div>
+  <a href="admin.html" style="font-size:12.5px;font-weight:800;color:var(--sub,#8891a8);text-decoration:none;padding:6px 12px;border-radius:8px">⚙ Admin</a>
+  <button class="btn ghost sm" onclick="logout()">Lock</button>
+</header>
+
+<!-- Key gate -->
+<div class="wrap" id="gate" style="display:none">
+  <div class="gate">
+    <h1>Moderation access</h1>
+    <div class="sub">Sign in as an admin or owner, or enter the admin key.</div>
+    <div class="card">
+      <input type="password" id="keyInput" placeholder="Admin key" />
+      <button class="btn" style="width:100%;margin-top:12px" onclick="saveKey()">Unlock</button>
+      <div class="msg" id="gateMsg"></div>
+      <div class="hint">The admin key is an ADMIN-level credential. Blocked content and restores need an OWNER session.</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="main" style="display:none">
+  <h1>Content moderation</h1>
+  <div class="sub">Every video sits in one of four states. <b>Public</b> is served to everyone; <b>admin only</b> and <b>review queue</b> are held back but stay watchable by staff; <b>blocked</b> is terminal and owner-only.</div>
+
+  <div class="card">
+    <div class="stats" id="stats">
+      <div class="stat"><div class="n" id="sPublic">—</div><div class="l">Public</div></div>
+      <div class="stat"><div class="n" id="sAdmin">—</div><div class="l">Admin only</div></div>
+      <div class="stat"><div class="n" id="sQueue">—</div><div class="l">In review</div></div>
+      <div class="stat"><div class="n" id="sBlocked">—</div><div class="l">Blocked</div></div>
+      <div class="stat alarm" id="flagCard"><div class="n" id="sFlagged">—</div><div class="l">Flagged &amp; public</div></div>
+    </div>
+    <div class="msg" id="flagMsg"></div>
+    <div class="hint" id="flagBreak"></div>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="queue" class="on">Review queue</button>
+    <button data-tab="browse">Browse catalogue</button>
+    <button data-tab="bulk">Bulk operations</button>
+    <button data-tab="scan">Catalogue scan</button>
+    <button data-tab="blocked">Blocked</button>
+    <button data-tab="log">Audit log</button>
+  </div>
+
+  <!-- ══ REVIEW QUEUE ══ -->
+  <section class="pane" id="pane-queue">
+    <div class="card">
+      <h2>Awaiting review <span class="tag" id="qCount" style="margin-left:6px">0</span></h2>
+      <div class="bar">
+        <button class="btn ghost sm" onclick="loadQueue()">↻ Refresh</button>
+        <span style="flex:1"></span>
+        <span class="hint" style="margin:0">Keys: <span class="kbd">A</span> approve · <span class="kbd">H</span> hold · <span class="kbd">R</span> reject · <span class="kbd">B</span> block · <span class="kbd">J</span>/<span class="kbd">K</span> move</span>
+      </div>
+      <div id="queue"><div class="hint">Nothing waiting for review.</div></div>
+      <div class="msg" id="qMsg"></div>
+    </div>
+  </section>
+
+  <!-- ══ BROWSE ══ -->
+  <section class="pane" id="pane-browse" style="display:none">
+    <div class="card">
+      <h2>Browse the catalogue in any state</h2>
+      <div class="grid2">
+        <div><label>Visibility</label><select id="bVis">
+          <option value="">Any (except blocked)</option>
+          <option value="public">Public</option>
+          <option value="admin_only">Admin only</option>
+          <option value="review_queue">Review queue</option>
+        </select></div>
+        <div><label>Review status</label><select id="bRev">
+          <option value="">Any</option><option value="unreviewed">Unreviewed</option>
+          <option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
+        </select></div>
+        <div><label>Title contains</label><input id="bQ" placeholder="search title" /></div>
+        <div><label>Sort</label><select id="bSort">
+          <option value="new">Newest</option><option value="oldest">Oldest</option>
+          <option value="views">Most viewed</option><option value="longest">Longest</option>
+        </select></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" onclick="loadBrowse(0)">Search</button>
+        <button class="btn ghost" id="bMore" style="display:none" onclick="loadBrowse(browseOffset)">Load more</button>
+        <span class="hint" id="bTotal" style="margin:0"></span>
+      </div>
+      <div id="browse" style="margin-top:10px"></div>
+      <div class="msg" id="bMsg"></div>
+    </div>
+  </section>
+
+  <!-- ══ BULK ══ -->
+  <section class="pane" id="pane-bulk" style="display:none">
+    <div class="card">
+      <h2>Bulk visibility change</h2>
+      <div class="grid2">
+        <div><label>Currently in</label><select id="kVis">
+          <option value="">Any state (except blocked)</option>
+          <option value="public">Public</option>
+          <option value="admin_only">Admin only</option>
+          <option value="review_queue">Review queue</option>
+        </select></div>
+        <div><label>Move to</label><select id="kTo">
+          <option value="review_queue">Review queue</option>
+          <option value="admin_only">Admin only</option>
+          <option value="public">Public</option>
+          <option value="blocked">Blocked (terminal)</option>
+        </select></div>
+        <div><label>Tags (comma separated)</label><input id="kTags" placeholder="e.g. 3d, sfm" /></div>
+        <div><label>Categories</label><input id="kCats" placeholder="e.g. genshin-impact" /></div>
+        <div><label>Added in the last N days</label><input id="kDays" type="number" min="0" placeholder="e.g. 7" /></div>
+        <div><label>Added before (date)</label><input id="kBefore" type="date" /></div>
+        <div><label>Min views</label><input id="kMinV" type="number" min="0" placeholder="0" /></div>
+        <div><label>Max views</label><input id="kMaxV" type="number" min="0" placeholder="e.g. 50" /></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;color:var(--text);font-weight:700">
+        <input type="checkbox" id="kProh" class="cb" /> Only videos matching a prohibited content class
+      </label>
+      <div style="margin-top:12px"><label>Reason (recorded in the audit log)</label><input id="kReason" placeholder="e.g. pre-launch review sweep" /></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" onclick="bulkRun(true)">Preview (dry run)</button>
+        <button class="btn" id="kApply" disabled onclick="bulkRun(false)">Apply</button>
+      </div>
+      <div class="msg" id="kMsg"></div>
+      <div id="kSample"></div>
+      <div class="hint">Preview first — it reports exactly how many rows match and shows a sample, so a criteria typo can't move thousands of videos by surprise. Publishing in bulk automatically skips anything matching a prohibited class and tells you how many it left behind. Blocked content is excluded from bulk operations in both directions.</div>
+    </div>
+  </section>
+
+  <!-- ══ SCAN ══ -->
+  <section class="pane" id="pane-scan" style="display:none">
+    <div class="card">
+      <h2>Prohibited-content scan</h2>
+      <div class="sub" style="margin:0 0 12px">Walks the whole catalogue, classifies every video against the prohibited term list (minor-adjacent, bestiality, non-consent, incest) and routes matches out of the public catalogue. Preview reports what it would find without changing anything.</div>
+      <div class="row">
+        <div class="f"><label>Matches go to</label><select id="scMode">
+          <option value="block">Blocked (terminal — recommended)</option>
+          <option value="review">Review queue (eyeball them first)</option>
+        </select></div>
+        <button class="btn ghost" onclick="scanRun(true)">Preview</button>
+        <button class="btn" onclick="scanRun(false)">Run scan</button>
+      </div>
+      <div class="msg" id="scMsg"></div>
+      <div id="scSample"></div>
+    </div>
+  </section>
+
+  <!-- ══ BLOCKED ══ -->
+  <section class="pane" id="pane-blocked" style="display:none">
+    <div class="card">
+      <h2>Blocked content <span class="tag" id="xCount" style="margin-left:6px">0</span></h2>
+      <div class="sub" style="margin:0 0 12px">Owner only. These 404 for the public and for admins. Restoring one is a per-item decision that requires a written reason and is permanently recorded.</div>
+      <div class="row"><button class="btn ghost sm" onclick="loadBlocked()">↻ Refresh</button></div>
+      <div id="blocked" style="margin-top:10px"></div>
+      <div class="msg" id="xMsg"></div>
+    </div>
+  </section>
+
+  <!-- ══ LOG ══ -->
+  <section class="pane" id="pane-log" style="display:none">
+    <div class="card">
+      <h2>Audit log</h2>
+      <div class="sub" style="margin:0 0 12px">Every visibility and review decision, newest first — including the ones made automatically at ingest.</div>
+      <div class="row"><button class="btn ghost sm" onclick="loadLog()">↻ Refresh</button></div>
+      <div id="log" style="margin-top:10px"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const API=window.__API__||"https://api.34vault.com";
+const CDN="https://cdn.34vault.com";
+const $=id=>document.getElementById(id);
+let KEY=localStorage.getItem("_vadminKey")||"";
+let ROLE="ADMIN";
+
+// SECURITY: video titles, tags and moderator notes are USER/SOURCE input. They are
+// only ever written through esc() into text positions, and every action button
+// carries data-* attributes bound with addEventListener — never interpolated into
+// an inline onclick JS-string (the browser HTML-decodes &#39; back to a quote
+// BEFORE the JS engine parses the handler, which is exactly how that becomes XSS).
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=n=>Number(n||0).toLocaleString();
+
+function show(el,cls,txt){ el.className="msg "+cls; el.textContent=txt; }
+async function api(path,opts={}){
+  const r=await fetch(API+path,{...opts,credentials:"include",headers:{...(opts.headers||{}),"x-admin-key":KEY,"Content-Type":"application/json"}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){ const e=new Error(d.error||("HTTP "+r.status)); e.data=d; e.status=r.status; throw e; }
+  return d;
+}
+function gate(){ $("gate").style.display=""; $("main").style.display="none"; }
+function boot(){ $("gate").style.display="none"; $("main").style.display=""; loadStats(); loadQueue(); }
+
+async function saveKey(){
+  const k=$("keyInput").value.trim(); if(!k) return; KEY=k;
+  try{ await api("/api/admin/moderation/stats"); localStorage.setItem("_vadminKey",k); boot(); }
+  catch(e){ show($("gateMsg"),"err","Invalid key."); }
+}
+function logout(){ localStorage.removeItem("_vadminKey"); KEY=""; gate(); }
+
+// ── tabs ──
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".pane").forEach(p=>p.style.display="none");
+  const t=b.dataset.tab; $("pane-"+t).style.display="";
+  if(t==="queue") loadQueue();
+  if(t==="blocked") loadBlocked();
+  if(t==="log") loadLog();
+}));
+
+// ── stats ──
+async function loadStats(){
+  try{
+    const s=await api("/api/admin/moderation/stats");
+    ROLE=s.role||"ADMIN";
+    $("sPublic").textContent=num(s.visibility.PUBLIC);
+    $("sAdmin").textContent=num(s.visibility.ADMIN_ONLY);
+    $("sQueue").textContent=num(s.visibility.REVIEW_QUEUE);
+    $("sBlocked").textContent=num(s.visibility.BLOCKED);
+    const p=s.publicProhibited||{flagged:0,byClass:{}};
+    $("sFlagged").textContent=num(p.flagged);
+    $("flagCard").style.display="";
+    if(p.flagged>0){
+      show($("flagMsg"),"err",p.flagged+" video"+(p.flagged===1?"":"s")+" currently PUBLIC match a prohibited content class. Run the catalogue scan to route them out.");
+      $("flagBreak").textContent="By class — "+Object.entries(p.byClass).map(([k,v])=>k+": "+v).join(" · ")+
+        "  (sampled the "+num(p.sampled)+" most-viewed public videos)";
+    }else{
+      show($("flagMsg"),"ok","No prohibited-class matches in the sampled public catalogue.");
+      $("flagBreak").textContent="Sampled the "+num(p.sampled)+" most-viewed public videos.";
+    }
+  }catch(e){ if(e.status===401||e.status===403) gate(); }
+}
+
+// ── shared renderer ──
+function itemHtml(v,opts){
+  const o=opts||{};
+  const proh=(v.prohibited&&v.prohibited.classes)||[];
+  const tags=(v.tags||[]).slice(0,10);
+  const watch="https://34vaultvideo.com/watch.html?slug="+encodeURIComponent(v.slug||"");
+  return `<div class="item" data-id="${Number(v.id)||0}">
+    <a class="cov" href="${esc(watch)}" target="_blank" rel="noopener">
+      <img src="${CDN}/thumbs/${encodeURIComponent(String(v.sourceId||""))}.jpg"
+           data-fb="${API}/api/thumb/${encodeURIComponent(String(v.sourceId||""))}"
+           class="thumb" alt="" />
+    </a>
+    <div class="meta">
+      <div class="t">${esc(v.title)}</div>
+      <div class="m">
+        <span class="badge ${esc(v.visibility||"PUBLIC")}">${esc(String(v.visibility||"PUBLIC").replace("_"," "))}</span>
+        ${v.done?`<span class="badge done">✓ done${v.reviewedByName?" · "+esc(v.reviewedByName):""}</span>`:`<span class="badge todo">not reviewed</span>`}
+        · ${num(v.views)} views · ${Number(v.duration)||0}s
+        · ${esc((v.artists&&v.artists[0])||"unknown artist")}
+        · <a class="lnk" href="${esc(watch)}" target="_blank" rel="noopener">preview</a>
+      </div>
+      ${v.visibilityReason?`<div class="m" style="color:#fcd34d">${esc(v.visibilityReason)}</div>`:""}
+      ${v.reviewNote?`<div class="m">note: ${esc(v.reviewNote)}</div>`:""}
+      <div class="chips">
+        ${proh.map(c=>`<span class="chip bad">⚠ ${esc(c)}</span>`).join("")}
+        ${tags.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}
+      </div>
+      <div class="acts">${(o.actions||[]).map(a=>
+        `<button class="btn ${esc(a.cls||"ghost")} sm act" data-id="${Number(v.id)||0}" data-act="${esc(a.act)}">${esc(a.label)}</button>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+function wireItems(root,handler){
+  root.querySelectorAll("img.thumb").forEach(img=>img.addEventListener("error",function(){
+    if(this.dataset.fb&&this.src!==this.dataset.fb){ this.src=this.dataset.fb; this.dataset.fb=""; }
+    else this.style.display="none";
+  },{once:false}));
+  root.querySelectorAll("button.act").forEach(b=>b.addEventListener("click",()=>handler(Number(b.dataset.id),b.dataset.act,b)));
+}
+
+const REVIEW_ACTIONS=[
+  {act:"approve",label:"✓ Approve → show to users",cls:"ok"},
+  {act:"hold",label:"⏸ Hold — staff only",cls:"hold"},
+  {act:"reject",label:"✕ Reject — remove for users"},
+  {act:"block",label:"⛔ Block",cls:"danger"},
+];
+
+// ── review queue ──
+let queueSel=0;
+async function loadQueue(){
+  try{
+    const d=await api("/api/admin/videos?visibility=review_queue&limit=60&sort=oldest");
+    const list=d.videos||[];
+    $("qCount").textContent=String(d.total||list.length);
+    const el=$("queue");
+    el.innerHTML=list.length?list.map(v=>itemHtml(v,{actions:REVIEW_ACTIONS})).join(""):`<div class="hint">Nothing waiting for review.</div>`;
+    wireItems(el,decide);
+    queueSel=0; markSel();
+  }catch(e){ if(e.status===401||e.status===403) gate(); }
+}
+function markSel(){
+  const rows=[...$("queue").querySelectorAll(".item")];
+  rows.forEach((r,i)=>r.classList.toggle("sel",i===queueSel));
+  if(rows[queueSel]) rows[queueSel].scrollIntoView({block:"nearest"});
+}
+async function decide(id,act,btn){
+  const note=(act==="reject"||act==="block")?(prompt("Reason (recorded in the audit log):")||""):"";
+  if((act==="reject"||act==="block")&&!note.trim()){ show($("qMsg"),"err","A reason is required to reject or block."); return; }
+  if(btn) btn.disabled=true;
+  try{
+    await api("/api/admin/videos/"+id+"/review",{method:"POST",body:JSON.stringify({decision:act,note})});
+    show($("qMsg"),"ok","Recorded: "+act+".");
+    const row=document.querySelector('.item[data-id="'+id+'"]'); if(row) row.remove();
+    const n=parseInt($("qCount").textContent,10)||1; $("qCount").textContent=String(Math.max(0,n-1));
+    loadStats();
+  }catch(e){
+    if(e.status===409&&e.data&&e.data.prohibited){
+      show($("qMsg"),"warn","Blocked: matches "+e.data.prohibited.classes.join(", ")+". Use ⛔ Block, or ask the owner to override if this is a false positive.");
+    }else show($("qMsg"),"err",e.message||"Failed");
+    if(btn) btn.disabled=false;
+  }
+}
+document.addEventListener("keydown",e=>{
+  if($("pane-queue").style.display==="none") return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||"")) return;
+  const rows=[...$("queue").querySelectorAll(".item")];
+  if(!rows.length) return;
+  const k=e.key.toLowerCase();
+  if(k==="j"){ queueSel=Math.min(rows.length-1,queueSel+1); markSel(); e.preventDefault(); }
+  else if(k==="k"){ queueSel=Math.max(0,queueSel-1); markSel(); e.preventDefault(); }
+  else if(["a","h","r","b"].includes(k)){
+    const id=Number(rows[queueSel]&&rows[queueSel].dataset.id);
+    if(id) decide(id,{a:"approve",h:"hold",r:"reject",b:"block"}[k],null);
+    e.preventDefault();
+  }
+});
+
+// ── browse ──
+let browseOffset=0;
+async function loadBrowse(offset){
+  const p=new URLSearchParams({limit:"40",offset:String(offset||0),sort:$("bSort").value});
+  if($("bVis").value) p.set("visibility",$("bVis").value);
+  if($("bRev").value) p.set("reviewStatus",$("bRev").value);
+  if($("bQ").value.trim()) p.set("q",$("bQ").value.trim());
+  try{
+    const d=await api("/api/admin/videos?"+p.toString());
+    const list=d.videos||[];
+    const el=$("browse");
+    const html=list.map(v=>itemHtml(v,{actions:[
+      {act:"public",label:"Show to users",cls:"ok"},
+      {act:"admin_only",label:"Remove for users",cls:"hold"},
+      {act:"review_queue",label:"→ Review queue"},
+      {act:"blocked",label:"⛔ Block",cls:"danger"},
+    ]})).join("");
+    if(offset) el.insertAdjacentHTML("beforeend",html); else el.innerHTML=html||`<div class="hint">No matches.</div>`;
+    wireItems(el,setVis);
+    browseOffset=(offset||0)+list.length;
+    $("bTotal").textContent=num(d.total)+" match"+(d.total===1?"":"es")+" · showing "+browseOffset;
+    $("bMore").style.display=browseOffset<d.total?"":"none";
+  }catch(e){ show($("bMsg"),"err",e.message||"Failed"); }
+}
+async function setVis(id,vis,btn){
+  const reason=prompt("Reason (recorded in the audit log):")||"";
+  if(btn) btn.disabled=true;
+  try{
+    await api("/api/admin/videos/"+id+"/visibility",{method:"PATCH",body:JSON.stringify({visibility:vis,reason})});
+    show($("bMsg"),"ok","Moved to "+vis.replace("_"," ")+".");
+    // Update the row in place (badge + done marker) rather than reloading the pane
+    // and losing the operator's scroll position.
+    const row=document.querySelector('.item[data-id="'+id+'"]');
+    if(row){
+      const up=vis.toUpperCase();
+      const b=row.querySelector(".badge");
+      if(b){ b.className="badge "+up; b.textContent=up.replace("_"," "); }
+      const d=row.querySelector(".badge.todo");
+      if(d){ d.className="badge done"; d.textContent="✓ done"; }
+      if(up==="BLOCKED") row.style.opacity=".5";
+    }
+    loadStats();
+  }catch(e){
+    if(e.status===409&&e.data&&e.data.prohibited) show($("bMsg"),"warn","Refused: matches "+e.data.prohibited.classes.join(", ")+". It cannot be published.");
+    else show($("bMsg"),"err",e.message||"Failed");
+  }finally{ if(btn) btn.disabled=false; }
+}
+
+// ── bulk ──
+function bulkCriteria(){
+  const c={};
+  if($("kVis").value) c.visibility=$("kVis").value;
+  if($("kTags").value.trim()) c.tags=$("kTags").value.trim();
+  if($("kCats").value.trim()) c.categories=$("kCats").value.trim();
+  if($("kDays").value) c.addedWithinDays=Number($("kDays").value);
+  if($("kBefore").value) c.addedBefore=$("kBefore").value;
+  if($("kMinV").value) c.minViews=Number($("kMinV").value);
+  if($("kMaxV").value) c.maxViews=Number($("kMaxV").value);
+  if($("kProh").checked) c.matchProhibited=true;
+  return c;
+}
+async function bulkRun(dry){
+  const to=$("kTo").value;
+  const body={to,criteria:bulkCriteria(),reason:$("kReason").value.trim(),dryRun:!!dry};
+  if(to==="public") body.confirmPublish=true;
+  if(!dry&&!confirm("Apply this change? It will move the previewed videos to "+to.replace("_"," ")+".")) return;
+  show($("kMsg"),"busy",dry?"Previewing…":"Applying…");
+  $("kSample").innerHTML="";
+  try{
+    const d=await api("/api/admin/videos/bulk-visibility",{method:"POST",body:JSON.stringify(body)});
+    if(dry){
+      $("kApply").disabled=(d.wouldChange||0)===0;
+      show($("kMsg"),(d.wouldChange?"warn":"busy"),
+        num(d.matched)+" match the criteria · "+num(d.wouldChange)+" would move to "+to.replace("_"," ")+
+        (d.skippedProhibited?" · "+num(d.skippedProhibited)+" skipped (prohibited match)":"")+
+        (d.truncated?" · result truncated, raise the limit or narrow the criteria":""));
+    }else{
+      $("kApply").disabled=true;
+      show($("kMsg"),"ok","Moved "+num(d.changed)+" videos to "+to.replace("_"," ")+
+        (d.skippedProhibited?" · skipped "+num(d.skippedProhibited)+" prohibited matches":"")+" · batch "+(d.batchId||""));
+      loadStats();
+    }
+    const sample=d.sample||[];
+    if(sample.length){
+      $("kSample").innerHTML=`<div class="hint" style="margin-top:12px"><b>Sample:</b></div>`+
+        sample.map(v=>`<div class="logrow"><span class="when">${num(v.views)} views</span><span>${esc(v.title)}</span></div>`).join("");
+    }
+    const skipped=d.skippedSample||[];
+    if(skipped.length){
+      $("kSample").insertAdjacentHTML("beforeend",`<div class="hint" style="margin-top:12px;color:#fca5a5"><b>Skipped (prohibited):</b></div>`+
+        skipped.map(v=>`<div class="logrow"><span class="when">${esc((v.classes||[]).join(", "))}</span><span>${esc(v.title)}</span></div>`).join(""));
+    }
+  }catch(e){
+    if(e.data&&e.data.wouldPublish!==undefined) show($("kMsg"),"warn",e.message+" — "+num(e.data.wouldPublish)+" would publish, "+num(e.data.skippedProhibited)+" skipped.");
+    else show($("kMsg"),"err",e.message||"Failed");
+  }
+}
+
+// ── scan ──
+let scanPoll=null;
+async function scanRun(dry){
+  show($("scMsg"),"busy",dry?"Classifying a sample…":"Starting scan…");
+  $("scSample").innerHTML="";
+  try{
+    const body={mode:$("scMode").value,dryRun:!!dry};
+    const d=await api("/api/admin/videos/scan",{method:"POST",body:JSON.stringify(body)});
+    if(dry){
+      show($("scMsg"),d.flagged?"warn":"ok",
+        "Scanned "+num(d.scanned)+" · "+num(d.flagged)+" would be flagged"+
+        (d.flagged?" — "+Object.entries(d.byClass||{}).map(([k,v])=>k+": "+v).join(" · "):""));
+      $("scSample").innerHTML=(d.sample||[]).map(v=>
+        `<div class="logrow"><span class="when">${esc((v.classes||[]).join(", "))}</span><span>${esc(v.title)}<br><span class="hint">${esc((v.terms||[]).join(", "))}</span></span></div>`).join("");
+    }else{
+      show($("scMsg"),"busy","Scan running in the background…");
+      if(scanPoll) clearInterval(scanPoll);
+      scanPoll=setInterval(pollScan,3000); pollScan();
+    }
+  }catch(e){ show($("scMsg"),"err",e.message||"Failed"); }
+}
+async function pollScan(){
+  try{
+    const s=await api("/api/admin/moderation/scan");
+    const line="Scanned "+num(s.scanned)+" · flagged "+num(s.flagged)+" · moved "+num(s.moved)+
+      (Object.keys(s.byClass||{}).length?" — "+Object.entries(s.byClass).map(([k,v])=>k+": "+v).join(" · "):"");
+    if(s.running) show($("scMsg"),"busy",line+" …");
+    else{ show($("scMsg"),s.error?"err":"ok",(s.error?"Scan failed: "+s.error+" · ":"Scan complete. ")+line); clearInterval(scanPoll); scanPoll=null; loadStats(); }
+  }catch(e){ clearInterval(scanPoll); scanPoll=null; }
+}
+
+// ── blocked (owner only) ──
+async function loadBlocked(){
+  try{
+    const d=await api("/api/admin/videos?visibility=blocked&limit=60");
+    if(d.blockedHidden){
+      $("blocked").innerHTML=`<div class="hint">Blocked content is visible to the owner only. You are signed in as an admin.</div>`;
+      $("xCount").textContent="—"; return;
+    }
+    const list=d.videos||[];
+    $("xCount").textContent=String(d.total||list.length);
+    const el=$("blocked");
+    el.innerHTML=list.length?list.map(v=>itemHtml(v,{actions:[{act:"restore",label:"↩ Restore to review queue"}]})).join(""):`<div class="hint">Nothing blocked.</div>`;
+    wireItems(el,restore);
+  }catch(e){ show($("xMsg"),"err",e.message||"Failed"); }
+}
+async function restore(id,_act,btn){
+  const reason=prompt("Why is this being restored? (10+ characters, permanently recorded)")||"";
+  if(reason.trim().length<10){ show($("xMsg"),"err","A written reason of at least 10 characters is required."); return; }
+  if(btn) btn.disabled=true;
+  try{
+    await api("/api/admin/videos/"+id+"/visibility",{method:"PATCH",body:JSON.stringify({visibility:"review_queue",reason:reason.trim()})});
+    show($("xMsg"),"ok","Restored to the review queue and logged.");
+    loadBlocked(); loadStats();
+  }catch(e){ show($("xMsg"),"err",e.message||"Failed"); if(btn) btn.disabled=false; }
+}
+
+// ── audit log ──
+async function loadLog(){
+  try{
+    const d=await api("/api/admin/moderation/log?limit=150");
+    const el=$("log");
+    el.innerHTML=(d.entries||[]).length?(d.entries).map(e=>{
+      const when=new Date(e.createdAt);
+      return `<div class="logrow">
+        <span class="when">${esc(when.toLocaleString())}</span>
+        <span><b>${esc(e.actorName||"system")}</b> · ${esc(e.action)} ·
+        ${esc(e.fromState)} → <b>${esc(e.toState)}</b><br>
+        <span class="hint">${esc(e.videoSlug)}${e.reason?" — "+esc(e.reason):""}</span></span>
+      </div>`;
+    }).join(""):`<div class="hint">No moderation actions recorded yet.</div>`;
+  }catch(e){}
+}
+
+// boot — a logged-in OWNER/ADMIN session works with no key at all
+api("/api/admin/moderation/stats").then(boot).catch(()=>{ if(KEY) api("/api/admin/moderation/stats").then(boot).catch(gate); else gate(); });
+$("keyInput")&&$("keyInput").addEventListener("keydown",e=>{ if(e.key==="Enter") saveKey(); });
+</script>
+</body>
+</html>

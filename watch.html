@@ -273,6 +273,35 @@ body{padding-top:var(--topH);padding-bottom:32px}
 }
 @media(max-width:380px){.brand-tag{display:none}}
 
+/* ── STAFF VISIBILITY BAR ────────────────────────────────────────────────────
+   Only rendered for ADMIN/OWNER. "Remove" here means removed FOR USERS: the
+   video drops out of every public surface but stays fully watchable by staff
+   (visibility = admin_only). It is NOT the blocked state — prohibited content
+   is handled from the moderation dashboard and can't be parked here. */
+.v-staff{
+  display:none;gap:9px;align-items:center;flex-wrap:wrap;
+  padding:11px 14px;margin:12px 0 0;border-radius:12px;
+  background:var(--panel2);border:1px solid var(--border);
+}
+.v-staff.on{display:flex}
+.v-staff.hidden-state{background:rgba(99,102,241,.09);border-color:rgba(99,102,241,.42)}
+.v-staff.blocked-state{background:rgba(225,29,72,.1);border-color:rgba(225,29,72,.45)}
+.v-staff-state{font-size:11px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;padding:4px 9px;border-radius:6px}
+.v-staff-state.PUBLIC{background:rgba(34,197,94,.16);color:#86efac}
+.v-staff-state.ADMIN_ONLY{background:rgba(99,102,241,.2);color:#a5b4fc}
+.v-staff-state.REVIEW_QUEUE{background:rgba(245,158,11,.18);color:#fcd34d}
+.v-staff-state.BLOCKED{background:rgba(225,29,72,.2);color:#fca5a5}
+.v-staff-note{font-size:11.5px;color:var(--muted);line-height:1.5;flex:1;min-width:160px}
+.v-staff-btn{
+  height:34px;padding:0 14px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;
+  background:var(--panel2);border:1px solid var(--border);color:var(--text);transition:all .15s;
+}
+.v-staff-btn:hover{border-color:var(--accent)}
+.v-staff-btn.warn{background:rgba(225,29,72,.12);border-color:rgba(225,29,72,.4);color:#fca5a5}
+.v-staff-btn.go{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.4);color:#86efac}
+.v-staff-btn:disabled{opacity:.45;cursor:not-allowed}
+.v-staff-done{font-size:11px;font-weight:800;color:#86efac}
+
 /* Header: a 1px amber hairline under the bar — the same signal the comic site's
    accent gives, so both properties read as one brand at a glance. */
 .topbar{position:relative}
@@ -538,6 +567,7 @@ async function load(){
         <div class="pc-keys">Shortcuts: space play · ←/→ seek 5s · f fullscreen · m mute · n next</div>
       </div>
       <div class="p-ctl" id="shareRow" style="display:none;margin-top:8px"></div>
+      <div class="v-staff" id="vStaff"></div>
       <div class="v-head">
         <h1 class="v-title" id="vTitle">${esc(v.title||"Untitled")}</h1>
         <button class="v-edit-btn" id="vEditBtn" type="button" style="display:none">✎ Edit</button>
@@ -716,6 +746,66 @@ async function load(){
     // ── Owner/admin edit (title, tags, single-artist correction, thumbnail) ──
     fetch(`${API}/api/me`,{credentials:"include"}).then(r=>r.ok?r.json():null).then(me=>{
       if(!me||(me.role!=="OWNER"&&me.role!=="ADMIN")) return;
+
+      // ── STAFF VISIBILITY BAR ────────────────────────────────────────────────
+      // "Remove" = remove FOR USERS. The video leaves every public surface but
+      // stays watchable here for admins and owners (visibility = admin_only), so
+      // it can be restored later without re-scraping anything. Blocked content is
+      // deliberately NOT restorable from this bar — that is a moderation-dashboard
+      // decision, and only the owner can make it.
+      const staff=document.getElementById("vStaff");
+      let vis=v.visibility||"PUBLIC";
+      let done=!!v.reviewedAt;
+
+      function renderStaff(){
+        const label={PUBLIC:"Public",ADMIN_ONLY:"Removed for users",REVIEW_QUEUE:"In review",BLOCKED:"Blocked"}[vis]||vis;
+        const note={
+          PUBLIC:"Visible to everyone.",
+          ADMIN_ONLY:"Hidden from users — only admins and owners can see this page.",
+          REVIEW_QUEUE:"Waiting on a review decision. Not visible to users.",
+          BLOCKED:"Blocked content. Owner-only, and it cannot be restored from here.",
+        }[vis]||"";
+        staff.className="v-staff on"+(vis==="ADMIN_ONLY"||vis==="REVIEW_QUEUE"?" hidden-state":"")+(vis==="BLOCKED"?" blocked-state":"");
+        staff.innerHTML=
+          `<span class="v-staff-state ${esc(vis)}">${esc(label)}</span>`+
+          `<span class="v-staff-note">${esc(note)}</span>`+
+          (done?`<span class="v-staff-done">✓ Done</span>`:"")+
+          (vis==="PUBLIC"?`<button class="v-staff-btn warn" id="vsRemove" type="button">Remove for users</button>`:"")+
+          (vis==="ADMIN_ONLY"||vis==="REVIEW_QUEUE"?`<button class="v-staff-btn go" id="vsRestore" type="button">Restore to public</button>`:"")+
+          `<a class="v-staff-btn" href="moderation.html" style="text-decoration:none;display:inline-flex;align-items:center">Moderation ▸</a>`;
+        const rm=document.getElementById("vsRemove"), rs=document.getElementById("vsRestore");
+        if(rm) rm.addEventListener("click",()=>setVisibility("admin_only",rm));
+        if(rs) rs.addEventListener("click",()=>setVisibility("public",rs));
+      }
+
+      async function setVisibility(to,btn){
+        const reason=prompt(to==="admin_only"
+          ? "Why is this being removed for users? (recorded in the audit log)"
+          : "Why is this going back to public? (recorded in the audit log)")||"";
+        if(btn) btn.disabled=true;
+        try{
+          const r=await fetch(`${API}/api/admin/videos/${encodeURIComponent(v.id)}/visibility`,{
+            method:"PATCH",credentials:"include",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({visibility:to,reason}),
+          });
+          const d=await r.json().catch(()=>({}));
+          if(!r.ok){
+            // 409 = the classifier refuses to publish this. Say so plainly rather
+            // than leaving the operator to guess why the button did nothing.
+            alert(r.status===409&&d.prohibited
+              ? "Can't publish — this matches a prohibited content class ("+(d.prohibited.classes||[]).join(", ")+"). Handle it from the moderation dashboard."
+              : (d.error||"Failed"));
+            if(btn) btn.disabled=false;
+            return;
+          }
+          vis=(d.video&&d.video.visibility)||to.toUpperCase();
+          done=true;
+          renderStaff();
+        }catch(e){ alert("Network error"); if(btn) btn.disabled=false; }
+      }
+      renderStaff();
+
       const btn=document.getElementById("vEditBtn"), form=document.getElementById("vEditForm");
       const thumbImg=document.getElementById("veThumbPreview");
       let pendingThumbB64=null; // set when a new frame/file is picked; sent on Save, cleared after
