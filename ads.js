@@ -119,6 +119,7 @@
     ins.dataset.keywords = kw(keywords);
     if (fmt === "native") ins.setAttribute("data-ad_tags", kw(keywords));
     el.appendChild(ins);
+    el.setAttribute("data-ad-label", "Advertisement"); // EU DSA: ads must be clearly marked
     el.style.display = "block"; el.style.width = "100%"; el.style.maxWidth = el.style.maxWidth || "540px"; el.style.margin = "16px auto";
     exoServe(); return true;
   }

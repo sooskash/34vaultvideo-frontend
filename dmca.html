@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script src="/config.js?v=2"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="stylesheet" href="/shared.css" />
+<title>Copyright &amp; illegal content | 34VaultVideo</title>
+<meta name="robots" content="noindex" />
+<style>
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100dvh;
+  padding-top: var(--topH);
+  padding-bottom: 32px;
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+
+/* ── TOPBAR ── shared.css supplies the glass bar (kept in sync across all pages) */
+.back-btn {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: var(--panel2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all .15s; flex-shrink: 0;
+}
+.back-btn:hover { border-color: var(--accent); }
+.brand { font-size: 20px; font-weight: 900; cursor: pointer; user-select: none; flex-shrink: 0; }
+.brand em { color: var(--accent); font-style: normal; }
+.spacer { flex: 1; }
+.desktop-nav { display: none; }
+@media (min-width: 900px) {
+  .desktop-nav { display: flex; gap: 6px; align-items: center; }
+  .desktop-nav a {
+    height: 34px; padding: 0 12px; border-radius: 8px;
+    background: var(--panel2); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    display: flex; align-items: center; transition: all .15s;
+  }
+  .desktop-nav a:hover { color: var(--text); border-color: var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ── PAGE ── */
+.page { max-width: 680px; margin: 0 auto; padding: 16px 14px; }
+
+.page-title {
+  font-size: 18px; font-weight: 900; margin-bottom: 16px;
+}
+
+.policy-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; margin-bottom: 14px;
+}
+.policy-card-title {
+  font-size: 15px; font-weight: 900; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.policy-list {
+  list-style: none; padding: 0; margin: 0;
+}
+.policy-list li {
+  position: relative; padding: 8px 0 8px 18px;
+  font-size: 13px; color: var(--muted); line-height: 1.5;
+  border-bottom: 1px solid var(--border);
+}
+.policy-list li:last-child { border-bottom: none; }
+.policy-list li::before {
+  content: '';
+  position: absolute; left: 0; top: 14px;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="back-btn" onclick="history.length>1?history.back():location.href='index.html'">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </div>
+    <div class="brand" onclick="location.href='index.html'">34<em>Vault</em><em>Video</em></div>
+    <div class="spacer"></div>
+    <div class="desktop-nav">
+      <a href="index.html">Browse</a>
+      <a href="contact.html">Contact</a>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="page-title">Copyright &amp; illegal content</div>
+  <p class="legal-nav" style="font-size:12px;color:var(--muted);margin:-6px 0 14px"><a href="policy.html" style="color:var(--accent);font-weight:700">Terms &amp; Privacy</a> · <strong>Copyright &amp; illegal content</strong> · <a href="2257.html" style="color:var(--accent);font-weight:700">18 U.S.C. 2257</a> · Last updated 11 December 2026</p>
+  <div class="policy-card" id="dmca">
+    <div class="policy-card-title">Copyright notices (DMCA)</div>
+    <ul class="policy-list">
+      <li>Send copyright notices to <a href="mailto:admin@34vault.com?subject=Copyright%20notice" style="color:var(--accent);font-weight:700">admin@34vault.com</a> with the subject “Copyright notice”.</li>
+      <li>Include: (1) the copyrighted work you say is infringed; (2) the exact URL(s) of the material on this site; (3) your name, postal address, telephone number and email; (4) a statement that you have a good-faith belief the use is not authorised by the copyright owner, its agent or the law; (5) a statement that the information in the notice is accurate and, under penalty of perjury, that you are the owner or authorised to act for the owner; (6) your physical or electronic signature.</li>
+      <li>We act on valid notices promptly: the material is removed or disabled and the uploader is told why.</li>
+      <li>Counter-notice: if your content was removed by mistake or misidentification, reply to the removal email with the same details, a statement under penalty of perjury that you believe it was removed in error, and your consent to the jurisdiction of the appropriate court. We may restore it unless the claimant tells us they have filed a court action.</li>
+      <li>Accounts that repeatedly infringe are closed.</li>
+    </ul>
+  </div>
+  <div class="policy-card" id="dsa">
+    <div class="policy-card-title">Reporting illegal content (EU Digital Services Act)</div>
+    <ul class="policy-list">
+      <li>Anyone can report content they believe is illegal to <a href="mailto:admin@34vault.com?subject=Illegal%20content%20report" style="color:var(--accent);font-weight:700">admin@34vault.com</a>. Include the exact URL(s), an explanation of why the content is illegal, and your name and email (you may report child sexual abuse material anonymously).</li>
+      <li>We acknowledge reports, review them without undue delay, and tell the reporter and the uploader what we decided and why. Decisions can be contested by replying to our decision email.</li>
+      <li>Single point of contact for users and for EU Member State authorities and the European Commission under the EU Digital Services Act: <a href="mailto:admin@34vault.com?subject=DSA" style="color:var(--accent);font-weight:700">admin@34vault.com</a>. Languages: English.</li>
+      <li>Content found to be illegal or against our terms is removed. We do not use automated decision-making for removals without human review.</li>
+    </ul>
+  </div>
+  <div class="policy-card" id="csam">
+    <div class="policy-card-title">Child safety</div>
+    <ul class="policy-list">
+      <li>Report child sexual abuse material to us immediately and also to the authorities:</li>
+      <li>Canada: <a href="https://www.cybertip.ca/" rel="noopener" style="color:var(--accent);font-weight:700">Cybertip.ca</a> · United States: <a href="https://report.cybertip.org/" rel="noopener" style="color:var(--accent);font-weight:700">NCMEC CyberTipline</a> · UK and international: <a href="https://report.iwf.org.uk/" rel="noopener" style="color:var(--accent);font-weight:700">Internet Watch Foundation</a>.</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>
