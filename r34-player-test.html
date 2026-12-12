@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Rule34Video Player Test</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font: 14px/1.5 system-ui, sans-serif; background: #111; color: #ddd; }
+    main { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+    h1 { font-size: 18px; margin: 0 0 16px; }
+    #video-container { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; display: grid; place-items: center; }
+    #video-container iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .row { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+    input { flex: 1 1 360px; padding: 9px 10px; background: #1c1c1c; color: #eee; border: 1px solid #333; border-radius: 4px; }
+    button { padding: 9px 16px; cursor: pointer; background: #2a2a2a; color: #eee; border: 1px solid #444; border-radius: 4px; }
+    button:hover { background: #363636; }
+    #status { font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; background: #181818; border: 1px solid #2a2a2a; padding: 10px; border-radius: 4px; min-height: 2.5em; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    td, th { text-align: left; padding: 4px 6px; border-bottom: 1px solid #262626; font-family: ui-monospace, monospace; }
+    .pass { color: #6c6; } .fail { color: #e66; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Rule34Video player test</h1>
+
+    <div id="video-container"></div>
+
+    <div class="row">
+      <input id="url-input" type="url" placeholder="Paste a rule34video.com page or embed URL">
+      <button id="load-custom" type="button">Load URL</button>
+    </div>
+
+    <div class="row">
+      <button type="button" data-sample="embed">Sample: embed URL</button>
+      <button type="button" data-sample="page">Sample: page URL</button>
+      <button type="button" data-sample="cdn">Sample: CDN URL</button>
+    </div>
+
+    <div id="status">Ready.</div>
+
+    <h2 style="font-size:15px;margin-top:24px">URL handling self-test</h2>
+    <table id="self-test"><thead><tr><th>Input</th><th>Expected</th><th>Got</th><th></th></tr></thead><tbody></tbody></table>
+  </main>
+
+  <script type="module">
+    import { Rule34VideoEmbed, embedRule34Video } from '/rule34video-embed.js';
+
+    const container = document.getElementById('video-container');
+    const statusEl = document.getElementById('status');
+    const input = document.getElementById('url-input');
+
+    // Placeholder IDs: replace with a real video ID to see playback.
+    const SAMPLES = {
+      embed: 'https://rule34video.com/embed/123456',
+      page: 'https://rule34video.com/video/123456/sample-title/',
+      cdn: 'https://cdn.rule34video.com/get_file/123456.mp4',
+    };
+
+    const setStatus = (text, isError = false) => {
+      statusEl.textContent = text;
+      statusEl.style.color = isError ? '#e66' : '';
+    };
+
+    const showError = (text) => {
+      const p = document.createElement('p');
+      p.textContent = text;
+      p.style.cssText = 'color:#e66;padding:20px;margin:0';
+      container.replaceChildren(p);
+    };
+
+    async function loadVideo(url) {
+      setStatus(`Loading: ${url}`);
+      const t0 = performance.now();
+      try {
+        const iframe = await embedRule34Video(container, url);
+        const ms = Math.round(performance.now() - t0);
+        setStatus(
+          `Mounted in ${ms} ms\n` +
+          `method: ${iframe.dataset.r34Method}\n` +
+          `id:     ${iframe.dataset.r34Id ?? '(none)'}\n` +
+          `src:    ${iframe.src}\n` +
+          `sandbox: ${iframe.getAttribute('sandbox')}`
+        );
+      } catch (err) {
+        console.error('Failed to load video:', err);
+        setStatus(`Error: ${err.message}`, true);
+        showError('Error loading video. Check the status box or console.');
+      }
+    }
+
+    document.querySelectorAll('[data-sample]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const url = SAMPLES[btn.dataset.sample];
+        input.value = url;
+        loadVideo(url);
+      });
+    });
+
+    document.getElementById('load-custom').addEventListener('click', () => {
+      const url = input.value.trim();
+      if (url) loadVideo(url);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('load-custom').click();
+    });
+
+    // Offline self-test of URL classification (no network requests).
+    const cases = [
+      ['https://rule34video.com/embed/123456', 'embed'],
+      ['http://www.rule34video.com/embed/42/', 'embed'],
+      ['https://rule34video.com/video/123456/some-slug/', 'page'],
+      ['https://cdn.rule34video.com/get_file/1/abc/123456.mp4', 'cdn'],
+      ['javascript:alert(1)', 'rejected'],
+      ['https://evil.example.com/embed/1', 'rejected'],
+      ['https://rule34video.com.evil.net/embed/1', 'rejected'],
+    ];
+    const tbody = document.querySelector('#self-test tbody');
+    for (const [url, expected] of cases) {
+      const u = Rule34VideoEmbed.normalize(url);
+      const got = !u ? 'rejected'
+        : Rule34VideoEmbed.isEmbed(u) ? 'embed'
+        : Rule34VideoEmbed.isCdn(u) ? 'cdn'
+        : 'page';
+      const tr = document.createElement('tr');
+      for (const text of [url, expected, got]) {
+        const td = document.createElement('td');
+        td.textContent = text;
+        tr.append(td);
+      }
+      const res = document.createElement('td');
+      res.textContent = got === expected ? 'PASS' : 'FAIL';
+      res.className = got === expected ? 'pass' : 'fail';
+      tr.append(res);
+      tbody.append(tr);
+    }
+  </script>
+</body>
+</html>
