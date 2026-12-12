@@ -49,11 +49,89 @@ body{
 .player-shell{
   position:relative;width:100%;aspect-ratio:16/9;
   background:#000;border-radius:16px;overflow:hidden;
-  border:1px solid rgba(255,255,255,.06);
-  box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.04);
+  border:1px solid rgba(245,158,11,.12);
+  box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.3), 0 0 30px -10px rgba(245,158,11,.08);
+  transition:border-color .6s, box-shadow .6s;
 }
-.player-shell video{width:100%;height:100%;display:block;background:#000;outline:none}
+.player-shell:hover, .player-shell.playing{
+  border-color:rgba(245,158,11,.25);
+  box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.3), 0 0 40px -8px rgba(245,158,11,.15);
+}
+.player-shell video{width:100%;height:100%;display:block;background:#000;outline:none;cursor:pointer}
 .player-shell iframe{width:100%;height:100%;display:block;background:#000;border:0}
+
+/* ── CUSTOM PLAYER OVERLAY ── */
+/* Big center play/pause button */
+.p-overlay{
+  position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:opacity .2s;
+}
+.p-overlay.hide{opacity:0;pointer-events:none}
+.p-big-play{
+  width:72px;height:72px;border-radius:50%;
+  background:rgba(10,11,14,.7);border:2px solid rgba(245,158,11,.5);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;box-shadow:0 4px 20px rgba(0,0,0,.5), 0 0 20px rgba(245,158,11,.15);
+}
+.p-big-play svg{width:28px;height:28px;fill:#fff;margin-left:3px}
+.p-overlay:hover .p-big-play{
+  transform:scale(1.08);border-color:rgba(245,158,11,.8);
+  box-shadow:0 4px 24px rgba(0,0,0,.5), 0 0 30px rgba(245,158,11,.25);
+}
+/* Pause icon variant */
+.p-big-play.paused svg{margin-left:0}
+
+/* Brief flash on tap */
+.p-flash{
+  position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;opacity:0;
+}
+.p-flash.show{animation:p-flash-anim .4s ease-out}
+@keyframes p-flash-anim{0%{opacity:.7}100%{opacity:0}}
+.p-flash-ico{
+  width:56px;height:56px;border-radius:50%;background:rgba(10,11,14,.6);
+  display:flex;align-items:center;justify-content:center;
+}
+.p-flash-ico svg{width:22px;height:22px;fill:#fff}
+
+/* Custom bottom controls */
+.p-controls{
+  position:absolute;bottom:0;left:0;right:0;z-index:3;
+  padding:0 12px 10px;
+  background:linear-gradient(transparent, rgba(0,0,0,.7) 40%, rgba(0,0,0,.85));
+  display:flex;flex-direction:column;gap:6px;
+  opacity:0;transition:opacity .25s;
+}
+.player-shell:hover .p-controls, .player-shell.paused .p-controls, .player-shell.seeking .p-controls{opacity:1}
+
+/* Progress bar */
+.p-progress{position:relative;width:100%;height:4px;background:rgba(255,255,255,.15);border-radius:2px;cursor:pointer;transition:height .12s}
+.p-controls:hover .p-progress{height:6px}
+.p-progress-fill{height:100%;border-radius:2px;background:var(--grad-accent,linear-gradient(90deg,#ffce54,var(--accent,#f59e0b)));position:relative;transition:width .1s linear}
+.p-progress-fill::after{
+  content:"";position:absolute;right:-5px;top:50%;transform:translateY(-50%);
+  width:12px;height:12px;border-radius:50%;background:var(--accent,#f59e0b);
+  box-shadow:0 0 8px rgba(245,158,11,.5);
+  opacity:0;transition:opacity .15s;
+}
+.p-controls:hover .p-progress-fill::after{opacity:1}
+.p-buffered{position:absolute;top:0;left:0;height:100%;border-radius:2px;background:rgba(255,255,255,.12)}
+
+/* Control buttons row */
+.p-bar{display:flex;align-items:center;gap:10px}
+.p-bar button{background:none;border:none;color:#fff;cursor:pointer;padding:0;display:flex;align-items:center;opacity:.85;transition:opacity .15s}
+.p-bar button:hover{opacity:1}
+.p-bar button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.p-bar .play-btn svg{fill:currentColor;stroke:none;width:18px;height:18px}
+.p-time{font-size:12px;font-weight:700;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;user-select:none}
+.p-spacer{flex:1}
+/* Volume slider */
+.p-vol-wrap{display:flex;align-items:center;gap:6px}
+.p-vol-slider{width:0;overflow:hidden;transition:width .2s}
+.p-vol-wrap:hover .p-vol-slider{width:60px}
+.p-vol-slider input{width:60px;height:4px;accent-color:var(--accent,#f59e0b);cursor:pointer}
+@media(max-width:600px){.p-vol-wrap:hover .p-vol-slider{width:40px}.p-vol-slider input{width:40px}}
 
 /* Player controls row */
 .p-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:0 2px}
@@ -566,8 +644,28 @@ async function load(){
     const tags=normTags(v.tags);
 
     document.getElementById("content").innerHTML=`
-      <div class="player-shell" id="playerShell">
-        <video id="vid" controls playsinline preload="metadata" poster="${esc(thumbSrc(v))}" src="${API}/api/videos/slug/${encodeURIComponent(v.slug)}/stream"></video>
+      <div class="player-shell paused" id="playerShell">
+        <video id="vid" playsinline preload="metadata" poster="${esc(thumbSrc(v))}" src="${API}/api/videos/slug/${encodeURIComponent(v.slug)}/stream"></video>
+        <div class="p-overlay" id="pOverlay">
+          <div class="p-big-play" id="pBigPlay"><svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21"/></svg></div>
+        </div>
+        <div class="p-flash" id="pFlash"><div class="p-flash-ico" id="pFlashIco"></div></div>
+        <div class="p-controls" id="pControls">
+          <div class="p-progress" id="pProgress">
+            <div class="p-buffered" id="pBuffered"></div>
+            <div class="p-progress-fill" id="pFill" style="width:0%"></div>
+          </div>
+          <div class="p-bar">
+            <button class="play-btn" id="pPlay" title="Play/Pause"><svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21"/></svg></button>
+            <div class="p-vol-wrap">
+              <button id="pMute" title="Mute"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
+              <div class="p-vol-slider"><input type="range" id="pVol" min="0" max="1" step="0.05" value="1" /></div>
+            </div>
+            <span class="p-time" id="pTime">0:00 / 0:00</span>
+            <div class="p-spacer"></div>
+            <button id="pFs" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+          </div>
+        </div>
       </div>
       <div class="p-ctl">
         <button class="pc-btn" id="pcNext" type="button" title="Next video (n)">Next ▸</button>
@@ -701,6 +799,115 @@ async function load(){
     vid.addEventListener("play",function(){
       fetch(`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/view`,{method:"POST"}).catch(()=>{});
     },{once:true});
+
+    // ── CUSTOM PLAYER CONTROLS ──
+    const shell=document.getElementById("playerShell");
+    const overlay=document.getElementById("pOverlay");
+    const bigPlay=document.getElementById("pBigPlay");
+    const flash=document.getElementById("pFlash");
+    const flashIco=document.getElementById("pFlashIco");
+    const playBtn=document.getElementById("pPlay");
+    const progress=document.getElementById("pProgress");
+    const fill=document.getElementById("pFill");
+    const buffered=document.getElementById("pBuffered");
+    const timeEl=document.getElementById("pTime");
+    const muteBtn=document.getElementById("pMute");
+    const volSlider=document.getElementById("pVol");
+    const fsBtn=document.getElementById("pFs");
+    const PLAY_SVG='<svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21"/></svg>';
+    const PAUSE_SVG='<svg viewBox="0 0 24 24"><rect x="5" y="3" width="4" height="18" rx="1" fill="currentColor"/><rect x="15" y="3" width="4" height="18" rx="1" fill="currentColor"/></svg>';
+    const VOL_SVG='<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+    const MUTE_SVG='<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
+    function fmtT(s){ s=Math.floor(s||0); const m=Math.floor(s/60); return m+":"+String(s%60).padStart(2,"0"); }
+
+    function doFlash(icon){
+      flashIco.innerHTML=icon;
+      flash.classList.remove("show");
+      void flash.offsetWidth;
+      flash.classList.add("show");
+    }
+
+    function syncUI(){
+      const paused=vid.paused||vid.ended;
+      shell.classList.toggle("paused",paused);
+      shell.classList.toggle("playing",!paused);
+      playBtn.innerHTML=paused?PLAY_SVG:PAUSE_SVG;
+      bigPlay.innerHTML=paused?PLAY_SVG:PAUSE_SVG;
+      overlay.classList.toggle("hide",!paused);
+    }
+
+    function togglePlay(){
+      if(vid.paused||vid.ended){ vid.play().catch(()=>{}); doFlash(PLAY_SVG); }
+      else{ vid.pause(); doFlash(PAUSE_SVG); }
+    }
+
+    // Click to play/pause
+    overlay.addEventListener("click",togglePlay);
+    vid.addEventListener("click",togglePlay);
+    playBtn.addEventListener("click",togglePlay);
+
+    vid.addEventListener("play",syncUI);
+    vid.addEventListener("pause",syncUI);
+    vid.addEventListener("ended",syncUI);
+
+    // Progress bar
+    vid.addEventListener("timeupdate",()=>{
+      if(!vid.duration) return;
+      fill.style.width=(vid.currentTime/vid.duration*100)+"%";
+      timeEl.textContent=fmtT(vid.currentTime)+" / "+fmtT(vid.duration);
+    });
+    vid.addEventListener("progress",()=>{
+      if(!vid.duration||!vid.buffered.length) return;
+      buffered.style.width=(vid.buffered.end(vid.buffered.length-1)/vid.duration*100)+"%";
+    });
+    vid.addEventListener("loadedmetadata",()=>{
+      timeEl.textContent="0:00 / "+fmtT(vid.duration);
+    });
+
+    // Seek
+    let seeking=false;
+    function seekTo(e){
+      const rect=progress.getBoundingClientRect();
+      const pct=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+      vid.currentTime=pct*vid.duration;
+      fill.style.width=(pct*100)+"%";
+    }
+    progress.addEventListener("mousedown",(e)=>{ seeking=true; shell.classList.add("seeking"); seekTo(e); });
+    document.addEventListener("mousemove",(e)=>{ if(seeking) seekTo(e); });
+    document.addEventListener("mouseup",()=>{ if(seeking){ seeking=false; shell.classList.remove("seeking"); } });
+    progress.addEventListener("touchstart",(e)=>{ seekTo(e.touches[0]); },{passive:true});
+    progress.addEventListener("touchmove",(e)=>{ seekTo(e.touches[0]); },{passive:true});
+
+    // Volume
+    muteBtn.addEventListener("click",()=>{
+      vid.muted=!vid.muted;
+      muteBtn.innerHTML=vid.muted?MUTE_SVG:VOL_SVG;
+      volSlider.value=vid.muted?0:vid.volume;
+    });
+    volSlider.addEventListener("input",()=>{
+      vid.volume=parseFloat(volSlider.value);
+      vid.muted=vid.volume===0;
+      muteBtn.innerHTML=vid.muted?MUTE_SVG:VOL_SVG;
+    });
+
+    // Fullscreen
+    fsBtn.addEventListener("click",()=>{
+      if(document.fullscreenElement) document.exitFullscreen();
+      else shell.requestFullscreen().catch(()=>{});
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown",(e)=>{
+      if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT") return;
+      switch(e.key){
+        case " ": case "k": e.preventDefault(); togglePlay(); break;
+        case "ArrowLeft": vid.currentTime=Math.max(0,vid.currentTime-5); break;
+        case "ArrowRight": vid.currentTime=Math.min(vid.duration||0,vid.currentTime+5); break;
+        case "f": fsBtn.click(); break;
+        case "m": muteBtn.click(); break;
+      }
+    });
 
     // The <video> starts on /stream, which 502s for anything not yet mirrored (and for
     // When our own /stream 502s (video not yet mirrored to R2, or proxy pool down),
