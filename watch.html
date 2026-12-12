@@ -897,7 +897,8 @@ async function load(){
       watchTime+=0.25; // timeupdate fires ~4x/sec
       if(watchTime >= VIEW_MIN_WATCH && shouldCountView(v.slug)){
         viewCounted=true;
-        fetch(`/api/view-dedup?slug=${encodeURIComponent(v.slug)}`,{method:"POST"}).catch(()=>{});
+        const _ref=new URLSearchParams(location.search).get("ref")||"";
+        fetch(`/api/view-dedup?slug=${encodeURIComponent(v.slug)}${_ref?"&ref="+encodeURIComponent(_ref):""}`,{method:"POST"}).catch(()=>{});
       }
     });
 
