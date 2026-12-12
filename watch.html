@@ -868,12 +868,38 @@ async function load(){
       </div>
     `;
 
-    // Playback is our OWN copy from R2 (our player, our ads). Count a view on
-    // first play (fire and forget).
+    // ── VIEW COUNTING (anti-spam) ──
+    // Dedup: one view per video per session (1 hour window).
+    // Bots: must have played >3s of actual video before counting.
+    // localStorage tracks {slug: timestamp} so refreshing doesn't recount.
     const vid=document.getElementById("vid");
-    vid.addEventListener("play",function(){
-      fetch(`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/view`,{method:"POST"}).catch(()=>{});
-    },{once:true});
+    const VIEW_COOLDOWN=3600000; // 1 hour
+    const VIEW_MIN_WATCH=3; // seconds of actual playback before counting
+
+    function shouldCountView(slug){
+      try{
+        const viewed=JSON.parse(localStorage.getItem("vv_views")||"{}");
+        const last=viewed[slug]||0;
+        if(Date.now()-last < VIEW_COOLDOWN) return false;
+        // Clean old entries (keep last 200)
+        const keys=Object.keys(viewed);
+        if(keys.length>200){ keys.sort((a,b)=>viewed[a]-viewed[b]).slice(0,keys.length-100).forEach(k=>delete viewed[k]); }
+        viewed[slug]=Date.now();
+        localStorage.setItem("vv_views",JSON.stringify(viewed));
+        return true;
+      }catch(e){ return true; } // localStorage blocked → allow (server should dedup too)
+    }
+
+    let viewCounted=false, watchTime=0;
+    vid.addEventListener("timeupdate",function(){
+      if(viewCounted) return;
+      // Track actual watch time (not just elapsed time — catches seeks)
+      watchTime+=0.25; // timeupdate fires ~4x/sec
+      if(watchTime >= VIEW_MIN_WATCH && shouldCountView(v.slug)){
+        viewCounted=true;
+        fetch(`/api/view-dedup?slug=${encodeURIComponent(v.slug)}`,{method:"POST"}).catch(()=>{});
+      }
+    });
 
     // ── CUSTOM PLAYER CONTROLS ──
     const shell=document.getElementById("playerShell");
