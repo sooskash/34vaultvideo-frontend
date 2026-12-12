@@ -102,13 +102,16 @@ body{
   position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;
   pointer-events:none;opacity:0;
 }
-.p-flash.show{animation:p-flash-anim .4s ease-out}
-@keyframes p-flash-anim{0%{opacity:.7}100%{opacity:0}}
+.p-flash.show{animation:p-flash-anim .8s ease-out}
+@keyframes p-flash-anim{0%{opacity:.9;transform:scale(.9)}30%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
 .p-flash-ico{
-  width:56px;height:56px;border-radius:50%;background:rgba(10,11,14,.6);
+  width:64px;height:64px;border-radius:50%;
+  background:rgba(10,11,14,.65);border:2px solid rgba(245,158,11,.35);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(0,0,0,.4);
 }
-.p-flash-ico svg{width:22px;height:22px;fill:#fff}
+.p-flash-ico svg{width:24px;height:24px;fill:#fff}
 
 /* Custom bottom controls */
 .p-controls{
