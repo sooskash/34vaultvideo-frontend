@@ -139,6 +139,22 @@
   <!-- ══ REVIEW QUEUE ══ -->
   <section class="pane" id="pane-queue">
     <div class="card">
+      <h2>Import from link <span class="tag">owner</span></h2>
+      <div class="sub" style="margin:0 0 12px">Direct link to an MP4/WebM file from an authorised source. Only hosts registered for that source are accepted. The video lands below in the review queue; approve it to publish.</div>
+      <div class="grid2">
+        <div><label>Source key</label><input id="iuSrc" placeholder="e.g. nasa-public-domain" /></div>
+        <div><label>Video link (https)</label><input id="iuUrl" placeholder="https://…/video.mp4" /></div>
+        <div><label>Title</label><input id="iuTitle" /></div>
+        <div><label>Thumbnail link (optional)</label><input id="iuThumb" placeholder="https://…/thumb.jpg" /></div>
+        <div><label>Artist / creator</label><input id="iuArtist" /></div>
+        <div><label>Category</label><input id="iuCat" /></div>
+        <div><label>Tags (comma separated)</label><input id="iuTags" /></div>
+        <div><label>Duration (seconds)</label><input id="iuDur" type="number" min="0" /></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="iuGo" onclick="importUrl()">Import</button></div>
+      <div class="msg" id="iuMsg"></div>
+    </div>
+    <div class="card">
       <h2>Awaiting review <span class="tag" id="qCount" style="margin-left:6px">0</span></h2>
       <div class="bar">
         <button class="btn ghost sm" onclick="loadQueue()">↻ Refresh</button>
@@ -289,6 +305,23 @@ async function saveKey(){
   try{ await api("/api/admin/moderation/stats"); localStorage.setItem("_vadminKey",k); boot(); }
   catch(e){ show($("gateMsg"),"err","Invalid key."); }
 }
+async function importUrl(){
+  const body={sourceKey:$("iuSrc").value.trim(),url:$("iuUrl").value.trim(),title:$("iuTitle").value.trim(),thumbUrl:$("iuThumb").value.trim()||undefined,
+    artist:$("iuArtist").value.trim(),category:$("iuCat").value.trim(),tags:$("iuTags").value,duration:Number($("iuDur").value||0)};
+  $("iuGo").disabled=true;
+  try{
+    let {job}=await api("/api/admin/videos/import-url",{method:"POST",body:JSON.stringify(body)});
+    while(!["done","failed"].includes(job.state)){
+      show($("iuMsg"),"ok",`Importing… ${job.state}${job.bytes?` (${(job.bytes/1048576).toFixed(1)} MB)`:""}`);
+      await new Promise(r=>setTimeout(r,2000));
+      ({job}=await api("/api/admin/videos/import-url/"+job.id));
+    }
+    if(job.state==="failed") show($("iuMsg"),"err",job.error+(job.duplicateOf?` (#${job.duplicateOf.id})`:""));
+    else { show($("iuMsg"),"ok",`Imported #${job.video.id} into the review queue${job.nearDuplicateOf?` (possible duplicate of #${job.nearDuplicateOf.id})`:""}.`); loadQueue(); loadStats(); }
+  }catch(e){ show($("iuMsg"),"err",e.status===403?"Owner only.":e.status===503?"Video imports are switched off on the server.":e.message); }
+  $("iuGo").disabled=false;
+}
+
 function logout(){ localStorage.removeItem("_vadminKey"); KEY=""; gate(); }
 
 // ── tabs ──
