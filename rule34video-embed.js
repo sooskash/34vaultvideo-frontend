@@ -107,50 +107,11 @@ export class Rule34VideoEmbed {
   async _resolve(url) {
     const id = Rule34VideoEmbed.extractId(url);
 
-    // CDN links are already direct video files — use as-is
-    if (Rule34VideoEmbed.isCdn(url)) {
-      return { src: url.href, type: 'video', method: 'direct', id };
-    }
-
-    // Try the server-side resolver first (bypasses CORS + frame-busting)
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), this.timeout);
-      try {
-        const resolverUrl = `${this.resolverBase}${RESOLVER_PATH}?url=${encodeURIComponent(url.href)}`;
-        const res = await fetch(resolverUrl, {
-          signal: ctrl.signal,
-          headers: { Accept: 'application/json' },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.src) {
-            return {
-              src: data.src,
-              type: data.type || 'video',
-              method: `resolver-${data.method || 'extracted'}`,
-              id: data.id || id,
-            };
-          }
-        }
-      } finally {
-        clearTimeout(timer);
-      }
-    } catch {
-      /* resolver unavailable — fall through */
-    }
-
-    // Fallback: construct embed URL from ID (will still have framing issues)
-    if (id) {
-      return { src: Rule34VideoEmbed.embedFromId(id), type: 'embed', method: 'derived', id };
-    }
-
-    // Last resort: use the URL as-is
-    if (Rule34VideoEmbed.isEmbed(url)) {
-      return { src: url.href, type: 'embed', method: 'direct', id };
-    }
-
-    return { src: url.href, type: 'unknown', method: 'fallback', id: null };
+    // All R34V URLs go through the streaming endpoint, which resolves
+    // the page → .mp4 AND streams the bytes, all in one request.
+    // No separate resolver step = no expired token gap.
+    const streamUrl = `${this.resolverBase}/api/stream-r34?url=${encodeURIComponent(url.href)}`;
+    return { src: streamUrl, type: 'video', method: 'stream', id };
   }
 
   _remember(key, value) {
