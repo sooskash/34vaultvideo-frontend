@@ -183,13 +183,15 @@ export class Rule34VideoEmbed {
     return video;
   }
 
-  static buildIframe(src, { width = '100%', height = '100%', title = 'Video player', className = '', sandbox = false, attrs = {} } = {}) {
+  static buildIframe(src, { width = '100%', height = '100%', title = 'Video player', className = '', attrs = {} } = {}) {
     const safe = Rule34VideoEmbed.normalize(src);
     if (!safe) throw new TypeError('Rule34VideoEmbed: refusing to embed non-rule34video.com source');
 
     const iframe = document.createElement('iframe');
     iframe.setAttribute('src', safe.href);
-    if (sandbox !== false) iframe.setAttribute('sandbox', String(sandbox || SANDBOX));
+    // Always sandbox: allow scripts to run but block top-navigation
+    // (prevents clicks inside the iframe from navigating to R34V)
+    iframe.setAttribute('sandbox', 'allow-same-origin allow-scripts allow-popups allow-forms');
     iframe.setAttribute('loading', 'lazy');
     iframe.setAttribute('referrerpolicy', REFERRER_POLICY);
     iframe.setAttribute('allow', ALLOW);
