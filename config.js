@@ -16,6 +16,19 @@ window.__API__ = "https://api.34vault.com";
   var TOKEN_KEY = "_v34tok";
   window.__setAuthToken = function(t) { try { if (t) localStorage.setItem(TOKEN_KEY, t); } catch (e) {} };
   window.__clearAuthToken = function() { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} };
+  // Google sign-in returns here with #auth_code=… (see the API's Google callback):
+  // swap it once for a bearer token, drop it from the URL, then reload so the
+  // page starts signed in.
+  var m = /[#&]auth_code=([a-f0-9]{64})/.exec(location.hash || "");
+  if (m) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    fetch(window.__API__ + "/api/auth/exchange", {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: m[1] })
+    }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.token) { window.__setAuthToken(d.token); location.reload(); } })
+      .catch(function () {});
+  }
   var origFetch = window.fetch;
   window.fetch = function(url, opts) {
     try {
