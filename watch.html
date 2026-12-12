@@ -53,10 +53,25 @@ body{
   box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.3), 0 0 30px -10px rgba(245,158,11,.08);
   transition:border-color .6s, box-shadow .6s;
 }
-.player-shell:hover, .player-shell.playing{
+.player-shell:hover{
   border-color:rgba(245,158,11,.25);
   box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.3), 0 0 40px -8px rgba(245,158,11,.15);
 }
+.player-shell.playing{
+  border-color:rgba(245,158,11,.18);
+  box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.3), 0 0 30px -8px rgba(245,158,11,.1);
+}
+/* HOT GLOW when paused — like the profile picture glow */
+.player-shell.paused{
+  border-color:rgba(245,158,11,.5);
+  box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(245,158,11,.15), 0 0 50px -4px rgba(245,158,11,.25), 0 0 80px 0px rgba(245,158,11,.08);
+  animation:p-glow 2s ease-in-out infinite alternate;
+}
+@keyframes p-glow{
+  from{box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(245,158,11,.15), 0 0 50px -4px rgba(245,158,11,.2), 0 0 80px 0 rgba(245,158,11,.06)}
+  to{box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(245,158,11,.25), 0 0 60px -2px rgba(245,158,11,.3), 0 0 100px 0 rgba(245,158,11,.12)}
+}
+@media (prefers-reduced-motion:reduce){.player-shell.paused{animation:none}}
 .player-shell video{width:100%;height:100%;display:block;background:#000;outline:none;cursor:pointer}
 .player-shell iframe{width:100%;height:100%;display:block;background:#000;border:0}
 
@@ -103,7 +118,7 @@ body{
   display:flex;flex-direction:column;gap:6px;
   opacity:0;transition:opacity .25s;
 }
-.player-shell:hover .p-controls, .player-shell.paused .p-controls, .player-shell.seeking .p-controls{opacity:1}
+.player-shell:hover .p-controls, .player-shell.paused .p-controls, .player-shell.seeking .p-controls, .player-shell.show-controls .p-controls{opacity:1}
 
 /* Progress bar */
 .p-progress{position:relative;width:100%;height:4px;background:rgba(255,255,255,.15);border-radius:2px;cursor:pointer;transition:height .12s}
@@ -132,6 +147,52 @@ body{
 .p-vol-wrap:hover .p-vol-slider{width:60px}
 .p-vol-slider input{width:60px;height:4px;accent-color:var(--accent,#f59e0b);cursor:pointer}
 @media(max-width:600px){.p-vol-wrap:hover .p-vol-slider{width:40px}.p-vol-slider input{width:40px}}
+
+/* Speed menu */
+.p-speed-menu{
+  position:absolute;bottom:48px;right:12px;z-index:5;
+  background:rgba(15,16,20,.92);border:1px solid rgba(255,255,255,.1);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-radius:10px;padding:4px;min-width:100px;display:none;
+}
+.p-speed-menu.open{display:block}
+.p-speed-menu button{
+  display:block;width:100%;padding:7px 14px;border:none;background:none;
+  color:rgba(255,255,255,.75);font-size:12.5px;font-weight:700;cursor:pointer;
+  border-radius:7px;text-align:left;transition:all .1s;
+}
+.p-speed-menu button:hover{background:rgba(255,255,255,.08);color:#fff}
+.p-speed-menu button.on{color:var(--accent,#f59e0b);background:rgba(245,158,11,.1)}
+
+/* Double-tap seek zones (mobile) */
+.p-seek-zone{
+  position:absolute;top:0;bottom:0;width:35%;z-index:2;
+  display:flex;align-items:center;justify-content:center;
+}
+.p-seek-zone.left{left:0}
+.p-seek-zone.right{right:0}
+.p-seek-ripple{
+  width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.12);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
+  opacity:0;pointer-events:none;
+}
+.p-seek-ripple.show{animation:seek-ripple .5s ease-out}
+@keyframes seek-ripple{0%{opacity:.8;transform:scale(.8)}100%{opacity:0;transform:scale(1.2)}}
+.p-seek-ripple span{font-size:11px;font-weight:800;color:#fff}
+.p-seek-ripple svg{width:16px;height:16px;fill:#fff}
+
+/* Mobile: bigger controls, always show on tap */
+@media(max-width:768px){
+  .p-big-play{width:60px;height:60px}
+  .p-big-play svg{width:24px;height:24px}
+  .p-bar button svg{width:22px;height:22px}
+  .p-controls{padding:0 8px 8px}
+  .p-bar{gap:8px}
+}
+
+/* Fullscreen mode */
+.player-shell:fullscreen{border-radius:0;border:none}
+.player-shell:-webkit-full-screen{border-radius:0;border:none}
 
 /* Player controls row */
 .p-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:0 2px}
@@ -646,6 +707,8 @@ async function load(){
     document.getElementById("content").innerHTML=`
       <div class="player-shell paused" id="playerShell">
         <video id="vid" playsinline preload="metadata" poster="${esc(thumbSrc(v))}" src="${API}/api/videos/slug/${encodeURIComponent(v.slug)}/stream"></video>
+        <div class="p-seek-zone left" id="pSeekL"><div class="p-seek-ripple" id="pSeekLR"><svg viewBox="0 0 24 24"><path d="M12.5 8C9.85 8 8 10 8 12s1.85 4 4.5 4"/><polyline points="11 5 8 8 11 11"/></svg><span>-10s</span></div></div>
+        <div class="p-seek-zone right" id="pSeekR"><div class="p-seek-ripple" id="pSeekRR"><svg viewBox="0 0 24 24"><path d="M11.5 8c2.65 0 4.5 2 4.5 4s-1.85 4-4.5 4"/><polyline points="13 5 16 8 13 11"/></svg><span>+10s</span></div></div>
         <div class="p-overlay" id="pOverlay">
           <div class="p-big-play" id="pBigPlay"><svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21"/></svg></div>
         </div>
@@ -663,8 +726,17 @@ async function load(){
             </div>
             <span class="p-time" id="pTime">0:00 / 0:00</span>
             <div class="p-spacer"></div>
+            <button id="pSpeed" title="Playback speed" style="font-size:12px;font-weight:800;min-width:32px">1x</button>
             <button id="pFs" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
           </div>
+        </div>
+        <div class="p-speed-menu" id="pSpeedMenu">
+          <button data-s="0.5">0.5x</button>
+          <button data-s="0.75">0.75x</button>
+          <button data-s="1" class="on">1x</button>
+          <button data-s="1.25">1.25x</button>
+          <button data-s="1.5">1.5x</button>
+          <button data-s="2">2x</button>
         </div>
       </div>
       <div class="p-ctl">
@@ -891,11 +963,7 @@ async function load(){
       muteBtn.innerHTML=vid.muted?MUTE_SVG:VOL_SVG;
     });
 
-    // Fullscreen
-    fsBtn.addEventListener("click",()=>{
-      if(document.fullscreenElement) document.exitFullscreen();
-      else shell.requestFullscreen().catch(()=>{});
-    });
+    // Fullscreen (basic — mobile fix is below)
 
     // Keyboard shortcuts
     document.addEventListener("keydown",(e)=>{
@@ -908,6 +976,84 @@ async function load(){
         case "m": muteBtn.click(); break;
       }
     });
+
+    // ── SPEED MENU ──
+    const speedBtn=document.getElementById("pSpeed");
+    const speedMenu=document.getElementById("pSpeedMenu");
+    speedBtn.addEventListener("click",(e)=>{
+      e.stopPropagation();
+      speedMenu.classList.toggle("open");
+    });
+    speedMenu.querySelectorAll("button").forEach(b=>{
+      b.addEventListener("click",(e)=>{
+        e.stopPropagation();
+        const s=parseFloat(b.dataset.s);
+        vid.playbackRate=s;
+        speedBtn.textContent=s===1?"1x":s+"x";
+        speedMenu.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+        speedMenu.classList.remove("open");
+      });
+    });
+    // Close speed menu on click outside
+    document.addEventListener("click",()=>speedMenu.classList.remove("open"));
+
+    // ── DOUBLE-TAP SEEK (MOBILE) ──
+    let lastTapL=0, lastTapR=0;
+    const seekLZone=document.getElementById("pSeekL");
+    const seekRZone=document.getElementById("pSeekR");
+    const seekLRipple=document.getElementById("pSeekLR");
+    const seekRRipple=document.getElementById("pSeekRR");
+
+    function showRipple(el){
+      el.classList.remove("show");
+      void el.offsetWidth;
+      el.classList.add("show");
+    }
+
+    seekLZone.addEventListener("touchend",(e)=>{
+      const now=Date.now();
+      if(now-lastTapL<350){
+        e.preventDefault();
+        vid.currentTime=Math.max(0,vid.currentTime-10);
+        showRipple(seekLRipple);
+      }
+      lastTapL=now;
+    });
+    seekRZone.addEventListener("touchend",(e)=>{
+      const now=Date.now();
+      if(now-lastTapR<350){
+        e.preventDefault();
+        vid.currentTime=Math.min(vid.duration||0,vid.currentTime+10);
+        showRipple(seekRRipple);
+      }
+      lastTapR=now;
+    });
+
+    // ── MOBILE FULLSCREEN FIX ──
+    fsBtn.addEventListener("click",()=>{
+      if(document.fullscreenElement||document.webkitFullscreenElement){
+        (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+      } else if(shell.requestFullscreen){
+        shell.requestFullscreen().catch(()=>{
+          // iOS fallback: use video's native fullscreen
+          if(vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+        });
+      } else if(vid.webkitEnterFullscreen){
+        vid.webkitEnterFullscreen();
+      }
+    });
+
+    // Auto-hide controls on mobile after 3s of no interaction
+    let hideTimer=null;
+    function resetHideTimer(){
+      if(hideTimer) clearTimeout(hideTimer);
+      shell.classList.add("show-controls");
+      hideTimer=setTimeout(()=>{
+        if(!vid.paused) shell.classList.remove("show-controls");
+      },3000);
+    }
+    shell.addEventListener("touchstart",resetHideTimer,{passive:true});
+    shell.addEventListener("mousemove",resetHideTimer);
 
     // The <video> starts on /stream, which 502s for anything not yet mirrored (and for
     // When our own /stream 502s (video not yet mirrored to R2, or proxy pool down),
