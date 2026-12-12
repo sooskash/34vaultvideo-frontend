@@ -690,20 +690,49 @@ async function load(){
     },{once:true});
 
     // The <video> starts on /stream, which 502s for anything not yet mirrored (and for
-    // everything when the proxy pool is down). prepareOnDemand() existed to handle exactly
-    // that but was never wired up, so a failed source left a dead player with no message —
-    // the page looked "broken" rather than "loading". Now the error kicks off hosting and
-    // shows the overlay.
-    let _prepTried=false;
+    // When our own /stream 502s (video not yet mirrored to R2, or proxy pool down),
+    // try the R34V streaming proxy if the video has a rule34video.com source URL.
+    // If that also fails, fall back to prepareOnDemand (which mirrors it to our CDN).
+    const R34V_HOST_RE=/^(?:[a-z0-9-]+\.)*rule34video\.com$/i;
+    let _prepTried=false, _r34Tried=false;
     vid.addEventListener("error",function(){
-      if(_prepTried) return; _prepTried=true;
+      if(_prepTried) return;
+      // Try R34V streaming proxy first if source is rule34video.com
+      if(!_r34Tried && v.sourceUrl){
+        try{
+          const su=new URL(v.sourceUrl);
+          if(R34V_HOST_RE.test(su.hostname)){
+            _r34Tried=true;
+            console.log("[player] Own stream failed, trying R34V proxy for:",v.sourceUrl);
+            vid.src="/api/stream-r34?url="+encodeURIComponent(v.sourceUrl);
+            vid.load();
+            vid.play().catch(()=>{});
+            return;
+          }
+        }catch(e){}
+      }
+      // R34V proxy also failed or not applicable — fall back to on-demand hosting
+      _prepTried=true;
       prepareOnDemand(v.slug,vid);
     });
     // Some browsers stall without firing 'error' — treat a source that never produces
     // metadata as the same failure.
     setTimeout(function(){
       if(_prepTried) return;
-      if(vid.readyState===0 && vid.networkState===vid.NETWORK_NO_SOURCE){ _prepTried=true; prepareOnDemand(v.slug,vid); }
+      if(vid.readyState===0 && vid.networkState===vid.NETWORK_NO_SOURCE){
+        if(!_r34Tried && v.sourceUrl){
+          try{
+            const su=new URL(v.sourceUrl);
+            if(R34V_HOST_RE.test(su.hostname)){
+              _r34Tried=true;
+              vid.src="/api/stream-r34?url="+encodeURIComponent(v.sourceUrl);
+              vid.load(); vid.play().catch(()=>{});
+              return;
+            }
+          }catch(e){}
+        }
+        _prepTried=true; prepareOnDemand(v.slug,vid);
+      }
     },6000);
 
     // Arrived via an "Up next" auto-advance → start playback right away (best-effort;
