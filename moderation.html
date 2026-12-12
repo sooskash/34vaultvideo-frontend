@@ -139,6 +139,20 @@
   <!-- ══ REVIEW QUEUE ══ -->
   <section class="pane" id="pane-queue">
     <div class="card">
+      <h2>Bulk import from Rule34Video <span class="tag">owner</span></h2>
+      <div class="sub" style="margin:0 0 12px">Paste Rule34Video URLs (one per line). Metadata is auto-extracted — title, artist, tags, thumbnail, duration. Review before importing.</div>
+      <textarea id="biUrls" rows="5" placeholder="https://rule34video.com/video/4754057/some-title/
+https://rule34video.com/video/1234567/another-video/
+(one URL per line)"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="biFetch" type="button">Fetch metadata</button>
+        <button class="btn ghost" id="biImportAll" type="button" style="display:none">Import all ✓</button>
+        <button class="btn ghost" id="biClear" type="button" style="display:none">Clear</button>
+      </div>
+      <div class="msg" id="biMsg"></div>
+      <div id="biPreview" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
       <h2>Import from link <span class="tag">owner</span></h2>
       <div class="sub" style="margin:0 0 12px">Direct link to an MP4/WebM file from an authorised source. Only hosts registered for that source are accepted. The video lands below in the review queue; approve it to publish.</div>
       <div class="grid2">
@@ -305,6 +319,149 @@ async function saveKey(){
   try{ await api("/api/admin/moderation/stats"); localStorage.setItem("_vadminKey",k); boot(); }
   catch(e){ show($("gateMsg"),"err","Invalid key."); }
 }
+// ── BULK R34V IMPORT ──
+let _biItems = [];
+$("biFetch").addEventListener("click", async () => {
+  const raw = $("biUrls").value.trim();
+  if (!raw) return;
+  const urls = raw.split("\n").map(l => l.trim()).filter(l => l && l.includes("rule34video.com"));
+  if (!urls.length) { show($("biMsg"), "err", "No valid rule34video.com URLs found."); return; }
+  if (urls.length > 50) { show($("biMsg"), "err", "Max 50 URLs at a time."); return; }
+
+  _biItems = [];
+  $("biFetch").disabled = true;
+  $("biPreview").innerHTML = "";
+  show($("biMsg"), "busy", `Fetching metadata for ${urls.length} video(s)…`);
+
+  for (let i = 0; i < urls.length; i++) {
+    show($("biMsg"), "busy", `Fetching ${i + 1}/${urls.length}… ${urls[i].split("/").slice(-2, -1)[0] || ""}`);
+    try {
+      const r = await fetch(`/api/resolve-r34-meta?url=${encodeURIComponent(urls[i])}`);
+      const d = await r.json();
+      if (d.error) { _biItems.push({ url: urls[i], error: d.error }); continue; }
+      _biItems.push({ url: urls[i], meta: d, selected: true });
+    } catch (e) {
+      _biItems.push({ url: urls[i], error: e.message });
+    }
+  }
+
+  renderBiPreview();
+  $("biFetch").disabled = false;
+  const ok = _biItems.filter(x => x.meta && x.selected).length;
+  const fail = _biItems.filter(x => x.error).length;
+  show($("biMsg"), ok ? "ok" : "err", `${ok} ready to import${fail ? `, ${fail} failed` : ""}.`);
+  $("biImportAll").style.display = ok ? "" : "none";
+  $("biClear").style.display = "";
+});
+
+function renderBiPreview() {
+  const el = $("biPreview");
+  el.innerHTML = _biItems.map((item, i) => {
+    if (item.error) return `<div class="card" style="padding:10px;margin:6px 0;opacity:.6">
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="color:#fca5a5;font-weight:800">✕</span>
+        <span style="font-size:12px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(item.url)}</span>
+        <span style="font-size:11px;color:#fca5a5">${esc(item.error)}</span>
+      </div></div>`;
+    const m = item.meta;
+    return `<div class="card" style="padding:10px;margin:6px 0" id="bi-${i}">
+      <div style="display:flex;gap:10px;align-items:start">
+        <label style="display:flex;align-items:center;margin:0;cursor:pointer">
+          <input type="checkbox" ${item.selected ? "checked" : ""} onchange="_biItems[${i}].selected=this.checked" style="width:auto;height:auto;accent-color:var(--accent)" />
+        </label>
+        ${m.thumbUrl ? `<img src="${esc(m.thumbUrl)}" style="width:100px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#0d1018;flex-shrink:0" onerror="this.style.display='none'" />` : ""}
+        <div style="flex:1;min-width:0">
+          <input class="bi-title" data-i="${i}" value="${esc(m.title || "")}" style="font-size:13px;font-weight:800;height:30px;margin-bottom:4px" placeholder="Title" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <input class="bi-artist" data-i="${i}" value="${esc(m.artist || "")}" style="flex:1;min-width:100px;height:28px;font-size:11px" placeholder="Artist" />
+            <input class="bi-tags" data-i="${i}" value="${esc((m.tags || []).join(', '))}" style="flex:2;min-width:140px;height:28px;font-size:11px" placeholder="Tags (comma separated)" />
+            <span style="font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px">
+              ${m.duration ? Math.floor(m.duration / 60) + ":" + String(m.duration % 60).padStart(2, "0") : "?:??"}
+              ${m.categories?.length ? " · " + m.categories.join(", ") : ""}
+            </span>
+          </div>
+        </div>
+      </div></div>`;
+  }).join("");
+}
+
+$("biImportAll").addEventListener("click", async () => {
+  const toImport = _biItems.filter(x => x.meta && x.selected);
+  if (!toImport.length) return;
+  $("biImportAll").disabled = true;
+  let done = 0, fail = 0;
+
+  for (let i = 0; i < toImport.length; i++) {
+    const item = toImport[i];
+    const idx = _biItems.indexOf(item);
+    const m = item.meta;
+
+    // Read possibly-edited values from the form
+    const titleEl = document.querySelector(`.bi-title[data-i="${idx}"]`);
+    const artistEl = document.querySelector(`.bi-artist[data-i="${idx}"]`);
+    const tagsEl = document.querySelector(`.bi-tags[data-i="${idx}"]`);
+    const title = titleEl ? titleEl.value.trim() : m.title;
+    const artist = artistEl ? artistEl.value.trim() : m.artist;
+    const tags = tagsEl ? tagsEl.value : (m.tags || []).join(", ");
+
+    show($("biMsg"), "busy", `Importing ${i + 1}/${toImport.length}: ${title.slice(0, 40)}…`);
+
+    try {
+      // Use the sourceUrl (the R34V page URL) as the import URL
+      // The streaming proxy handles playback
+      const body = {
+        sourceKey: "rule34video",
+        url: m.sourceUrl || item.url,
+        title: title || "Untitled",
+        thumbUrl: m.thumbUrl || undefined,
+        artist: artist,
+        category: (m.categories || [])[0] || "",
+        tags: tags,
+        duration: m.duration || 0,
+      };
+
+      let { job } = await api("/api/admin/videos/import-url", { method: "POST", body: JSON.stringify(body) });
+
+      // Poll until done (with timeout)
+      const start = Date.now();
+      while (!["done", "failed"].includes(job.state) && Date.now() - start < 120000) {
+        await new Promise(r => setTimeout(r, 2000));
+        ({ job } = await api("/api/admin/videos/import-url/" + job.id));
+      }
+
+      if (job.state === "done") {
+        done++;
+        item.imported = true;
+        const card = $("bi-" + idx);
+        if (card) card.style.borderColor = "rgba(34,197,94,.5)";
+      } else {
+        fail++;
+        item.error = job.error || "Timed out";
+        const card = $("bi-" + idx);
+        if (card) card.style.borderColor = "rgba(225,29,72,.5)";
+      }
+    } catch (e) {
+      fail++;
+      item.error = e.message;
+      const card = $("bi-" + idx);
+      if (card) card.style.borderColor = "rgba(225,29,72,.5)";
+    }
+  }
+
+  show($("biMsg"), done ? "ok" : "err", `Done: ${done} imported, ${fail} failed.`);
+  $("biImportAll").disabled = false;
+  if (done) { loadQueue(); loadStats(); }
+});
+
+$("biClear").addEventListener("click", () => {
+  _biItems = [];
+  $("biPreview").innerHTML = "";
+  $("biUrls").value = "";
+  $("biMsg").className = "msg";
+  $("biImportAll").style.display = "none";
+  $("biClear").style.display = "none";
+});
+
 async function importUrl(){
   const body={sourceKey:$("iuSrc").value.trim(),url:$("iuUrl").value.trim(),title:$("iuTitle").value.trim(),thumbUrl:$("iuThumb").value.trim()||undefined,
     artist:$("iuArtist").value.trim(),category:$("iuCat").value.trim(),tags:$("iuTags").value,duration:Number($("iuDur").value||0)};
