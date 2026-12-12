@@ -22,7 +22,7 @@ const EXTRACTORS = [
 ];
 
 const SANDBOX = 'allow-same-origin allow-scripts allow-popups allow-forms';
-const REFERRER_POLICY = 'no-referrer-when-downgrade';
+const REFERRER_POLICY = 'no-referrer';
 const ALLOW = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
 
 function decodeEntities(s) {
@@ -164,7 +164,7 @@ export class Rule34VideoEmbed {
     this._cache.set(key, value);
   }
 
-  static buildIframe(src, { width = '100%', height = '100%', title = 'Video player', className = '', sandbox = SANDBOX, attrs = {} } = {}) {
+  static buildIframe(src, { width = '100%', height = '100%', title = 'Video player', className = '', sandbox = false, attrs = {} } = {}) {
     const safe = Rule34VideoEmbed.normalize(src);
     if (!safe) throw new TypeError('Rule34VideoEmbed: refusing to embed non-rule34video.com source');
 

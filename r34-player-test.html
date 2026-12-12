@@ -33,7 +33,7 @@
       <button id="load-custom" type="button">Load URL</button>
     </div>
     <div class="row">
-      <label><input id="sandbox-toggle" type="checkbox" checked style="flex:none"> Sandbox the player frame</label>
+      <label><input id="sandbox-toggle" type="checkbox" style="flex:none"> Sandbox the player frame</label>
       <a id="open-direct" href="#" target="_blank" rel="noopener noreferrer" style="color:#8ab4f8;margin-left:auto">Open resolved embed in a new tab</a>
     </div>
 
@@ -52,6 +52,7 @@
   <script type="module">
     import { Rule34VideoEmbed, embedRule34Video } from '/rule34video-embed.js';
 
+    const SANDBOX_VAL = 'allow-same-origin allow-scripts allow-popups allow-forms';
     const container = document.getElementById('video-container');
     const statusEl = document.getElementById('status');
     const input = document.getElementById('url-input');
@@ -80,16 +81,37 @@
       const t0 = performance.now();
       try {
         const sandboxOn = document.getElementById('sandbox-toggle').checked;
-        const iframe = await embedRule34Video(container, url, sandboxOn ? {} : { sandbox: false });
+        const iframe = await embedRule34Video(container, url, sandboxOn ? { sandbox: SANDBOX_VAL } : { sandbox: false });
         document.getElementById('open-direct').href = iframe.src;
         const ms = Math.round(performance.now() - t0);
-        setStatus(
+        const info =
           `Mounted in ${ms} ms\n` +
-          `method: ${iframe.dataset.r34Method}\n` +
-          `id:     ${iframe.dataset.r34Id ?? '(none)'}\n` +
-          `src:    ${iframe.src}\n` +
-          `sandbox: ${iframe.getAttribute('sandbox') ?? '(off)'}`
-        );
+          `method:  ${iframe.dataset.r34Method}\n` +
+          `id:      ${iframe.dataset.r34Id ?? '(none)'}\n` +
+          `src:     ${iframe.src}\n` +
+          `sandbox: ${iframe.getAttribute('sandbox') ?? '(off)'}\n` +
+          `referrerpolicy: ${iframe.getAttribute('referrerpolicy') ?? '(none)'}`;
+        setStatus(info + '\n⏳ Waiting for iframe load event…');
+
+        // Diagnostics: listen for load and error on the iframe
+        iframe.addEventListener('load', () => {
+          let frameInfo = '';
+          try {
+            // If we can read the frame content, the same-origin policy isn't blocking us
+            const doc = iframe.contentDocument;
+            const title = doc?.title ?? '(no title)';
+            const bodyLen = doc?.body?.innerHTML?.length ?? -1;
+            frameInfo = `\nframe title: ${title}\nframe body length: ${bodyLen} chars`;
+            // Check for X-Frame-Options style blank
+            if (bodyLen === 0) frameInfo += '\n⚠️ Frame body is EMPTY – likely blocked by X-Frame-Options or CSP frame-ancestors';
+          } catch (e) {
+            frameInfo = `\nframe access: cross-origin (${e.message})`;
+          }
+          setStatus(info + '\n✅ iframe loaded' + frameInfo);
+        });
+        iframe.addEventListener('error', () => {
+          setStatus(info + '\n❌ iframe error event fired – resource failed to load', true);
+        });
       } catch (err) {
         console.error('Failed to load video:', err);
         setStatus(`Error: ${err.message}`, true);
