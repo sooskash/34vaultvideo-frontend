@@ -109,6 +109,13 @@ function findEmbed(html) {
   return null;
 }
 
+function makeStreamUrl(reqUrl, cdnSrc) {
+  // Wrap the CDN URL through our streaming proxy so the browser can play it
+  const streamBase = new URL('/api/stream-r34', reqUrl.origin);
+  streamBase.searchParams.set('url', cdnSrc);
+  return streamBase.href;
+}
+
 export async function onRequest(context) {
   const { request } = context;
 
@@ -158,7 +165,7 @@ export async function onRequest(context) {
     if (directSrc) {
       const type = classifySrc(directSrc);
       return Response.json(
-        { src: directSrc, type, id: id || extractId(directSrc), method: 'direct-from-page', tried },
+        { src: makeStreamUrl(reqUrl, directSrc), rawSrc: directSrc, type, id: id || extractId(directSrc), method: 'direct-from-page', tried },
         { headers: corsHeaders }
       );
     }
@@ -173,7 +180,7 @@ export async function onRequest(context) {
         if (directSrc) {
           const type = classifySrc(directSrc);
           return Response.json(
-            { src: directSrc, type, id: id || extractId(directSrc) || extractId(embedSrc), method: 'direct-from-embed', tried },
+            { src: makeStreamUrl(reqUrl, directSrc), rawSrc: directSrc, type, id: id || extractId(directSrc) || extractId(embedSrc), method: 'direct-from-embed', tried },
             { headers: corsHeaders }
           );
         }
@@ -192,7 +199,7 @@ export async function onRequest(context) {
         if (directSrc) {
           const type = classifySrc(directSrc);
           return Response.json(
-            { src: directSrc, type, id, method: 'direct-from-constructed-embed', tried },
+            { src: makeStreamUrl(reqUrl, directSrc), rawSrc: directSrc, type, id, method: 'direct-from-constructed-embed', tried },
             { headers: corsHeaders }
           );
         }
