@@ -53,9 +53,10 @@ function extractId(url) {
 }
 
 function classifySrc(src) {
-  if (/\.mp4(?:$|\?)/i.test(src)) return 'video';
-  if (/\.webm(?:$|\?)/i.test(src)) return 'video';
-  if (/\.m3u8(?:$|\?)/i.test(src)) return 'hls';
+  // R34V URLs can have .mp4/ with a trailing slash before query params
+  if (/\.mp4(?:\/?\?|\/|$)/i.test(src)) return 'video';
+  if (/\.webm(?:\/?\?|\/|$)/i.test(src)) return 'video';
+  if (/\.m3u8(?:\/?\?|\/|$)/i.test(src)) return 'hls';
   if (/\/get_file\//i.test(src)) return 'video';
   if (/\/embed\/\d+/i.test(src)) return 'embed';
   return 'unknown';

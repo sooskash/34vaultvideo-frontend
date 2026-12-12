@@ -10,7 +10,7 @@
 const HOST_RE = /^(?:[a-z0-9-]+\.)*rule34video\.com$/i;
 const EMBED_PATH_RE = /^\/embed\/(\d+)\/?$/i;
 const PAGE_ID_RE = /^\/(?:video|videos)\/(\d+)(?:\/|$)/i;
-const CDN_PATH_RE = /\/(?:get_file|remote_control\.php)\/|\.(?:mp4|m3u8|webm)(?:$|\?)/i;
+const CDN_PATH_RE = /\/(?:get_file|remote_control\.php)\/|\.(?:mp4|m3u8|webm)(?:\/?\?|\/|$)/i;
 
 const SANDBOX = 'allow-same-origin allow-scripts allow-popups allow-forms';
 const REFERRER_POLICY = 'no-referrer';
@@ -216,12 +216,15 @@ export class Rule34VideoEmbed {
     const result = await this.resolve(input);
     let el;
 
-    if (result.type === 'video' || result.type === 'hls') {
-      // Direct video file — native <video> element, no iframe needed
+    if (result.type === 'video' || result.type === 'hls' || result.src.startsWith('/api/')) {
+      // Direct video file or proxied stream — native <video> element
       el = Rule34VideoEmbed.buildVideo(result.src, opts);
-    } else {
-      // Embed or unknown — iframe (may still be blocked by frame-busting)
+    } else if (result.type === 'embed') {
+      // Embed URL — iframe with locked sandbox (no navigation to R34V)
       el = Rule34VideoEmbed.buildIframe(result.src, opts);
+    } else {
+      // Unknown — try <video> first (better UX than broken iframe)
+      el = Rule34VideoEmbed.buildVideo(result.src, opts);
     }
 
     el.dataset.r34Method = result.method;
