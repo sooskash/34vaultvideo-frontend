@@ -76,10 +76,10 @@ body{
 .player-shell iframe{width:100%;height:100%;display:block;background:#000;border:0}
 
 /* ── CUSTOM PLAYER OVERLAY ── */
-/* Big center play/pause button */
+/* Big center play button — only before first play and on ended */
 .p-overlay{
-  position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;
-  cursor:pointer;transition:opacity .2s;
+  position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:opacity .25s;
 }
 .p-overlay.hide{opacity:0;pointer-events:none}
 .p-big-play{
@@ -900,28 +900,48 @@ async function load(){
       flash.classList.add("show");
     }
 
+    let hasPlayed=false; // track if video has started at least once
+
     function syncUI(){
       const paused=vid.paused||vid.ended;
       shell.classList.toggle("paused",paused);
       shell.classList.toggle("playing",!paused);
       playBtn.innerHTML=paused?PLAY_SVG:PAUSE_SVG;
-      bigPlay.innerHTML=paused?PLAY_SVG:PAUSE_SVG;
-      overlay.classList.toggle("hide",!paused);
+
+      // Big overlay: show only before first play or when ended
+      // During normal pause, just the bottom controls show
+      if(!hasPlayed || vid.ended){
+        bigPlay.innerHTML=PLAY_SVG;
+        overlay.classList.remove("hide");
+      } else {
+        overlay.classList.add("hide");
+      }
     }
 
     function togglePlay(){
-      if(vid.paused||vid.ended){ vid.play().catch(()=>{}); doFlash(PLAY_SVG); }
-      else{ vid.pause(); doFlash(PAUSE_SVG); }
+      if(vid.paused||vid.ended){
+        vid.play().catch(()=>{});
+        hasPlayed=true;
+        doFlash(PLAY_SVG);
+      } else {
+        vid.pause();
+        doFlash(PAUSE_SVG);
+      }
     }
 
-    // Click to play/pause
+    // Click to play/pause — video area and bottom play button
     overlay.addEventListener("click",togglePlay);
-    vid.addEventListener("click",togglePlay);
+    vid.addEventListener("click",(e)=>{
+      // Don't toggle if clicking on controls area
+      const rect=vid.getBoundingClientRect();
+      const bottomZone=rect.height*0.85;
+      if(e.clientY-rect.top < bottomZone) togglePlay();
+    });
     playBtn.addEventListener("click",togglePlay);
 
     vid.addEventListener("play",syncUI);
     vid.addEventListener("pause",syncUI);
-    vid.addEventListener("ended",syncUI);
+    vid.addEventListener("ended",()=>{ hasPlayed=false; syncUI(); });
 
     // Progress bar
     vid.addEventListener("timeupdate",()=>{
