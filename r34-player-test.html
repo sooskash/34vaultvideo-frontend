@@ -32,6 +32,10 @@
       <input id="url-input" type="url" placeholder="Paste a rule34video.com page or embed URL">
       <button id="load-custom" type="button">Load URL</button>
     </div>
+    <div class="row">
+      <label><input id="sandbox-toggle" type="checkbox" checked style="flex:none"> Sandbox the player frame</label>
+      <a id="open-direct" href="#" target="_blank" rel="noopener noreferrer" style="color:#8ab4f8;margin-left:auto">Open resolved embed in a new tab</a>
+    </div>
 
     <div class="row">
       <button type="button" data-sample="embed">Sample: embed URL</button>
@@ -75,14 +79,16 @@
       setStatus(`Loading: ${url}`);
       const t0 = performance.now();
       try {
-        const iframe = await embedRule34Video(container, url);
+        const sandboxOn = document.getElementById('sandbox-toggle').checked;
+        const iframe = await embedRule34Video(container, url, sandboxOn ? {} : { sandbox: false });
+        document.getElementById('open-direct').href = iframe.src;
         const ms = Math.round(performance.now() - t0);
         setStatus(
           `Mounted in ${ms} ms\n` +
           `method: ${iframe.dataset.r34Method}\n` +
           `id:     ${iframe.dataset.r34Id ?? '(none)'}\n` +
           `src:    ${iframe.src}\n` +
-          `sandbox: ${iframe.getAttribute('sandbox')}`
+          `sandbox: ${iframe.getAttribute('sandbox') ?? '(off)'}`
         );
       } catch (err) {
         console.error('Failed to load video:', err);
@@ -100,6 +106,10 @@
     });
 
     document.getElementById('load-custom').addEventListener('click', () => {
+      const url = input.value.trim();
+      if (url) loadVideo(url);
+    });
+    document.getElementById('sandbox-toggle').addEventListener('change', () => {
       const url = input.value.trim();
       if (url) loadVideo(url);
     });
