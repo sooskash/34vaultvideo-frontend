@@ -1,9 +1,10 @@
 /**
  * 34vaultvideo: Rule34Video in-site player module
  *
- * Note: rule34video.com does not send Access-Control-Allow-Origin headers, so in
- * practice the browser blocks the CORS page fetch. When that happens, the module
- * builds the embed URL from the video ID, so playback does not depend on the fetch.
+ * Uses a server-side resolver (/api/resolve-r34) to extract the direct video
+ * source from rule34video.com pages. Plays direct .mp4/.webm files in a native
+ * <video> element (no iframe framing issues). Falls back to iframe embed only
+ * when the resolver returns an embed URL or is unavailable.
  */
 
 const HOST_RE = /^(?:[a-z0-9-]+\.)*rule34video\.com$/i;
@@ -11,19 +12,10 @@ const EMBED_PATH_RE = /^\/embed\/(\d+)\/?$/i;
 const PAGE_ID_RE = /^\/(?:video|videos)\/(\d+)(?:\/|$)/i;
 const CDN_PATH_RE = /\/(?:get_file|remote_control\.php)\/|\.(?:mp4|m3u8|webm)(?:$|\?)/i;
 
-const EXTRACTORS = [
-  /<iframe\b[^>]*?\bsrc\s*=\s*["']([^"']*rule34video\.com\/embed\/\d+[^"']*)["']/i,
-  /<meta\b[^>]*?\bproperty\s*=\s*["']og:video(?::(?:secure_)?url)?["'][^>]*?\bcontent\s*=\s*["']([^"']+)["']/i,
-  /<meta\b[^>]*?\bcontent\s*=\s*["']([^"']+)["'][^>]*?\bproperty\s*=\s*["']og:video(?::(?:secure_)?url)?["']/i,
-  /<link\b[^>]*?\bitemprop\s*=\s*["']embedUrl["'][^>]*?\bhref\s*=\s*["']([^"']+)["']/i,
-  /"embedUrl"\s*:\s*"([^"]+)"/i,
-  /<textarea\b[^>]*>[^<]*?(?:&lt;|<)iframe[^<]*?src=(?:&quot;|["'])([^"'&]*rule34video\.com\/embed\/\d+)/i,
-  /\bvideo_url\s*:\s*['"](?!function\/)(https?:\/\/[^'"]+)['"]/i,
-];
-
 const SANDBOX = 'allow-same-origin allow-scripts allow-popups allow-forms';
 const REFERRER_POLICY = 'no-referrer';
 const ALLOW = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+const RESOLVER_PATH = '/api/resolve-r34';
 
 function decodeEntities(s) {
   return s
@@ -37,14 +29,15 @@ function decodeEntities(s) {
 }
 
 export class Rule34VideoEmbed {
-  constructor({ timeout = 8000, fetchPages = true, fetch: fetchImpl, cacheSize = 200 } = {}) {
+  constructor({ timeout = 10000, resolverBase = '', cacheSize = 200 } = {}) {
     this.timeout = timeout;
-    this.fetchPages = fetchPages;
-    this.fetch = fetchImpl || globalThis.fetch?.bind(globalThis);
+    this.resolverBase = resolverBase; // e.g. '' for same-origin, or 'https://34vaultvideo.com'
     this.cacheSize = cacheSize;
     this._cache = new Map();
     this._inflight = new Map();
   }
+
+  /* ── URL helpers ─────────────────────────────────────────────── */
 
   static normalize(input, base) {
     if (input instanceof URL) input = input.href;
@@ -75,7 +68,9 @@ export class Rule34VideoEmbed {
     return CDN_PATH_RE.test(url.pathname + url.search) || (!isMainHost && !this.isEmbed(url));
   }
 
-  static extractId(url) {
+  static extractId(input) {
+    const url = typeof input === 'string' ? Rule34VideoEmbed.normalize(input) : input;
+    if (!url) return null;
     const m = url.pathname.match(EMBED_PATH_RE) || url.pathname.match(PAGE_ID_RE);
     return m ? m[1] : null;
   }
@@ -84,19 +79,7 @@ export class Rule34VideoEmbed {
     return id ? `https://rule34video.com/embed/${id}` : null;
   }
 
-  static extractFromHtml(html, pageUrl) {
-    if (typeof html !== 'string' || !html) return null;
-    for (const re of EXTRACTORS) {
-      const m = html.match(re);
-      if (!m) continue;
-      const candidate = Rule34VideoEmbed.normalize(m[1], pageUrl);
-      if (candidate && (Rule34VideoEmbed.isEmbed(candidate) || Rule34VideoEmbed.isCdn(candidate))) {
-        return candidate.href;
-      }
-    }
-    const idMatch = html.match(/rule34video\.com\/embed\/(\d+)/i) || html.match(/\bvideo_id\s*[:=]\s*['"]?(\d+)/i);
-    return idMatch ? Rule34VideoEmbed.embedFromId(idMatch[1]) : null;
-  }
+  /* ── Resolve: get the playable source ────────────────────────── */
 
   async resolve(input) {
     const url = Rule34VideoEmbed.normalize(input);
@@ -124,37 +107,50 @@ export class Rule34VideoEmbed {
   async _resolve(url) {
     const id = Rule34VideoEmbed.extractId(url);
 
-    if (Rule34VideoEmbed.isEmbed(url) || Rule34VideoEmbed.isCdn(url)) {
-      return { src: url.href, method: 'direct', id };
+    // CDN links are already direct video files — use as-is
+    if (Rule34VideoEmbed.isCdn(url)) {
+      return { src: url.href, type: 'video', method: 'direct', id };
     }
 
-    if (this.fetchPages && this.fetch) {
+    // Try the server-side resolver first (bypasses CORS + frame-busting)
+    try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), this.timeout);
       try {
-        const res = await this.fetch(url.href, {
-          mode: 'cors',
-          credentials: 'omit',
-          redirect: 'follow',
+        const resolverUrl = `${this.resolverBase}${RESOLVER_PATH}?url=${encodeURIComponent(url.href)}`;
+        const res = await fetch(resolverUrl, {
           signal: ctrl.signal,
-          headers: { Accept: 'text/html' },
+          headers: { Accept: 'application/json' },
         });
         if (res.ok) {
-          const html = await res.text();
-          const src = Rule34VideoEmbed.extractFromHtml(html, url.href);
-          if (src) return { src, method: 'extracted', id: id ?? Rule34VideoEmbed.extractId(new URL(src)) };
+          const data = await res.json();
+          if (data.src) {
+            return {
+              src: data.src,
+              type: data.type || 'video',
+              method: `resolver-${data.method || 'extracted'}`,
+              id: data.id || id,
+            };
+          }
         }
-      } catch {
-        /* CORS / network / abort -> fall through */
       } finally {
         clearTimeout(timer);
       }
+    } catch {
+      /* resolver unavailable — fall through */
     }
 
-    const derived = Rule34VideoEmbed.embedFromId(id);
-    if (derived) return { src: derived, method: 'derived', id };
+    // Fallback: construct embed URL from ID (will still have framing issues)
+    if (id) {
+      return { src: Rule34VideoEmbed.embedFromId(id), type: 'embed', method: 'derived', id };
+    }
 
-    return { src: url.href, method: 'fallback', id: null };
+    // Last resort: use the URL as-is
+    if (Rule34VideoEmbed.isEmbed(url)) {
+      return { src: url.href, type: 'embed', method: 'direct', id };
+    }
+
+    return { src: url.href, type: 'unknown', method: 'fallback', id: null };
   }
 
   _remember(key, value) {
@@ -162,6 +158,29 @@ export class Rule34VideoEmbed {
       this._cache.delete(this._cache.keys().next().value);
     }
     this._cache.set(key, value);
+  }
+
+  /* ── Build the player element ────────────────────────────────── */
+
+  static buildVideo(src, { width = '100%', height = '100%', title = 'Video player', className = '', attrs = {} } = {}) {
+    const video = document.createElement('video');
+    video.setAttribute('src', src);
+    video.setAttribute('controls', '');
+    video.setAttribute('preload', 'metadata');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('title', String(title));
+    video.style.width = String(width);
+    video.style.height = String(height);
+    video.style.maxWidth = '100%';
+    video.style.background = '#000';
+    if (className) video.setAttribute('class', String(className));
+
+    for (const [name, value] of Object.entries(attrs)) {
+      const n = String(name).toLowerCase();
+      if (n.startsWith('on') || n === 'src' || n === 'srcdoc') continue;
+      video.setAttribute(n, String(value));
+    }
+    return video;
   }
 
   static buildIframe(src, { width = '100%', height = '100%', title = 'Video player', className = '', sandbox = false, attrs = {} } = {}) {
@@ -189,21 +208,33 @@ export class Rule34VideoEmbed {
     return iframe;
   }
 
-  async createIframe(input, opts = {}) {
-    const { src, method, id } = await this.resolve(input);
-    const iframe = Rule34VideoEmbed.buildIframe(src, opts);
-    iframe.dataset.r34Method = method;
-    if (id) iframe.dataset.r34Id = id;
-    return iframe;
+  /* ── Mount: resolve + build + insert ─────────────────────────── */
+
+  async createPlayer(input, opts = {}) {
+    const result = await this.resolve(input);
+    let el;
+
+    if (result.type === 'video' || result.type === 'hls') {
+      // Direct video file — native <video> element, no iframe needed
+      el = Rule34VideoEmbed.buildVideo(result.src, opts);
+    } else {
+      // Embed or unknown — iframe (may still be blocked by frame-busting)
+      el = Rule34VideoEmbed.buildIframe(result.src, opts);
+    }
+
+    el.dataset.r34Method = result.method;
+    el.dataset.r34Type = result.type;
+    if (result.id) el.dataset.r34Id = result.id;
+    return { element: el, ...result };
   }
 
   async mount(container, input, opts = {}) {
     const el = typeof container === 'string' ? document.querySelector(container) : container;
     if (!(el instanceof Element)) throw new TypeError('Rule34VideoEmbed: invalid container');
-    const iframe = await this.createIframe(input, opts);
-    el.replaceChildren(iframe);
-    el.dispatchEvent(new CustomEvent('r34:mounted', { bubbles: true, detail: { iframe, src: iframe.src } }));
-    return iframe;
+    const { element, ...info } = await this.createPlayer(input, opts);
+    el.replaceChildren(element);
+    el.dispatchEvent(new CustomEvent('r34:mounted', { bubbles: true, detail: { element, ...info } }));
+    return element;
   }
 
   clearCache() {

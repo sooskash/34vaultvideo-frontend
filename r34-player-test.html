@@ -11,9 +11,9 @@
     main { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
     h1 { font-size: 18px; margin: 0 0 16px; }
     #video-container { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; display: grid; place-items: center; }
-    #video-container iframe { width: 100%; height: 100%; border: 0; display: block; }
+    #video-container iframe, #video-container video { width: 100%; height: 100%; border: 0; display: block; }
     .row { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
-    input { flex: 1 1 360px; padding: 9px 10px; background: #1c1c1c; color: #eee; border: 1px solid #333; border-radius: 4px; }
+    input[type="url"] { flex: 1 1 360px; padding: 9px 10px; background: #1c1c1c; color: #eee; border: 1px solid #333; border-radius: 4px; }
     button { padding: 9px 16px; cursor: pointer; background: #2a2a2a; color: #eee; border: 1px solid #444; border-radius: 4px; }
     button:hover { background: #363636; }
     #status { font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; background: #181818; border: 1px solid #2a2a2a; padding: 10px; border-radius: 4px; min-height: 2.5em; }
@@ -33,17 +33,10 @@
       <button id="load-custom" type="button">Load URL</button>
     </div>
     <div class="row">
-      <label><input id="sandbox-toggle" type="checkbox" style="flex:none"> Sandbox the player frame</label>
-      <a id="open-direct" href="#" target="_blank" rel="noopener noreferrer" style="color:#8ab4f8;margin-left:auto">Open resolved embed in a new tab</a>
+      <a id="open-direct" href="#" target="_blank" rel="noopener noreferrer" style="color:#8ab4f8">Open resolved source in a new tab</a>
     </div>
 
-    <div class="row">
-      <button type="button" data-sample="embed">Sample: embed URL</button>
-      <button type="button" data-sample="page">Sample: page URL</button>
-      <button type="button" data-sample="cdn">Sample: CDN URL</button>
-    </div>
-
-    <div id="status">Ready.</div>
+    <div id="status">Ready. Paste a URL and click Load.</div>
 
     <h2 style="font-size:15px;margin-top:24px">URL handling self-test</h2>
     <table id="self-test"><thead><tr><th>Input</th><th>Expected</th><th>Got</th><th></th></tr></thead><tbody></tbody></table>
@@ -52,86 +45,68 @@
   <script type="module">
     import { Rule34VideoEmbed, embedRule34Video } from '/rule34video-embed.js';
 
-    const SANDBOX_VAL = 'allow-same-origin allow-scripts allow-popups allow-forms';
     const container = document.getElementById('video-container');
     const statusEl = document.getElementById('status');
     const input = document.getElementById('url-input');
-
-    // Placeholder IDs: replace with a real video ID to see playback.
-    const SAMPLES = {
-      embed: 'https://rule34video.com/embed/123456',
-      page: 'https://rule34video.com/video/123456/sample-title/',
-      cdn: 'https://cdn.rule34video.com/get_file/123456.mp4',
-    };
 
     const setStatus = (text, isError = false) => {
       statusEl.textContent = text;
       statusEl.style.color = isError ? '#e66' : '';
     };
 
-    const showError = (text) => {
-      const p = document.createElement('p');
-      p.textContent = text;
-      p.style.cssText = 'color:#e66;padding:20px;margin:0';
-      container.replaceChildren(p);
-    };
-
     async function loadVideo(url) {
-      setStatus(`Loading: ${url}`);
+      setStatus(`Resolving: ${url}\nUsing server-side resolver to extract direct video source…`);
       const t0 = performance.now();
       try {
-        const sandboxOn = document.getElementById('sandbox-toggle').checked;
-        const iframe = await embedRule34Video(container, url, sandboxOn ? { sandbox: SANDBOX_VAL } : { sandbox: false });
-        document.getElementById('open-direct').href = iframe.src;
+        const player = await embedRule34Video(container, url);
         const ms = Math.round(performance.now() - t0);
-        const info =
-          `Mounted in ${ms} ms\n` +
-          `method:  ${iframe.dataset.r34Method}\n` +
-          `id:      ${iframe.dataset.r34Id ?? '(none)'}\n` +
-          `src:     ${iframe.src}\n` +
-          `sandbox: ${iframe.getAttribute('sandbox') ?? '(off)'}\n` +
-          `referrerpolicy: ${iframe.getAttribute('referrerpolicy') ?? '(none)'}`;
-        setStatus(info + '\n⏳ Waiting for iframe load event…');
+        const src = player.getAttribute('src') || '';
+        const method = player.dataset.r34Method || '';
+        const type = player.dataset.r34Type || '';
+        const id = player.dataset.r34Id || '(none)';
+        const isVideo = player.tagName === 'VIDEO';
 
-        // Diagnostics: listen for load and error on the iframe
-        iframe.addEventListener('load', () => {
-          let frameInfo = '';
-          try {
-            // If we can read the frame content, the same-origin policy isn't blocking us
-            const doc = iframe.contentDocument;
-            const title = doc?.title ?? '(no title)';
-            const bodyLen = doc?.body?.innerHTML?.length ?? -1;
-            frameInfo = `\nframe title: ${title}\nframe body length: ${bodyLen} chars`;
-            // Check for X-Frame-Options style blank
-            if (bodyLen === 0) frameInfo += '\n⚠️ Frame body is EMPTY – likely blocked by X-Frame-Options or CSP frame-ancestors';
-          } catch (e) {
-            frameInfo = `\nframe access: cross-origin (${e.message})`;
-          }
-          setStatus(info + '\n✅ iframe loaded' + frameInfo);
-        });
-        iframe.addEventListener('error', () => {
-          setStatus(info + '\n❌ iframe error event fired – resource failed to load', true);
-        });
+        document.getElementById('open-direct').href = src;
+
+        setStatus(
+          `Mounted in ${ms} ms\n` +
+          `player:  ${isVideo ? '<video> (native — no iframe!)' : '<iframe> (fallback)'}\n` +
+          `type:    ${type}\n` +
+          `method:  ${method}\n` +
+          `id:      ${id}\n` +
+          `src:     ${src}`
+        );
+
+        if (isVideo) {
+          player.addEventListener('error', () => {
+            const e = player.error;
+            setStatus(
+              `Video playback error\n` +
+              `code:    ${e?.code} (${['', 'ABORTED', 'NETWORK', 'DECODE', 'SRC_NOT_SUPPORTED'][e?.code] || 'unknown'})\n` +
+              `message: ${e?.message || '(none)'}\n` +
+              `src:     ${src}`,
+              true
+            );
+          });
+          player.addEventListener('loadedmetadata', () => {
+            const info = `${player.videoWidth}x${player.videoHeight}, ${Math.round(player.duration)}s`;
+            statusEl.textContent += `\nvideo:   ${info}`;
+          });
+          player.addEventListener('playing', () => {
+            statusEl.textContent += `\nstatus:  PLAYING`;
+          });
+        }
       } catch (err) {
         console.error('Failed to load video:', err);
         setStatus(`Error: ${err.message}`, true);
-        showError('Error loading video. Check the status box or console.');
+        const p = document.createElement('p');
+        p.textContent = 'Error loading video. Check the status box.';
+        p.style.cssText = 'color:#e66;padding:20px;margin:0';
+        container.replaceChildren(p);
       }
     }
 
-    document.querySelectorAll('[data-sample]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const url = SAMPLES[btn.dataset.sample];
-        input.value = url;
-        loadVideo(url);
-      });
-    });
-
     document.getElementById('load-custom').addEventListener('click', () => {
-      const url = input.value.trim();
-      if (url) loadVideo(url);
-    });
-    document.getElementById('sandbox-toggle').addEventListener('change', () => {
       const url = input.value.trim();
       if (url) loadVideo(url);
     });
@@ -139,7 +114,7 @@
       if (e.key === 'Enter') document.getElementById('load-custom').click();
     });
 
-    // Offline self-test of URL classification (no network requests).
+    // Offline self-test
     const cases = [
       ['https://rule34video.com/embed/123456', 'embed'],
       ['http://www.rule34video.com/embed/42/', 'embed'],
