@@ -39,6 +39,7 @@
   .msg.ok{display:block;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:#86efac}
   .msg.err{display:block;background:rgba(225,29,72,.1);border:1px solid rgba(225,29,72,.3);color:#fca5a5}
   .msg.busy{display:block;background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);color:var(--sub)}
+  .msg.info{display:block;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);color:#93c5fd}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
   .stat{background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);border-radius:12px;padding:14px}
   .stat .n{font-size:24px;font-weight:900}
@@ -146,12 +147,7 @@
     <div class="hint">Each line is queued one at a time (with a polite delay between requests). Single-video URLs add that exact video with full tags; listing URLs pull their first page.</div>
   </div>
 
-  <div class="card">
-    <h2>Removed for users <span class="tag" id="rmCount" style="margin-left:6px">0</span></h2>
-    <div class="hint" style="margin:0 0 10px">Hidden from the public site but still watchable by admins and owners. <b>Done</b> marks the ones a staff member has already decided on. Blocked content is handled in <a href="moderation.html" style="color:var(--accent)">Moderation</a>.</div>
-    <div id="removed"><div class="hint">Nothing removed.</div></div>
-    <div class="msg" id="rmMsg"></div>
-  </div>
+  <!-- Removed-for-users list moved to Moderation page -->
 
   <div class="card">
     <h2>Pending uploads <span class="tag" id="upCount" style="margin-left:6px">0</span></h2>
@@ -232,17 +228,21 @@ async function bulkAdd(){
   const lines=$("bulk").value.split("\n").map(s=>s.trim()).filter(s=>/^https?:\/\/(www\.)?rule34video\.com\//.test(s));
   if(!lines.length){ show($("bulkMsg"),"err","Paste at least one rule34video.com URL (one per line)."); return; }
   $("bulkGo").disabled=true;
-  let ok=0,fail=0,added=0;
+  let ok=0,fail=0,added=0,existed=0,blocked=0;
   for(let i=0;i<lines.length;i++){
     show($("bulkMsg"),"busy",`Adding ${i+1} of ${lines.length}… (${ok} ok${fail?`, ${fail} failed`:""})`);
     try{
       const d=await api("/api/admin/scrape",{method:"POST",body:JSON.stringify({url:lines[i],pages:1})});
-      ok++; added+=Number(d.added||0);
+      ok++; added+=Number(d.added||0); existed+=Number(d.existed||0); blocked+=Number(d.blocked||0);
     }catch(e){ fail++; }
     if(i<lines.length-1) await new Promise(r=>setTimeout(r,700));   // polite to the source
   }
   $("bulkGo").disabled=false;
-  show($("bulkMsg"),fail&&!ok?"err":"ok",`Done — ${ok}/${lines.length} URLs processed, ${added} new videos added${fail?`, ${fail} failed`:""}.`);
+  const parts=[`${added} new`];
+  if(existed) parts.push(`${existed} already in database`);
+  if(blocked) parts.push(`${blocked} blocked`);
+  if(fail) parts.push(`${fail} failed`);
+  show($("bulkMsg"),fail&&!ok?"err":added?"ok":"info",`Done — ${ok}/${lines.length} URLs processed: ${parts.join(", ")}.`);
   loadStats();
 }
 
@@ -386,7 +386,7 @@ async function fulfillReq(id,url){
   loadQueues();
 }
 const _mainOrig=main;
-main=function(){ _mainOrig(); loadQueues(); loadRemoved(); };
+main=function(){ _mainOrig(); loadQueues(); };
 
 // boot
 // Try the SESSION first, unconditionally. requireAdminOrOwner accepts either an
