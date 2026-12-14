@@ -39,6 +39,7 @@
   .msg.ok{display:block;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:#86efac}
   .msg.err{display:block;background:rgba(225,29,72,.1);border:1px solid rgba(225,29,72,.3);color:#fca5a5}
   .msg.busy{display:block;background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);color:var(--sub)}
+  .msg{white-space:pre-line}
   .msg.info{display:block;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);color:#93c5fd}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
   .stat{background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);border-radius:12px;padding:14px}
@@ -228,13 +229,14 @@ async function bulkAdd(){
   const lines=$("bulk").value.split("\n").map(s=>s.trim()).filter(s=>/^https?:\/\/(www\.)?rule34video\.com\//.test(s));
   if(!lines.length){ show($("bulkMsg"),"err","Paste at least one rule34video.com URL (one per line)."); return; }
   $("bulkGo").disabled=true;
-  let ok=0,fail=0,added=0,existed=0,blocked=0;
+  let ok=0,fail=0,added=0,existed=0,blocked=0; const notes=[];
   for(let i=0;i<lines.length;i++){
     show($("bulkMsg"),"busy",`Adding ${i+1} of ${lines.length}… (${ok} ok${fail?`, ${fail} failed`:""})`);
     try{
       const d=await api("/api/admin/scrape",{method:"POST",body:JSON.stringify({url:lines[i],pages:1})});
       ok++; added+=Number(d.added||0); existed+=Number(d.existed||0); blocked+=Number(d.blocked||0);
       if(d.restored) { added+=Number(d.restored); existed--; }
+      if(d.note) notes.push((d.slug||lines[i].replace(/^https?:\/\/[^/]+/,""))+" — "+d.note);
     }catch(e){ fail++; }
     if(i<lines.length-1) await new Promise(r=>setTimeout(r,700));   // polite to the source
   }
@@ -243,7 +245,7 @@ async function bulkAdd(){
   if(existed) parts.push(`${existed} already in database`);
   if(blocked) parts.push(`${blocked} blocked`);
   if(fail) parts.push(`${fail} failed`);
-  show($("bulkMsg"),fail&&!ok?"err":added?"ok":"info",`Done — ${ok}/${lines.length} URLs processed: ${parts.join(", ")}.`);
+  show($("bulkMsg"),fail&&!ok?"err":added?"ok":blocked?"err":"info",`Done — ${ok}/${lines.length} URLs processed: ${parts.join(", ")}.`+(notes.length?"\n"+notes.join("\n"):""));
   loadStats();
 }
 
