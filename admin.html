@@ -234,6 +234,7 @@ async function bulkAdd(){
     try{
       const d=await api("/api/admin/scrape",{method:"POST",body:JSON.stringify({url:lines[i],pages:1})});
       ok++; added+=Number(d.added||0); existed+=Number(d.existed||0); blocked+=Number(d.blocked||0);
+      if(d.restored) { added+=Number(d.restored); existed--; }
     }catch(e){ fail++; }
     if(i<lines.length-1) await new Promise(r=>setTimeout(r,700));   // polite to the source
   }
