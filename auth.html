@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=3"></script>
+<script src="/config.js?v=4"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#0a0b0e" />
@@ -130,7 +130,8 @@ $("form").addEventListener("submit",async e=>{
     // Safari's ITP, notably) — see config.js for how this token gets used.
     if(d&&d.token&&window.__setAuthToken) window.__setAuthToken(d.token);
     show("ok","Success! Redirecting…");
-    setTimeout(()=>location.href=next,500);
+    if(window.__ssoAfterLogin) setTimeout(()=>window.__ssoAfterLogin(next),300);
+    else setTimeout(()=>location.href=next,500);
   }catch(err){
     show("err",err.message||"Something went wrong.");
     $("submit").disabled=false; $("submit").textContent=orig;

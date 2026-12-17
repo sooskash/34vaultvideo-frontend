@@ -19,16 +19,60 @@ window.__API__ = "https://api.34vault.com";
   // Google sign-in returns here with #auth_code=… (see the API's Google callback):
   // swap it once for a bearer token, drop it from the URL, then reload so the
   // page starts signed in.
-  var m = /[#&]auth_code=([a-f0-9]{64})/.exec(location.hash || "");
+  var API = window.__API__;
+  var HOP_KEY = "_v34sso"; // once per tab: did we already check the shared login?
+  function getTok() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
+  function hopDone() { try { return sessionStorage.getItem(HOP_KEY) === "1"; } catch (e) { return true; } }
+  function markHop(v) { try { v ? sessionStorage.setItem(HOP_KEY, "1") : sessionStorage.removeItem(HOP_KEY); } catch (e) {} }
+  function here() { return location.href.split("#")[0]; }
+
+  // SHARED LOGIN with 34vault.com. The account lives on api.34vault.com; these top-level
+  // hops (a normal page visit, so Safari sends the 34vault cookie) carry it across.
+  //  • after email/password sign-in here: also sign in 34vault.com, then come back
+  window.__ssoAfterLogin = function (next) {
+    var dest = new URL(next || "/", location.href).href;
+    return fetch(API + "/api/auth/handoff", { method: "POST", credentials: "include" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.code) location.replace(API + "/api/auth/bind?code=" + d.code + "&return=" + encodeURIComponent(dest));
+        else location.href = dest;
+      }).catch(function () { location.href = dest; });
+  };
+  //  • sign out here = sign out on 34vault.com too (this browser only)
+  window.__ssoLogout = function () {
+    var tok = getTok();
+    window.__clearAuthToken(); markHop(true);
+    var back = function () { location.replace(API + "/api/auth/logout-go?return=" + encodeURIComponent(here())); };
+    fetch(API + "/api/auth/logout", { method: "POST", credentials: "include", headers: tok ? { Authorization: "Bearer " + tok } : {} })
+      .catch(function () {}).then(back, back);
+  };
+
+  var h = location.hash || "";
+  var m = /[#&]auth_code=([a-f0-9]{64})/.exec(h);
+  if (m || /[#&]sso=0/.test(h)) {
+    try { history.replaceState(null, "", here()); } catch (e) {}
+  }
   if (m) {
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
-    fetch(window.__API__ + "/api/auth/exchange", {
+    // came back from Google sign-in / the shared-login hop: swap the one-time code for a token
+    fetch(API + "/api/auth/exchange", {
       method: "POST", credentials: "include",
       headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: m[1] })
     }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { if (d && d.token) { window.__setAuthToken(d.token); location.reload(); } })
       .catch(function () {});
+  } else if (!/[#&]sso=0/.test(h) && !hopDone() && !/\/(auth|admin|moderation|sourcing|studio)\.html$/.test(location.pathname)) {
+    var tok = getTok();
+    if (!tok) {
+      // not signed in here yet — ask 34vault once per tab (signed in there → signed in here)
+      markHop(true);
+      location.replace(API + "/api/auth/sso?return=" + encodeURIComponent(here()));
+    } else if (tok.indexOf("s.") !== 0) {
+      // older sign-in from before shared login: link it to the 34vault session once
+      markHop(true);
+      window.__ssoAfterLogin(here());
+    }
   }
+
   var origFetch = window.fetch;
   window.fetch = function(url, opts) {
     try {
@@ -41,7 +85,13 @@ window.__API__ = "https://api.34vault.com";
         opts = Object.assign({}, opts, { headers: headers });
       }
     } catch (e) {}
-    return origFetch.call(this, url, opts);
+    var p = origFetch.call(this, url, opts);
+    try {
+      if (/\/api\/me(\?|$)/.test(u) && getTok().indexOf("s.") === 0) {
+        p.then(function (r) { if (r.status === 401) { window.__clearAuthToken(); markHop(false); } }, function () {});
+      }
+    } catch (e) {}
+    return p;
   };
 })();
 
