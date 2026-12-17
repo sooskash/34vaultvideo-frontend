@@ -49,6 +49,23 @@
   .gate h1{font-size:22px}
   textarea{width:100%;min-height:130px;background:var(--bg,#0a0b0e);border:1px solid var(--border2,#262b3a);border-radius:11px;color:var(--text,#eef1f8);font-size:13px;line-height:1.6;padding:10px 12px;outline:none;font-family:inherit;resize:vertical}
   textarea:focus{border-color:var(--accent)}
+  .seg{display:inline-flex;background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);border-radius:10px;padding:3px;gap:2px}
+  .seg button{border:0;background:none;color:var(--sub,#8891a8);font-weight:800;font-size:12px;padding:6px 12px;border-radius:8px;cursor:pointer}
+  .seg button.on{background:var(--grad-accent,linear-gradient(135deg,#ffce54,#f59e0b));color:#2a1500}
+  .bars{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .bar{display:grid;grid-template-columns:110px 1fr 54px;align-items:center;gap:10px;font-size:13px;font-weight:700}
+  .bar .track{height:10px;background:var(--surface2,#181b22);border-radius:99px;overflow:hidden}
+  .bar .fill{height:100%;background:var(--grad-accent,linear-gradient(90deg,#ffce54,#f59e0b));border-radius:99px}
+  .bar .c{text-align:right;color:var(--sub,#8891a8);font-variant-numeric:tabular-nums}
+  .days{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:16px;padding-top:4px;border-top:1px solid var(--border,#1e222e)}
+  .days div{flex:1;background:#f59e0b;opacity:.75;border-radius:3px 3px 0 0;min-height:2px}
+  .days div:hover{opacity:1}
+  .top{margin-top:14px;font-size:13px}
+  .top .r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border,#1e222e)}
+  .top .r .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+  .top .r .k{color:var(--sub,#8891a8);font-variant-numeric:tabular-nums}
+  .mini{height:30px;padding:0 10px;font-size:11.5px;border-radius:8px}
+  select{height:44px;background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);border-radius:10px;color:var(--text);font-size:14px;padding:0 10px}
 </style>
 </head>
 <body>
@@ -78,6 +95,35 @@
 <div class="wrap" id="main" style="display:none">
   <h1>Scrape &amp; host content</h1>
   <div class="sub">Paste a rule34video URL — a single video, an artist, a category, a tag, or a search. It's added to your catalog and hosted in the background.</div>
+  <div class="card" id="trafficCard">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">📈 Traffic from your links</h2>
+      <div class="seg" id="tDays">
+        <button data-d="1">Today</button><button data-d="7" class="on">7 days</button><button data-d="30">30 days</button>
+      </div>
+    </div>
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><div class="n" id="tTotal">–</div><div class="l">Visitors from links</div></div>
+      <div class="stat"><div class="n" id="tTop">–</div><div class="l">Top source</div></div>
+      <div class="stat"><div class="n" id="tVids">–</div><div class="l">Videos clicked</div></div>
+    </div>
+    <div class="bars" id="tSources"></div>
+    <div class="days" id="tDaily" title="Clicks per day"></div>
+    <div class="top" id="tVideos"></div>
+    <div class="hint">Counts real people who opened a short link (<code>34vaultvideo.com/v/…</code>). Preview bots from Discord, X, Telegram and so on are not counted.</div>
+  </div>
+
+  <div class="card">
+    <h2>🔗 Make a share link</h2>
+    <div class="row">
+      <div class="f"><label>Video page URL or slug</label><input id="slInput" placeholder="https://34vaultvideo.com/watch.html?slug=…" /></div>
+      <div><label>Where you'll post it</label>
+        <select id="slSrc"><option value="x">X / Twitter</option><option value="ig">Instagram</option><option value="tg">Telegram</option><option value="dc">Discord</option><option value="reddit">Reddit</option><option value="tiktok">TikTok</option><option value="direct">Other</option></select></div>
+      <button class="btn" onclick="makeLink()">Make link</button>
+    </div>
+    <div class="msg" id="slMsg"></div>
+  </div>
+
 
   <div class="card">
     <div class="stats" id="stats">
@@ -179,7 +225,42 @@ async function api(path,opts={}){
   return d;
 }
 function gate(){ $("gate").style.display=""; $("main").style.display="none"; }
-function main(){ $("gate").style.display="none"; $("main").style.display=""; loadStats(); }
+const SRC_NAMES={x:"X / Twitter",ig:"Instagram",tg:"Telegram",dc:"Discord",reddit:"Reddit",tiktok:"TikTok",direct:"Direct / other"};
+let tDays=7;
+document.addEventListener("click",e=>{const b=e.target.closest("#tDays button");if(!b)return;
+  tDays=+b.dataset.d;document.querySelectorAll("#tDays button").forEach(x=>x.classList.toggle("on",x===b));loadTraffic();});
+const escH=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shortOf=id=>(Number(id)*104729+7340033).toString(36);
+async function loadTraffic(){
+  try{
+    const d=await api("/api/admin/link-clicks?days="+tDays);
+    $("tTotal").textContent=nfmt(d.total);
+    const src=d.bySource||[];
+    $("tTop").textContent=src.length?(SRC_NAMES[src[0].source]||src[0].source):"–";
+    $("tVids").textContent=nfmt((d.byVideo||[]).length);
+    const max=Math.max(1,...src.map(x=>x.clicks));
+    $("tSources").innerHTML=src.length?src.map(x=>`<div class="bar"><span>${escH(SRC_NAMES[x.source]||x.source)}</span><div class="track"><div class="fill" style="width:${(x.clicks/max*100).toFixed(1)}%"></div></div><span class="c">${nfmt(x.clicks)}</span></div>`).join("")
+      :`<div class="hint" style="margin:0">No clicks yet. They'll show up here as soon as someone opens one of your links.</div>`;
+    const per={};(d.byDay||[]).forEach(r=>per[r.day]=(per[r.day]||0)+r.clicks);
+    const days=[];for(let i=tDays-1;i>=0;i--){days.push(new Date(Date.now()-i*864e5).toISOString().slice(0,10));}
+    const dm=Math.max(1,...days.map(k=>per[k]||0));
+    $("tDaily").style.display=tDays>1?"":"none";
+    $("tDaily").innerHTML=days.map(k=>`<div style="height:${((per[k]||0)/dm*100).toFixed(0)}%" title="${k}: ${per[k]||0}"></div>`).join("");
+    $("tVideos").innerHTML=(d.byVideo||[]).slice(0,10).map(v=>`<div class="r"><span class="t">${escH(v.title||("Video "+v.videoId))}</span><span class="k">${nfmt(v.clicks)}</span><button class="btn ghost mini" onclick="copyLink('${shortOf(v.videoId)}',this)">Copy link</button></div>`).join("");
+  }catch(e){ $("tSources").innerHTML=`<div class="msg err">Couldn't load traffic: ${escH(e.message)}</div>`; }
+}
+function copyLink(code,btn){const u="https://34vaultvideo.com/v/"+code;navigator.clipboard.writeText(u).then(()=>{const t=btn.textContent;btn.textContent="Copied ✓";setTimeout(()=>btn.textContent=t,1400);});}
+async function makeLink(){
+  const raw=$("slInput").value.trim(), src=$("slSrc").value, m=$("slMsg");
+  let slug=raw; try{const u=new URL(raw);slug=u.searchParams.get("slug")||u.pathname.split("/").filter(Boolean).pop()||"";}catch{}
+  if(!slug) return show(m,"err","Paste a video page link or slug first.");
+  try{ const d=await api("/api/admin/short-link/"+encodeURIComponent(slug));
+    const link=d.url+(src&&src!=="direct"?"?s="+src:"");
+    await navigator.clipboard.writeText(link).catch(()=>{});
+    show(m,"ok","Copied: "+link);
+  }catch(e){ show(m,"err","Couldn't make a link: "+e.message); }
+}
+function main(){ $("gate").style.display="none"; $("main").style.display=""; loadStats(); loadTraffic(); }
 
 async function saveKey(){
   const k=$("keyInput").value.trim();
