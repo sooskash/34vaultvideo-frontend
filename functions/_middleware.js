@@ -45,7 +45,8 @@ export async function onRequest(context) {
     const tags = (Array.isArray(v.tags) ? v.tags : []).slice(0, 4).join(", ");
     const desc = `Watch ${v.title || "this video"}${v.duration ? ` · ${fmtDur(v.duration)}` : ""}${tags ? ` · ${tags}` : ""} — free in HD on 34VaultVideo.`;
     const pageUrl = `${SITE}/watch.html?slug=${encodeURIComponent(v.slug)}`;
-    const thumb = v.sourceId ? `${CDN}/thumbs/${v.sourceId}.jpg` : (v.thumbUrl || "");
+    // R2/CDN thumbs are gone since the Render move — use the source thumbnail when it's a real URL.
+    const thumb = /^https?:\/\//.test(v.thumbUrl || "") ? v.thumbUrl : (v.sourceId ? `${CDN}/thumbs/${v.sourceId}.jpg` : "");
     const mp4 = v.r2Key ? `${CDN}/${v.r2Key}` : "";
 
     const tags2 = [
