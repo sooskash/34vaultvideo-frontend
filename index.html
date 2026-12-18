@@ -1441,7 +1441,10 @@ function appendCards(slice,favs){
   slice.forEach((v,i)=>{
     // In-grid ad slots — DISABLED for launch. Same rotation structure as the main site
     // (r%4: native / outstream / multiformat / TS-video); flips on with window.ADS_ENABLED.
-    if(window.ADS_ENABLED && i>0 && i%AD_N===0){
+    // Ad slot after the 3rd card (visible without scrolling far), then every AD_N
+    // cards after that: 3, 9, 15, … counted across pages, not per loaded slice.
+    const nCards=grid.querySelectorAll(".card").length;
+    if(window.ADS_ENABLED && nCards>0 && nCards%AD_N===3){
       const adId="gridAd_"+(_adSeq++);   // unique id per slot
       const slot=grid.querySelectorAll(".ad-row").length;  // rotation position = slots already in the grid
       const adDiv=document.createElement("div");
