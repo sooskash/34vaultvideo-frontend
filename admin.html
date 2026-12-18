@@ -33,6 +33,10 @@
   .btn:hover{transform:translateY(-1px)}
   .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
   .btn.ghost{background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);color:var(--text)}
+  .rq-tabs .btn{height:30px;padding:0 12px;font-size:11px}
+  .rq-tabs .btn.on{border-color:var(--accent);color:var(--accent)}
+  .st-badge{font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;border:1px solid var(--border2,#262b3a);color:var(--sub,#8891a8)}
+  .st-OPEN,.st-IN_REVIEW{color:#fcd34d;border-color:#fcd34d55}.st-DONE{color:#86efac;border-color:#86efac55}.st-REJECTED{color:#fca5a5;border-color:#fca5a555}
   .hint{font-size:11.5px;color:var(--sub,#8891a8);line-height:1.6;margin-top:10px}
   .hint code{background:var(--surface2,#181b22);padding:1px 6px;border-radius:5px;color:#dfe3ee;font-size:11px}
   .msg{margin-top:12px;font-size:13px;font-weight:700;padding:10px 14px;border-radius:10px;display:none}
@@ -204,8 +208,25 @@
 
   <div class="card">
     <h2>Video requests <span class="tag" id="rqCount" style="margin-left:6px">0</span></h2>
+    <div class="rq-tabs" id="rqTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">
+      <button class="btn ghost on" data-st="open">Open</button>
+      <button class="btn ghost" data-st="DONE">Done</button>
+      <button class="btn ghost" data-st="REJECTED">Rejected</button>
+      <button class="btn ghost" data-st="all">All</button>
+    </div>
     <div id="requests"><div class="hint">No open requests.</div></div>
     <div class="msg" id="rqMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Users <span class="tag" id="usCount" style="margin-left:6px">0</span></h2>
+    <div style="display:flex;gap:8px;margin:4px 0 8px">
+      <input id="usQ" placeholder="Search by display name" style="flex:1" />
+      <button class="btn ghost" id="usGo" style="height:44px">Search</button>
+    </div>
+    <div id="users"><div class="hint">Loading…</div></div>
+    <button class="btn ghost" id="usMore" style="display:none;margin-top:10px;height:36px;font-size:12px">Load more</button>
+    <div class="msg" id="usMsg"></div>
   </div>
 </div>
 
@@ -383,8 +404,11 @@ async function loadQueues(){
   }catch(e){}
   try{
     const d=await api("/api/admin/video-requests");
-    const list=(Array.isArray(d.requests)?d.requests:[]).filter(q=>q.status==="OPEN"||q.status==="IN_REVIEW");
-    document.getElementById("rqCount").textContent=String(list.length);
+    const all=Array.isArray(d.requests)?d.requests:[];
+    await ensureUserMap(all.map(q=>q.userId));
+    const isOpen=q=>q.status==="OPEN"||q.status==="IN_REVIEW";
+    const list=all.filter(q=>_rqTab==="all"?true:_rqTab==="open"?isOpen(q):q.status===_rqTab);
+    document.getElementById("rqCount").textContent=String(all.filter(isOpen).length)+" open · "+all.length+" total";
     _reqUrls={};
     list.forEach(q=>{ _reqUrls[q.id]=safeUrl(q.sourceUrl); });
     const rqEl=document.getElementById("requests");
@@ -394,20 +418,75 @@ async function loadQueues(){
       return `
       <div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border,#1e222e)">
         <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escq(q.title)}</div>
+          <div style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escq(q.title)} <span class="st-badge st-${escq(q.status)}">${escq(q.status==="IN_REVIEW"?"IN REVIEW":q.status)}</span></div>
+          <div style="font-size:11px;color:var(--sub,#8891a8)">${userLabel(q.userId)} · ${escq(fmtDate(q.createdAt))}</div>
           <div style="font-size:11px;color:var(--sub,#8891a8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
             ${url?`<a href="${escq(url)}" target="_blank" rel="noopener" style="color:var(--accent)">${escq(url)}</a> · `:""}${escq(q.notes||"")}
           </div>
         </div>
-        ${scrapable?`<button class="btn rq-scrape" data-id="${escq(q.id)}" style="height:30px;padding:0 12px;font-size:11px">Scrape it</button>`:""}
+        ${isOpen(q)?`${scrapable?`<button class="btn rq-scrape" data-id="${escq(q.id)}" style="height:30px;padding:0 12px;font-size:11px">Scrape it</button>`:""}
         <button class="btn ghost rq-act" data-id="${escq(q.id)}" data-st="DONE" style="height:30px;padding:0 12px;font-size:11px">Done</button>
-        <button class="btn ghost rq-act" data-id="${escq(q.id)}" data-st="REJECTED" style="height:30px;padding:0 12px;font-size:11px">Reject</button>
+        <button class="btn ghost rq-act" data-id="${escq(q.id)}" data-st="REJECTED" style="height:30px;padding:0 12px;font-size:11px">Reject</button>`
+        :`<button class="btn ghost rq-act" data-id="${escq(q.id)}" data-st="OPEN" style="height:30px;padding:0 12px;font-size:11px">Reopen</button>`}
       </div>`;
-    }).join(""):`<div class="hint">No open requests.</div>`;
+    }).join(""):`<div class="hint">${_rqTab==="open"?"No open requests.":"Nothing here."}</div>`;
     rqEl.querySelectorAll(".rq-act").forEach(b=>b.addEventListener("click",()=>modReq(b.dataset.id,b.dataset.st)));
     rqEl.querySelectorAll(".rq-scrape").forEach(b=>b.addEventListener("click",()=>fulfillReq(b.dataset.id,_reqUrls[b.dataset.id])));
   }catch(e){}
 }
+// ── who's who: user lookup for requests, and the Users card ──
+// /api/admin/users needs an OWNER/ADMIN session (not the admin key); without one
+// requests fall back to the account id.
+let _rqTab="open", _userMap={}, _userMapLoaded=false, _usOffset=0;
+const fmtDate=d=>{ try{ return new Date(d).toLocaleString(undefined,{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } };
+async function ensureUserMap(ids){
+  if(_userMapLoaded && ids.every(id=>!id||_userMap[id])) return;
+  try{
+    for(let off=0; off<5000; off+=500){
+      const d=await api("/api/admin/users?limit=500&offset="+off);
+      (d.users||[]).forEach(u=>{ _userMap[u.id]=u; });
+      if(!d.users||d.users.length<500) break;
+    }
+    _userMapLoaded=true;
+  }catch(e){}
+}
+function userLabel(id){
+  if(!id) return "anonymous";
+  const u=_userMap[id];
+  if(!u) return "account "+escq(String(id).slice(0,8));
+  return `<b style="color:var(--text,#e6e8ee)">${escq(u.displayName||"(no name)")}</b> #${Number(u.memberNumber||u.userNumber)||"?"}${u.email?" · "+escq(u.email):""}`;
+}
+document.addEventListener("click",e=>{ const b=e.target.closest("#rqTabs button"); if(!b) return;
+  _rqTab=b.dataset.st; document.querySelectorAll("#rqTabs button").forEach(x=>x.classList.toggle("on",x===b)); loadQueues(); });
+async function loadUsers(more){
+  if(!more) _usOffset=0;
+  const q=$("usQ").value.trim();
+  try{
+    const d=await api(`/api/admin/users?limit=100&offset=${_usOffset}${q?"&q="+encodeURIComponent(q):""}`);
+    const list=d.users||[];
+    list.forEach(u=>{ _userMap[u.id]=u; });
+    $("usCount").textContent=String(d.total??list.length);
+    const rows=list.map(u=>`
+      <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border,#1e222e)">
+        <div style="width:46px;flex-shrink:0;font-size:12px;font-weight:800;color:var(--sub,#8891a8)">#${Number(u.memberNumber||u.userNumber)||"?"}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escq(u.displayName||"(no name)")}
+            <span class="st-badge">${escq(u.role)}</span>${u.isPlus?' <span class="st-badge st-DONE">PLUS</span>':""}${u.bannedUntil&&new Date(u.bannedUntil)>new Date()?' <span class="st-badge st-REJECTED">BANNED</span>':""}</div>
+          <div style="font-size:11px;color:var(--sub,#8891a8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escq(u.email||"")}${u.emailVerified?" ✓":" (unverified)"} · joined ${escq(fmtDate(u.createdAt))}</div>
+        </div>
+      </div>`).join("");
+    if(more) $("users").insertAdjacentHTML("beforeend",rows);
+    else $("users").innerHTML=rows||`<div class="hint">No users found.</div>`;
+    _usOffset+=list.length;
+    $("usMore").style.display=_usOffset<(d.total||0)?"":"none";
+  }catch(e){
+    $("users").innerHTML=`<div class="hint">${escq(e.message==="Not logged in"?"Sign in as owner (Continue with Google) to see users — the admin key can't list them.":e.message)}</div>`;
+  }
+}
+$("usGo")&&$("usGo").addEventListener("click",()=>loadUsers(false));
+$("usQ")&&$("usQ").addEventListener("keydown",e=>{ if(e.key==="Enter") loadUsers(false); });
+$("usMore")&&$("usMore").addEventListener("click",()=>loadUsers(true));
+
 // ── removed-for-users list ──
 // Same XSS discipline as the queues above: titles go through escq into text
 // positions only, and the Restore buttons carry data-* + addEventListener.
@@ -455,7 +534,8 @@ async function modUpload(id,action){
   loadQueues();
 }
 async function modReq(id,status){
-  try{ await api("/api/admin/video-requests/"+id,{method:"POST",body:JSON.stringify({status})}); }
+  try{ await api("/api/admin/video-requests/"+id,{method:"POST",body:JSON.stringify({status})});
+    show(document.getElementById("rqMsg"),"ok",status==="DONE"?"Marked done — it's under the Done tab.":status==="REJECTED"?"Rejected — it's under the Rejected tab.":"Reopened."); }
   catch(e){ show(document.getElementById("rqMsg"),"err",e.message||"Failed"); }
   loadQueues();
 }
@@ -465,12 +545,12 @@ async function fulfillReq(id,url){
     show(document.getElementById("rqMsg"),"busy","Scraping the requested link…");
     await api("/api/admin/scrape",{method:"POST",body:JSON.stringify({url,pages:1})});
     await api("/api/admin/video-requests/"+id,{method:"POST",body:JSON.stringify({status:"DONE"})});
-    show(document.getElementById("rqMsg"),"ok","Scraped and marked done.");
+    show(document.getElementById("rqMsg"),"ok","Scraped and marked done — it's under the Done tab.");
   }catch(e){ show(document.getElementById("rqMsg"),"err",e.message||"Failed"); }
   loadQueues();
 }
 const _mainOrig=main;
-main=function(){ _mainOrig(); loadQueues(); };
+main=function(){ _mainOrig(); loadQueues(); loadUsers(false); };
 
 // boot
 // Try the SESSION first, unconditionally. requireAdminOrOwner accepts either an
