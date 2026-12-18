@@ -269,6 +269,134 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
 
-/* PRE-ROLL (VAST) — highest-value video format. Needs a VAST tag + a VAST-capable
-   player wired into watch.html's <video>. Add once an instream zone exists; kept out
-   of Phase 1 so the player never hangs waiting on an ad. */
+/* ═══ PRE-ROLL (VAST 2/3) ═══════════════════════════════════════════════════
+   ExoClick In-Stream zone 6003918. The ad plays in its OWN <video>, laid over the
+   real player, so none of the real player's handlers (stream fallback, up-next,
+   view counting) ever see it. The VAST is fetched when the page loads; when the
+   viewer presses play we pause the film, run the ad inside that same tap (so it
+   may play with sound), then hand back. No fill, a slow or broken ad, or the
+   viewer skipping: the film starts at once. Never blocks playback for more than
+   the ad itself; a stalled ad is abandoned after 6 s.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  var PREROLL_ZONE = "6003918";
+  var VAST_URL = "https://s.magsrv.com/v1/vast.php?idzone=" + PREROLL_ZONE;
+  function ping(u) { if (u) { try { new Image().src = String(u).trim(); } catch (e) {} } }
+  function txt(n) { return n ? String(n.textContent || "").trim() : ""; }
+  function secs(t) { var m = /^(\d+):(\d+):(\d+(?:\.\d+)?)$/.exec(String(t || "").trim()); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : NaN; }
+
+  // Fetch and flatten VAST (follows up to 3 wrappers, collecting their trackers).
+  async function loadVast(url, depth, acc) {
+    acc = acc || { impressions: [], errors: [], tracking: {}, clicks: [] };
+    if (depth > 3) return null;
+    var r = await fetch(url, { credentials: "include" });
+    if (!r.ok) return null;
+    var x = new DOMParser().parseFromString(await r.text(), "text/xml");
+    var ad = x.querySelector("Ad"); if (!ad) return null;
+    ad.querySelectorAll("Impression").forEach(function (n) { acc.impressions.push(txt(n)); });
+    ad.querySelectorAll("Error").forEach(function (n) { acc.errors.push(txt(n)); });
+    ad.querySelectorAll("Linear TrackingEvents Tracking").forEach(function (n) {
+      var ev = n.getAttribute("event"); (acc.tracking[ev] = acc.tracking[ev] || []).push(txt(n));
+    });
+    ad.querySelectorAll("Linear VideoClicks ClickTracking").forEach(function (n) { acc.clicks.push(txt(n)); });
+    var wrap = ad.querySelector("Wrapper VASTAdTagURI");
+    if (wrap) return loadVast(txt(wrap), depth + 1, acc);
+    var lin = ad.querySelector("InLine Linear"); if (!lin) return null;
+    var files = Array.prototype.slice.call(lin.querySelectorAll("MediaFile")).filter(function (m) {
+      return /video\/mp4/i.test(m.getAttribute("type") || "") && txt(m);
+    });
+    if (!files.length) return null;
+    files.sort(function (a, b) { return Math.abs((+a.getAttribute("width") || 0) - 854) - Math.abs((+b.getAttribute("width") || 0) - 854); });
+    var so = lin.getAttribute("skipoffset") || "";
+    acc.media = txt(files[0]);
+    acc.duration = secs(txt(lin.querySelector("Duration")));
+    acc.skipAfter = /%$/.test(so) ? (acc.duration || 0) * parseFloat(so) / 100 : secs(so);
+    acc.clickThrough = txt(lin.querySelector("VideoClicks ClickThrough"));
+    return acc;
+  }
+  function fire(ad, ev) { (ad.tracking[ev] || []).forEach(ping); }
+
+  window.setupPreroll = function (vid) {
+    if (!window.ADS_ENABLED || !vid || vid.__preroll) return;
+    vid.__preroll = true;
+    var ad = null, done = false;
+    loadVast(VAST_URL, 0).then(function (a) { ad = a; }).catch(function () {});
+    function onPlay() {
+      if (done) return;
+      done = true;
+      vid.removeEventListener("play", onPlay, true);
+      if (!ad || !ad.media) return;               // no fill: the film just plays
+      vid.pause();
+      runAd(vid, ad);
+    }
+    vid.addEventListener("play", onPlay, true);
+  };
+
+  function runAd(vid, ad) {
+    var shell = vid.parentElement;
+    if (getComputedStyle(shell).position === "static") shell.style.position = "relative";
+    var box = document.createElement("div");
+    box.style.cssText = "position:absolute;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center";
+    var av = document.createElement("video");
+    av.setAttribute("playsinline", ""); av.playsInline = true; av.preload = "auto";
+    av.style.cssText = "width:100%;height:100%;object-fit:contain;cursor:pointer";
+    av.src = ad.media;
+    var label = document.createElement("div");
+    label.style.cssText = "position:absolute;left:10px;top:10px;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px";
+    label.textContent = "Ad";
+    var skip = document.createElement("button");
+    skip.type = "button";
+    skip.style.cssText = "position:absolute;right:10px;bottom:56px;font:800 13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:9px 14px;cursor:pointer";
+    var unmute = document.createElement("button");
+    unmute.type = "button"; unmute.textContent = "Tap for sound";
+    unmute.style.cssText = "position:absolute;left:10px;bottom:56px;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:8px 12px;cursor:pointer;display:none";
+    box.appendChild(av); box.appendChild(label); box.appendChild(skip); box.appendChild(unmute);
+    shell.appendChild(box);
+
+    var finished = false, started = false, q = {};
+    var skipAt = isFinite(ad.skipAfter) && ad.skipAfter >= 0 ? ad.skipAfter : 5;  // never longer than 5 s unskippable
+    skipAt = Math.min(skipAt, 5);
+    function finish(ev) {
+      if (finished) return; finished = true;
+      if (ev) fire(ad, ev);
+      clearTimeout(stall);
+      try { av.pause(); av.removeAttribute("src"); av.load(); } catch (e) {}
+      box.remove();
+      vid.play().catch(function () {});
+    }
+    var stall = setTimeout(function () { if (!started) { ad.errors.forEach(function (u) { ping(String(u).replace("[ERRORCODE]", "402")); }); finish(); } }, 6000);
+    function updateSkip() {
+      var left = Math.ceil(skipAt - (av.currentTime || 0));
+      if (left > 0) { skip.textContent = "Skip in " + left; skip.disabled = true; skip.style.opacity = ".7"; }
+      else { skip.textContent = "Skip ad >"; skip.disabled = false; skip.style.opacity = "1"; }
+    }
+    updateSkip();
+    av.addEventListener("playing", function () {
+      if (started) return; started = true; clearTimeout(stall);
+      ad.impressions.forEach(ping); fire(ad, "creativeView"); fire(ad, "start");
+    });
+    av.addEventListener("timeupdate", function () {
+      updateSkip();
+      var d = av.duration || ad.duration; if (!d) return;
+      var f = av.currentTime / d;
+      if (f >= .25 && !q.a) { q.a = 1; fire(ad, "firstQuartile"); }
+      if (f >= .5 && !q.b) { q.b = 1; fire(ad, "midpoint"); }
+      if (f >= .75 && !q.c) { q.c = 1; fire(ad, "thirdQuartile"); }
+    });
+    av.addEventListener("ended", function () { finish("complete"); });
+    av.addEventListener("error", function () { ad.errors.forEach(function (u) { ping(String(u).replace("[ERRORCODE]", "405")); }); finish(); });
+    skip.addEventListener("click", function (e) { e.stopPropagation(); if (!skip.disabled) finish("skip"); });
+    unmute.addEventListener("click", function (e) { e.stopPropagation(); av.muted = false; unmute.style.display = "none"; fire(ad, "unmute"); });
+    av.addEventListener("click", function () {
+      if (ad.clickThrough) { ad.clicks.forEach(ping); window.open(ad.clickThrough, "_blank", "noopener"); av.pause(); }
+    });
+    av.addEventListener("pause", function () { if (!finished && !av.ended) { label.textContent = "Ad - tap to resume"; } });
+    box.addEventListener("click", function (e) { if (e.target === box && av.paused) av.play().catch(function () {}); });
+    // Same tap as the viewer's play press, so sound is normally allowed. If the
+    // browser refuses, play muted with a "tap for sound" button.
+    av.play().catch(function () {
+      av.muted = true; unmute.style.display = "";
+      av.play().catch(function () { finish(); });
+    });
+  }
+})();
