@@ -315,7 +315,8 @@ body{
 .v-tag:hover{border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
 
 /* Ad slot (gated behind window.ADS_ENABLED — off for launch) */
-.ad-slot{margin:20px 0 4px;display:flex;align-items:center;justify-content:center}
+.ad-slot{margin:20px 0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ad-slot:not(:empty)::before{content:"Advertisement";font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--sub,#8891a8);opacity:.7;margin-bottom:4px}
 .ad-slot:empty{display:none}
 
 /* ── MORE VIDEOS ── */
@@ -1863,7 +1864,7 @@ load();
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Units stay silent until their id is filled in. If a network requires a referrer,
      re-check <meta name="referrer"> in <head> against its domain-verification rules. -->
-<script src="/ads.js?v=4" defer></script>
+<script src="/ads.js?v=5" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);

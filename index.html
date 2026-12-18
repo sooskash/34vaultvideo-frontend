@@ -996,7 +996,7 @@ const K_FAV = "favoriteSlugs";
 const K_FIL = "videoIndexFilters_v1";
 const K_PMODE = "videoIndexPageMode_v1";
 const PAGE  = 24;
-const AD_N  = 6;
+const AD_N  = 12;   // one in-feed ad after the 3rd video, then every 12 (3, 15, 27, …)
 
 let all=[], favOnly=false, page=1;
 let _adSeq=0;   // global unique-id counter for in-grid ad slots
@@ -1454,10 +1454,10 @@ function appendCards(slice,favs){
       (function(id,r){
         window.onAdsReady(function(){
           var kw=window.AD_KEYWORDS||"hentai,rule34,video,porn,anime,adult,nsfw";
-          if(r%4===0 && window.injectRecommendationWidget)  injectRecommendationWidget(id,"grid_native",kw);
-          else if(r%4===1 && window.injectOutstreamVideo)   injectOutstreamVideo(id,"grid_out",kw);
-          else if(r%4===2 && window.injectMultiformat)      injectMultiformat(id,"grid_mf",kw);
-          else if(window.injectTSVideo)                     injectTSVideo(id,"grid_tsvideo");
+          // Calm feed: static units only (native recommendations / banner), no
+          // autoplaying outstream video between thumbnails.
+          if(r%2===0 && window.injectRecommendationWidget) injectRecommendationWidget(id,"grid_native",kw);
+          else if(window.injectMultiformat)                injectMultiformat(id,"grid_mf",kw);
           setTimeout(function(){
             var e=document.getElementById(id); if(!e) return;
             var filled=e.querySelector("iframe,video,img") || e.getBoundingClientRect().height>90;
@@ -1900,7 +1900,7 @@ load();
 <!-- ═══ ADS ═══ Multi-network engine (see ads.js). To go live: paste zone/spot IDs
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Every unit stays silent until its id is filled in, so this is safe to ship now. -->
-<script src="/ads.js?v=4" defer></script>
+<script src="/ads.js?v=5" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);

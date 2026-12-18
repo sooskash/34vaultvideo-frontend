@@ -32,7 +32,9 @@
         multiformat:  { id: "6003904", cls: "eas6a97888e38" },  // Multi-Format: 300x250 banner + native compete
         native:       { id: "6003896", cls: "eas6a97888e20" },  // Recommendation Widget, 2x2 desktop / 1x2 mobile
         outstream:    { id: "6003898", cls: "eas6a97888e37" },  // Outstream Video, responsive, hides 1h once closed
-        interstitial: { id: "6003902", cls: "eas6a97888e33", host: "a.pemsrv.com" },  // Mobile Fullpage, capped 1/12h
+        // Mobile Fullpage (6003902, cls eas6a97888e33, host a.pemsrv.com) is switched off:
+        // a full-screen takeover is the most disruptive format. Restore the object to re-enable.
+        interstitial: "",
         slider:       ""                                        // no zone; nothing in ads.js serves this slot
       }
     },
