@@ -702,27 +702,49 @@ button{font-family:inherit}
    video card, spanning 2 grid cells so the native/banner has room (on the 2-col mobile
    grid that's full width). A small "Sponsored" label keeps it honest.
    NOTE: slots only get created when window.ADS_ENABLED is true (off for launch). */
-/* In-feed ad: a full-width row that breaks out of the grid cadence, centered. Sized
-   for the 300x250 banner and native widgets; narrow on mobile (2-col grid), full-bleed
-   on tablet/desktop. The host surface is subtle so ads don't scream over the content. */
-.ad-row{
-  grid-column:1 / -1;
-  border-radius:var(--r);
+/* ━━━ IN-FEED AD CARD ━━━
+   Blends into the grid as a single CARD (not a wide breakout row). Takes exactly one
+   grid cell on desktop (4-col) and tablet (3-col), spans 2 on mobile (2-col) so the
+   300×250 banner fits comfortably. The ExoClick ad renders centered inside; the cell
+   keeps the same aspect as a video card so the grid rhythm stays even. */
+.ad-card{
   background:var(--surface);
   border:1px solid var(--border);
+  border-radius:var(--r);
   position:relative;overflow:hidden;
-  min-height:272px;                       /* fits a 250px banner + label; collapses if empty */
-  padding:28px 12px 12px;
-  margin:4px 0;
-  display:flex;align-items:center;justify-content:center;
+  min-height:230px;
+  padding:26px 8px 8px !important;
+  display:flex !important;align-items:center;justify-content:center;
 }
-.ad-row > *{max-width:100%}
+.ad-card::before{
+  content:"Sponsored";
+  position:absolute;top:7px;left:10px;z-index:3;
+  font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
+  color:var(--sub);opacity:.6;pointer-events:none;
+}
+.ad-card ins,.ad-card iframe,.ad-card > div{max-width:100%!important}
+.ad-card:empty{display:none!important}
+/* Mobile: 2-col grid — let the ad span both columns so 300×250 isn't squished. */
+@media(max-width:599px){ .ad-card{grid-column:1 / -1 !important} }
+/* Legacy class — alias ad-row to ad-card so existing JS doesn't break. */
+.ad-row{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  position:relative;overflow:hidden;
+  min-height:230px;
+  padding:26px 8px 8px !important;
+  display:flex !important;align-items:center;justify-content:center;
+}
 .ad-row::before{
   content:"Sponsored";
-  position:absolute;top:8px;left:12px;z-index:2;
-  font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
-  color:var(--sub);opacity:.7;pointer-events:none;
+  position:absolute;top:7px;left:10px;z-index:3;
+  font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
+  color:var(--sub);opacity:.6;pointer-events:none;
 }
+.ad-row ins,.ad-row iframe,.ad-row > div{max-width:100%!important}
+.ad-row:empty{display:none!important}
+@media(max-width:599px){ .ad-row{grid-column:1 / -1 !important} }
 /* Hide only truly-empty rows (pre-injection). :empty still matches despite ::before
    (generated content isn't a child node), so unfilled slots collapse instead of showing
    an empty Sponsored card. */
@@ -1448,7 +1470,7 @@ function appendCards(slice,favs){
     // Ad slot after the 3rd card (visible without scrolling far), then every AD_N
     // cards after that: 3, 9, 15, … counted across pages, not per loaded slice.
     const nCards=grid.querySelectorAll(".card").length;
-    if(window.ADS_ENABLED && nCards>0 && nCards%AD_N===6){
+    if(window.ADS_ENABLED && nCards>0 && nCards%AD_N===6 && typeof window.injectMultiformat==="function"){
       const adId="gridAd_"+(_adSeq++);   // unique id per slot
       const slot=grid.querySelectorAll(".ad-row").length;  // rotation position = slots already in the grid
       const adDiv=document.createElement("div");
@@ -1458,10 +1480,10 @@ function appendCards(slice,favs){
       (function(id,r){
         window.onAdsReady(function(){
           var kw=window.AD_KEYWORDS||"hentai,rule34,video,porn,anime,adult,nsfw";
-          // Calm feed: static units only (native recommendations / banner), no
-          // autoplaying outstream video between thumbnails.
-          if(r%2===0 && window.injectRecommendationWidget) injectRecommendationWidget(id,"grid_native",kw);
-          else if(window.injectMultiformat)                injectMultiformat(id,"grid_mf",kw);
+          // Blend as a card — multi-format is 300×250 banner (fits our card), served
+          // from ExoClick's 34vaultvideo multi-format zone. Native widget is reserved
+          // for the standalone "Recommended" rail below the grid where it has room.
+          if(window.injectMultiformat) injectMultiformat(id,"grid_mf",kw);
           setTimeout(function(){
             var e=document.getElementById(id); if(!e) return;
             var filled=e.querySelector("iframe,video,img") || e.getBoundingClientRect().height>90;
