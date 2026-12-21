@@ -949,8 +949,119 @@ async function load(){
       }
     }
 
+    // ── VAST PRE-ROLL ───────────────────────────────────────────────
+    // ExoClick in-stream pre-roll (zone 6003918). Server frequency cap (5 min, 1 impression)
+    // prevents abuse; we also soft-cap at 4 min per browser session for the same URL.
+    const VAST_URL = "https://s.magsrv.com/v1/vast.php?idzone=6003918";
+    const PREROLL_SOFT_CAP_MS = 4*60*1000;
+    let prerollShown = false;
+    function prerollRecent(){ try{ return Date.now()-(+sessionStorage.getItem("_prAt")||0) < PREROLL_SOFT_CAP_MS; }catch(e){ return false; } }
+    function markPreroll(){ try{ sessionStorage.setItem("_prAt", String(Date.now())); }catch(e){} }
+    function fireBeacons(urls){ (urls||[]).forEach(u=>{ try{ new Image().src=u; }catch(e){} }); }
+    async function parseVast(xmlText){
+      const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+      if (doc.querySelector("parsererror")) return null;
+      let inline = doc.querySelector("InLine");
+      if (!inline){
+        const wrap = doc.querySelector("Wrapper VASTAdTagURI");
+        if (wrap && wrap.textContent){
+          try{ const r = await fetch(wrap.textContent.trim(), { mode:"cors" }); if (r.ok) return parseVast(await r.text()); }catch(e){}
+        }
+        return null;
+      }
+      const files = Array.from(inline.querySelectorAll("MediaFiles MediaFile"));
+      let media = null;
+      for (const mf of files){
+        const type = (mf.getAttribute("type")||"").toLowerCase();
+        const url = (mf.textContent||"").trim();
+        if (type !== "video/mp4") continue;
+        if (!/^https?:/.test(url)) continue;
+        const w = parseInt(mf.getAttribute("width")||"0",10);
+        if (!media || (w>0 && w<=720 && w>(media.w||0))) media = { url, w };
+      }
+      if (!media) return null;
+      const imp = Array.from(inline.querySelectorAll("Impression")).map(n=>n.textContent.trim()).filter(Boolean);
+      const trk = {};
+      for (const n of inline.querySelectorAll("Tracking")){
+        const ev = n.getAttribute("event"); if (!ev) continue;
+        (trk[ev]=trk[ev]||[]).push(n.textContent.trim());
+      }
+      const click = (inline.querySelector("VideoClicks ClickThrough")||{textContent:""}).textContent.trim();
+      const clickTrk = Array.from(inline.querySelectorAll("VideoClicks ClickTracking")).map(n=>n.textContent.trim()).filter(Boolean);
+      const skipAttr = inline.querySelector("Linear")?.getAttribute("skipoffset") || "";
+      let skipAfter = 5;
+      const m = /(\d+):(\d+):(\d+)/.exec(skipAttr);
+      if (m) skipAfter = (+m[1])*3600+(+m[2])*60+(+m[3]);
+      return { media, imp, trk, click, clickTrk, skipAfter };
+    }
+    async function runPreroll(){
+      if (prerollShown || prerollRecent()) return false;
+      prerollShown = true;
+      let ad;
+      try{
+        const r = await fetch(VAST_URL + "&cb=" + Date.now(), { mode:"cors", credentials:"omit" });
+        if (!r.ok) return false;
+        ad = await parseVast(await r.text());
+      }catch(e){ return false; }
+      if (!ad) return false;
+      markPreroll();
+      const shell = document.getElementById("playerShell");
+      const wrap = document.createElement("div");
+      wrap.className = "preroll";
+      wrap.innerHTML = '<div class="pr-label">Ad</div><div class="pr-timer" id="prTimer">Skip in '+ad.skipAfter+'</div><button class="pr-skip" id="prSkip" type="button">Skip Ad &#9654;</button>';
+      const av = document.createElement("video");
+      av.playsInline = true; av.src = ad.media.url; av.setAttribute("preload","auto");
+      wrap.insertBefore(av, wrap.firstChild);
+      shell.appendChild(wrap);
+      if (ad.click){
+        av.style.cursor = "pointer";
+        av.addEventListener("click", ()=>{
+          window.open(ad.click, "_blank", "noopener");
+          fireBeacons(ad.clickTrk);
+          fireBeacons(ad.trk.ClickTracking||[]);
+        });
+      }
+      let doneFired = false;
+      const finish = (event) => {
+        if (doneFired) return; doneFired = true;
+        if (event==="complete") fireBeacons(ad.trk.complete||[]);
+        else if (event==="skip") fireBeacons(ad.trk.skip||[]);
+        try{ av.pause(); }catch(e){}
+        wrap.remove();
+        vid.play().catch(()=>{});
+      };
+      const skipBtn = wrap.querySelector("#prSkip");
+      const timer = wrap.querySelector("#prTimer");
+      skipBtn.addEventListener("click", ()=>finish("skip"));
+      av.addEventListener("ended", ()=>finish("complete"));
+      av.addEventListener("error", ()=>finish("error"));
+      av.addEventListener("loadedmetadata", ()=>{
+        fireBeacons(ad.imp);
+        fireBeacons(ad.trk.start||[]);
+      });
+      let remain = ad.skipAfter;
+      const tick = setInterval(()=>{
+        remain--;
+        if (remain<=0){
+          clearInterval(tick);
+          timer.classList.add("hide");
+          skipBtn.classList.add("on");
+        } else {
+          timer.textContent = "Skip in "+remain;
+        }
+      }, 1000);
+      try{ av.play().catch(()=>{}); }catch(e){}
+      return true;
+    }
+
     function togglePlay(){
       if(vid.paused||vid.ended){
+        if(!hasPlayed && !prerollShown){
+          hasPlayed = true;
+          doFlash(PLAY_SVG);
+          runPreroll().then(shown => { if (!shown) vid.play().catch(()=>{}); });
+          return;
+        }
         vid.play().catch(()=>{});
         hasPlayed=true;
         doFlash(PLAY_SVG);
@@ -1154,7 +1265,7 @@ async function load(){
 
     // Arrived via an "Up next" auto-advance → start playback right away (best-effort;
     // autoplay-with-sound may be blocked, in which case the poster + play button stay).
-    if(new URLSearchParams(location.search).get("autoplay")==="1"){ vid.play().catch(()=>{}); }
+    if(new URLSearchParams(location.search).get("autoplay")==="1"){ hasPlayed=true; runPreroll().then(shown=>{ if(!shown) vid.play().catch(()=>{}); }); }
 
     // ── Player controls: speed, autoplay-next toggle, next, download ──
     document.querySelectorAll("#pcSpeed button").forEach(b=>b.addEventListener("click",()=>{
