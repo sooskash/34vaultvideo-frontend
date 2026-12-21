@@ -750,6 +750,7 @@ async function load(){
         </div>
         <a class="pc-btn" id="pcDl" href="#" download target="_blank" rel="noopener">Download</a>
         <button class="pc-btn" id="pcShare" type="button">🔗 Share</button>
+        <button class="pc-btn" id="pcMp4" type="button" title="Copy a direct MP4 URL — paste into ChatGPT for editing">📼 Copy MP4 link</button>
         <label class="pc-auto"><input type="checkbox" id="pcAuto"/> Autoplay next</label>
         <div class="pc-keys">Shortcuts: space play · ←/→ seek 5s · f fullscreen · m mute · n next</div>
       </div>
@@ -1277,6 +1278,22 @@ async function load(){
     autoT.addEventListener("change",()=>{ try{localStorage.setItem("vv_autonext",autoT.checked?"1":"0");}catch(e){} });
     document.getElementById("pcNext").addEventListener("click",()=>{ if(_nextVideo) location.href=upNextUrl(_nextVideo); });
     document.getElementById("pcDl").href=`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/stream`;
+    // 📼 Copy MP4 link — short-code URL that any downloader (ChatGPT, curl, etc) can fetch
+    (function(){
+      const shortCode = (id)=>(Number(id)*104729+7340033).toString(36);
+      const btn = document.getElementById("pcMp4"); if(!btn) return;
+      const url = `${location.origin}/mp4/${shortCode(v.id)}.mp4`;
+      btn.addEventListener("click", async ()=>{
+        try{
+          await navigator.clipboard.writeText(url);
+          const t = btn.textContent; btn.textContent = "✓ Copied — paste into ChatGPT";
+          setTimeout(()=>{ btn.textContent = t; }, 2500);
+        }catch(e){
+          // Fallback: open the URL so the browser prompts to save
+          window.open(url, "_blank", "noopener");
+        }
+      });
+    })();
 
     // ── Share (all visitors) — native share sheet on mobile, else copy + quick links ──
     (function(){
