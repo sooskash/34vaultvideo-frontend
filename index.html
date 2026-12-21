@@ -702,22 +702,26 @@ button{font-family:inherit}
    video card, spanning 2 grid cells so the native/banner has room (on the 2-col mobile
    grid that's full width). A small "Sponsored" label keeps it honest.
    NOTE: slots only get created when window.ADS_ENABLED is true (off for launch). */
+/* In-feed ad: a full-width row that breaks out of the grid cadence, centered. Sized
+   for the 300x250 banner and native widgets; narrow on mobile (2-col grid), full-bleed
+   on tablet/desktop. The host surface is subtle so ads don't scream over the content. */
 .ad-row{
-  grid-column:span 2;
+  grid-column:1 / -1;
   border-radius:var(--r);
   background:var(--surface);
   border:1px solid var(--border);
-  box-shadow:0 8px 24px rgba(0,0,0,.35);
   position:relative;overflow:hidden;
-  min-height:120px;
-  padding:22px 8px 8px;
+  min-height:272px;                       /* fits a 250px banner + label; collapses if empty */
+  padding:28px 12px 12px;
+  margin:4px 0;
   display:flex;align-items:center;justify-content:center;
 }
+.ad-row > *{max-width:100%}
 .ad-row::before{
   content:"Sponsored";
-  position:absolute;top:7px;left:10px;z-index:2;
-  font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
-  color:var(--sub);opacity:.6;pointer-events:none;
+  position:absolute;top:8px;left:12px;z-index:2;
+  font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
+  color:var(--sub);opacity:.7;pointer-events:none;
 }
 /* Hide only truly-empty rows (pre-injection). :empty still matches despite ::before
    (generated content isn't a child node), so unfilled slots collapse instead of showing
@@ -996,7 +1000,7 @@ const K_FAV = "favoriteSlugs";
 const K_FIL = "videoIndexFilters_v1";
 const K_PMODE = "videoIndexPageMode_v1";
 const PAGE  = 24;
-const AD_N  = 12;   // one in-feed ad after the 3rd video, then every 12 (3, 15, 27, …)
+const AD_N  = 8;    // in-feed ad after card 6, then every 8 (6, 14, 22, …)
 
 let all=[], favOnly=false, page=1;
 let _adSeq=0;   // global unique-id counter for in-grid ad slots
@@ -1444,7 +1448,7 @@ function appendCards(slice,favs){
     // Ad slot after the 3rd card (visible without scrolling far), then every AD_N
     // cards after that: 3, 9, 15, … counted across pages, not per loaded slice.
     const nCards=grid.querySelectorAll(".card").length;
-    if(window.ADS_ENABLED && nCards>0 && nCards%AD_N===3){
+    if(window.ADS_ENABLED && nCards>0 && nCards%AD_N===6){
       const adId="gridAd_"+(_adSeq++);   // unique id per slot
       const slot=grid.querySelectorAll(".ad-row").length;  // rotation position = slots already in the grid
       const adDiv=document.createElement("div");
