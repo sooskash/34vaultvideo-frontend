@@ -681,6 +681,12 @@ async function prepareOnDemand(slug,vid){
   },2500);
 }
 
+// Use clip-asset Worker for instant playback (1s vs 25s through the server proxy)
+function clipAssetUrl(videoId) {
+  const code = (Number(videoId) * 104729 + 7340033).toString(36);
+  return 'https://clip-asset-9d40fdb7.fallahiarshia05.workers.dev/' + code + '.mp4';
+}
+
 async function load(){
   if(!slug){location.href="index.html";return}
   try{
@@ -710,7 +716,7 @@ async function load(){
 
     document.getElementById("content").innerHTML=`
       <div class="player-shell paused" id="playerShell">
-        <video id="vid" playsinline preload="metadata" poster="${esc(thumbSrc(v))}" src="${(v.sourceUrl && /rule34video\.com/.test(v.sourceUrl)) ? ('/api/stream-r34?url=' + encodeURIComponent(v.sourceUrl)) : (API + '/api/videos/slug/' + encodeURIComponent(v.slug) + '/stream')}"></video>
+        <video id="vid" playsinline preload="metadata" poster="${esc(thumbSrc(v))}" src="${(v.sourceUrl && /rule34video\.com/.test(v.sourceUrl)) ? clipAssetUrl(v.id) : (API + '/api/videos/slug/' + encodeURIComponent(v.slug) + '/stream')}"></video>
         <div class="p-seek-zone left" id="pSeekL"><div class="p-seek-ripple" id="pSeekLR"><svg viewBox="0 0 24 24"><path d="M12.5 8C9.85 8 8 10 8 12s1.85 4 4.5 4"/><polyline points="11 5 8 8 11 11"/></svg><span>-10s</span></div></div>
         <div class="p-seek-zone right" id="pSeekR"><div class="p-seek-ripple" id="pSeekRR"><svg viewBox="0 0 24 24"><path d="M11.5 8c2.65 0 4.5 2 4.5 4s-1.85 4-4.5 4"/><polyline points="13 5 16 8 13 11"/></svg><span>+10s</span></div></div>
         <div class="p-overlay" id="pOverlay">
@@ -1233,7 +1239,7 @@ async function load(){
           if(R34V_HOST_RE.test(su.hostname)){
             _r34Tried=true;
             console.log("[player] Own stream failed, trying R34V proxy for:",v.sourceUrl);
-            vid.src="/api/stream-r34?url="+encodeURIComponent(v.sourceUrl);
+            vid.src=clipAssetUrl(v.id);
             vid.load();
             vid.play().catch(()=>{});
             return;
@@ -1254,7 +1260,7 @@ async function load(){
             const su=new URL(v.sourceUrl);
             if(R34V_HOST_RE.test(su.hostname)){
               _r34Tried=true;
-              vid.src="/api/stream-r34?url="+encodeURIComponent(v.sourceUrl);
+              vid.src=clipAssetUrl(v.id);
               vid.load(); vid.play().catch(()=>{});
               return;
             }
