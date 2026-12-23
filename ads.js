@@ -331,9 +331,12 @@
     if (!window.ADS_ENABLED || !vid || vid.__preroll) return;
     vid.__preroll = true;
     var ad = null, done = false;
-    loadVast(VAST_URL, 0).then(function (a) { ad = a; }).catch(function () {});
+    // Expose a promise so autoplay can wait for the VAST to load
+    vid.__prerollReady = loadVast(VAST_URL, 0).then(function (a) { ad = a; return !!a; }).catch(function () { return false; });
     function onPlay() {
       if (done) return;
+      // Respect frequency cap set by watch.html
+      try { var cap = 2*60*1000; if (Date.now()-(+sessionStorage.getItem("_prAt")||0) < cap) { done = true; vid.removeEventListener("play", onPlay, true); return; } } catch(e) {}
       done = true;
       vid.removeEventListener("play", onPlay, true);
       if (!ad || !ad.media) return;               // no fill: the film just plays
@@ -367,7 +370,7 @@
 
     var finished = false, started = false, q = {};
     var skipAt = isFinite(ad.skipAfter) && ad.skipAfter >= 0 ? ad.skipAfter : 8;
-    skipAt = Math.min(skipAt, 8);  // 8s unskippable: long enough for advertiser value, short enough to keep users
+    skipAt = Math.min(skipAt, 10);  // 10s unskippable: matches ExoClick's video_view threshold (progress beacon at 10s)
     function finish(ev) {
       if (finished) return; finished = true;
       vid.__adRunning = false;
