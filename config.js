@@ -1,4 +1,7 @@
-window.__API__ = "https://api.34vault.com";
+// Test deployments (*.pages.dev) use a same-origin pass-through, because the API only
+// accepts browser calls from the real domain. Ads are off there too (see ads.js).
+window.__PREVIEW__ = /\.pages\.dev$/.test(location.hostname) || location.hostname === "localhost";
+window.__API__ = window.__PREVIEW__ ? location.origin + "/testapi" : "https://api.34vault.com";
 
 // ── Bearer-token auth fallback ──────────────────────────────────────────────
 // The session cookie is scoped to .34vault.com and shared cross-site with
@@ -31,6 +34,7 @@ window.__API__ = "https://api.34vault.com";
   //  • after email/password sign-in here: also sign in 34vault.com, then come back
   window.__ssoAfterLogin = function (next) {
     var dest = new URL(next || "/", location.href).href;
+    if (window.__PREVIEW__) { location.href = dest; return Promise.resolve(); }
     return fetch(API + "/api/auth/handoff", { method: "POST", credentials: "include" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
@@ -42,6 +46,7 @@ window.__API__ = "https://api.34vault.com";
   window.__ssoLogout = function () {
     var tok = getTok();
     window.__clearAuthToken(); markHop(true);
+    if (window.__PREVIEW__) { location.reload(); return; }
     var back = function () { location.replace(API + "/api/auth/logout-go?return=" + encodeURIComponent(here())); };
     fetch(API + "/api/auth/logout", { method: "POST", credentials: "include", headers: tok ? { Authorization: "Bearer " + tok } : {} })
       .catch(function () {}).then(back, back);
@@ -60,7 +65,7 @@ window.__API__ = "https://api.34vault.com";
     }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { if (d && d.token) { window.__setAuthToken(d.token); location.reload(); } })
       .catch(function () {});
-  } else if (!/[#&]sso=0/.test(h) && !hopDone() && !/\/(auth|admin|moderation|sourcing|studio)\.html$/.test(location.pathname)) {
+  } else if (!window.__PREVIEW__ && !/[#&]sso=0/.test(h) && !hopDone() && !/\/(auth|admin|moderation|sourcing|studio)\.html$/.test(location.pathname)) {
     var tok = getTok();
     if (!tok) {
       // not signed in here yet — ask 34vault once per tab (signed in there → signed in here)

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=4"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="/config.js?v=5"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="preconnect" href="https://api.34vault.com" />
 <link rel="stylesheet" href="/shared.css" />
@@ -83,19 +83,13 @@ input[type=text]:focus{border-color:var(--accent)}
   background:linear-gradient(90deg,transparent,rgba(245,158,11,.55) 22%,rgba(245,158,11,.55) 78%,transparent);
 }
 </style>
+<link rel="stylesheet" href="/base.css?v=1" />
+<link rel="stylesheet" href="/old.css?v=1" />
 </head>
-<body>
-<div class="topbar">
-  <div class="topbar-inner">
-    <div class="ico-btn" onclick="location.href='index.html'">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-    </div>
-    <div class="brand" onclick="location.href='index.html'">34<span>Vault</span><i class="brand-tag">VIDEO</i></div>
-    <div class="spacer"></div>
-    <div class="desktop-nav"><a href="index.html">Videos</a><a href="artists.html">Artists</a><a href="request.html">Requests</a></div>
-    <div id="acctMount"></div>
-  </div>
-</div>
+<body class="old">
+<div id="siteHeader"></div>
+<script src="/site.js?v=1"></script>
+
 
 <div class="page" id="page">
   <div class="gate" id="gate" style="display:none">
@@ -340,6 +334,6 @@ async function loadMine(){
   }catch(e){}
 }
 </script>
-<script src="/account-menu.js?v=sso1"></script>
+<script src="/account-menu.js?v=2"></script>
 </body>
 </html>

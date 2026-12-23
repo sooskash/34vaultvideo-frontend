@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=4"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="/config.js?v=5"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#0a0b0e" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -44,16 +44,13 @@
   .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--border,#1e222e);border-top-color:var(--accent);margin:0 auto 14px;animation:sp 1s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
 </style>
+<link rel="stylesheet" href="/base.css?v=1" />
+<link rel="stylesheet" href="/old.css?v=1" />
 </head>
-<body>
-<header class="topbar">
-  <div class="brand" onclick="location.href='index.html'">34<i>Vault</i><i>Video</i></div>
-  <button class="nav-pill" onclick="location.href='index.html'">Videos</button>
-  <button class="nav-pill on" onclick="location.href='artists.html'">Artists</button>
-  <button class="nav-pill" onclick="location.href='https://34vault.com/'">Comics</button>
-  <div class="spacer"></div>
-  <div id="acctMount"></div>
-</header>
+<body class="old">
+<div id="siteHeader"></div>
+<script src="/site.js?v=1"></script>
+
 
 <div class="wrap">
   <div class="page-h"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg> Artists</div>
@@ -94,6 +91,6 @@ function renderArtists(term){
   }
 })();
 </script>
-<script src="/account-menu.js?v=sso1"></script>
+<script src="/account-menu.js?v=2"></script>
 </body>
 </html>

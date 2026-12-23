@@ -1,0 +1,26 @@
+/* Brings the smaller pages (artists, profile, upload, requests, contact, policy, sign in)
+   into the same look without touching how they work. Loads after each page's own styles. */
+body.old{--grad-accent:var(--accent);--radius:10px;padding:calc(var(--topH) + 8px) 0 calc(var(--tabH) + 40px);background:var(--bg);background-image:none;font-family:var(--body);font-size:15px}
+.old h1,.old .page-h,.old .page-title,.old .ph-name{font-family:var(--display);font-weight:400;letter-spacing:0;font-size:clamp(24px,3.2vw,34px);line-height:1.15}
+.old .page-h svg{display:none}
+.old .page-sub,.old .sub,.old .hint,.old .foot,.old .ph-sub,.old .info-text,.old .policy-list li,.old .pv-meta,.old .msg,.old .tool .ds{font-size:14.5px;font-weight:450}
+.old .card,.old .info-card,.old .policy-card{border:0;border-radius:10px;box-shadow:none;background:var(--surface)}
+.old .card h2,.old .policy-card-title{font-size:16px;font-weight:650}
+.old label,.old .info-label{font-size:14px;font-weight:600}
+.old main input,.old .page input:not([type=range]):not([type=checkbox]),.old .page textarea,.old .card input{font-size:16px;border-radius:8px;border-color:var(--border2)}
+.old .btn{min-height:44px;border-radius:8px;font-size:15px;font-weight:650;background:var(--accent);color:var(--on-accent)}
+.old .btn:hover{transform:none}
+.old .btn.ghost{background:var(--surface2);border:0;color:var(--text)}
+.old .aname{background:none;color:var(--text);font-size:14.5px;font-weight:600}
+.old .acount{font-size:13.5px;font-weight:450}
+.old .aav,.old .row-av,.old .ph-av{background:var(--surface2);color:var(--text);box-shadow:none;font-family:var(--display);font-weight:400}
+.old .acard:hover .aav{transform:none;box-shadow:none;background:var(--border2)}
+.old .wrap{max-width:var(--maxW);padding:22px var(--gut) 60px}
+.old .tabs{border:0;border-radius:8px}.old .tabs button,.old .tab{font-size:15px;font-weight:600;border-radius:6px;min-height:42px}
+.old .tabs button.on{background:var(--text);color:var(--ink)}
+.old .row-t,.old .mu-t,.old .rq-t{font-size:15px;font-weight:550}
+.old .row-s,.old .mu-s,.old .rq-s{font-size:13px;font-weight:600;border-radius:4px;height:26px}
+.old .stat .l,.old .ph-role,.old .admin-badge,.old .tool .soon-tag,.old .or{text-transform:none;letter-spacing:0;font-size:13px;font-weight:550}
+.old .stat,.old .tool{border:0;border-radius:8px}.old .tool:hover{transform:none;background:var(--border2)}
+.old .tool .nm{font-size:15px;font-weight:650}.old .tool .ic{background:var(--bg)}
+.old .google{border-radius:8px;min-height:46px;font-size:15px;font-weight:600}

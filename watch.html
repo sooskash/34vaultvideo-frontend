@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=4"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="/config.js?v=5"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <!-- NO-REFERRER, page-wide: the source CDN 403s the mp4 stream + poster when a foreign
      Referer is sent, but serves fine with none. <video> has no referrerpolicy attribute
      in the HTML spec, so the meta tag is the only reliable way to strip it from media
@@ -13,13 +13,6 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="preconnect" href="https://api.34vault.com" />
 <link rel="preconnect" href="https://cdn.34vault.com" />
-<link rel="stylesheet" href="/shared.css" />
-  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
-  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
-  <!-- Clash Display was referenced by --font-display on both sites but never actually
-       loaded, so every heading silently fell back to Segoe UI — the brand typeface has
-       never rendered. Fontshare is its publisher; free for commercial use. -->
-  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@600,500,700&display=swap">
 
 <title>Loading... | 34VaultVideo</title>
 <meta name="description" content="" />
@@ -34,457 +27,19 @@
 <meta name="twitter:title" content="" />
 <meta name="twitter:image" content="" />
 <link rel="canonical" href="" />
-<style>
-body{
-  padding-top:var(--topH);padding-bottom:32px;
-  background-image:radial-gradient(1100px 560px at 50% -8%, var(--accent-08,rgba(245,158,11,.08)), transparent 62%);
-  background-attachment:fixed;background-repeat:no-repeat;
-}
-.page{max-width:1100px;margin:0 auto;padding:16px 14px 40px}
-
-/* Brand — gradient "Vault"+"Video" like the homepage */
-.brand span{background:var(--grad-accent,linear-gradient(135deg,#ffce54,var(--accent) 55%,#c07c08));-webkit-background-clip:text;background-clip:text;color:transparent}
-
-/* ── PLAYER ── */
-.player-shell{
-  position:relative;width:100%;aspect-ratio:16/9;
-  background:#000;border-radius:16px;overflow:hidden;
-  border:1px solid rgba(245,158,11,.12);
-  box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.3), 0 0 30px -10px rgba(245,158,11,.08);
-  transition:border-color .6s, box-shadow .6s;
-}
-.player-shell:hover{
-  border-color:rgba(245,158,11,.25);
-  box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.3), 0 0 40px -8px rgba(245,158,11,.15);
-}
-.player-shell.playing{
-  border-color:rgba(245,158,11,.18);
-  box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.3), 0 0 30px -8px rgba(245,158,11,.1);
-}
-/* HOT GLOW when paused — like the profile picture glow */
-.player-shell.paused{
-  border-color:rgba(245,158,11,.5);
-  box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(245,158,11,.15), 0 0 50px -4px rgba(245,158,11,.25), 0 0 80px 0px rgba(245,158,11,.08);
-  animation:p-glow 2s ease-in-out infinite alternate;
-}
-@keyframes p-glow{
-  from{box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(245,158,11,.15), 0 0 50px -4px rgba(245,158,11,.2), 0 0 80px 0 rgba(245,158,11,.06)}
-  to{box-shadow:0 12px 48px rgba(0,0,0,.6), 0 0 0 1px rgba(245,158,11,.25), 0 0 60px -2px rgba(245,158,11,.3), 0 0 100px 0 rgba(245,158,11,.12)}
-}
-@media (prefers-reduced-motion:reduce){.player-shell.paused{animation:none}}
-.player-shell video{width:100%;height:100%;display:block;background:#000;outline:none;cursor:pointer}
-.player-shell iframe{width:100%;height:100%;display:block;background:#000;border:0}
-
-/* ── CUSTOM PLAYER OVERLAY ── */
-/* Big center play button — only before first play and on ended */
-.p-overlay{
-  position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;
-  cursor:pointer;transition:opacity .25s;
-}
-.p-overlay.hide{opacity:0;pointer-events:none}
-.p-big-play{
-  width:72px;height:72px;border-radius:50%;
-  background:rgba(10,11,14,.7);border:2px solid rgba(245,158,11,.5);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  display:flex;align-items:center;justify-content:center;
-  transition:all .2s;box-shadow:0 4px 20px rgba(0,0,0,.5), 0 0 20px rgba(245,158,11,.15);
-}
-.p-big-play svg{width:28px;height:28px;fill:#fff;margin-left:3px}
-.p-overlay:hover .p-big-play{
-  transform:scale(1.08);border-color:rgba(245,158,11,.8);
-  box-shadow:0 4px 24px rgba(0,0,0,.5), 0 0 30px rgba(245,158,11,.25);
-}
-/* Pause icon variant */
-.p-big-play.paused svg{margin-left:0}
-
-/* Brief flash on tap */
-.p-flash{
-  position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;
-  pointer-events:none;opacity:0;
-}
-.p-flash.show{animation:p-flash-anim .8s ease-out}
-@keyframes p-flash-anim{0%{opacity:.9;transform:scale(.9)}30%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
-.p-flash-ico{
-  width:64px;height:64px;border-radius:50%;
-  background:rgba(10,11,14,.65);border:2px solid rgba(245,158,11,.35);
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  display:flex;align-items:center;justify-content:center;
-  box-shadow:0 4px 16px rgba(0,0,0,.4);
-}
-.p-flash-ico svg{width:24px;height:24px;fill:#fff}
-
-/* Custom bottom controls */
-.p-controls{
-  position:absolute;bottom:0;left:0;right:0;z-index:3;
-  padding:0 12px 10px;
-  background:linear-gradient(transparent, rgba(0,0,0,.7) 40%, rgba(0,0,0,.85));
-  display:flex;flex-direction:column;gap:6px;
-  opacity:0;transition:opacity .25s;
-}
-.player-shell:hover .p-controls, .player-shell.paused .p-controls, .player-shell.seeking .p-controls, .player-shell.show-controls .p-controls{opacity:1}
-
-/* Progress bar */
-.p-progress{position:relative;width:100%;height:4px;background:rgba(255,255,255,.15);border-radius:2px;cursor:pointer;transition:height .12s}
-.p-controls:hover .p-progress{height:6px}
-.p-progress-fill{height:100%;border-radius:2px;background:var(--grad-accent,linear-gradient(90deg,#ffce54,var(--accent,#f59e0b)));position:relative;transition:width .1s linear}
-.p-progress-fill::after{
-  content:"";position:absolute;right:-5px;top:50%;transform:translateY(-50%);
-  width:12px;height:12px;border-radius:50%;background:var(--accent,#f59e0b);
-  box-shadow:0 0 8px rgba(245,158,11,.5);
-  opacity:0;transition:opacity .15s;
-}
-.p-controls:hover .p-progress-fill::after{opacity:1}
-.p-buffered{position:absolute;top:0;left:0;height:100%;border-radius:2px;background:rgba(255,255,255,.12)}
-
-/* Control buttons row */
-.p-bar{display:flex;align-items:center;gap:10px}
-.p-bar button{background:none;border:none;color:#fff;cursor:pointer;padding:0;display:flex;align-items:center;opacity:.85;transition:opacity .15s}
-.p-bar button:hover{opacity:1}
-.p-bar button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.p-bar .play-btn svg{fill:currentColor;stroke:none;width:18px;height:18px}
-.p-time{font-size:12px;font-weight:700;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;user-select:none}
-.p-spacer{flex:1}
-/* Volume slider */
-.p-vol-wrap{display:flex;align-items:center;gap:6px}
-.p-vol-slider{width:0;overflow:hidden;transition:width .2s}
-.p-vol-wrap:hover .p-vol-slider{width:60px}
-.p-vol-slider input{width:60px;height:4px;accent-color:var(--accent,#f59e0b);cursor:pointer}
-@media(max-width:600px){.p-vol-wrap:hover .p-vol-slider{width:40px}.p-vol-slider input{width:40px}}
-
-/* Speed menu */
-.p-speed-menu{
-  position:absolute;bottom:48px;right:12px;z-index:5;
-  background:rgba(15,16,20,.92);border:1px solid rgba(255,255,255,.1);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  border-radius:10px;padding:4px;min-width:100px;display:none;
-}
-.p-speed-menu.open{display:block}
-.p-speed-menu button{
-  display:block;width:100%;padding:7px 14px;border:none;background:none;
-  color:rgba(255,255,255,.75);font-size:12.5px;font-weight:700;cursor:pointer;
-  border-radius:7px;text-align:left;transition:all .1s;
-}
-.p-speed-menu button:hover{background:rgba(255,255,255,.08);color:#fff}
-.p-speed-menu button.on{color:var(--accent,#f59e0b);background:rgba(245,158,11,.1)}
-
-/* Double-tap seek zones (mobile) */
-.p-seek-zone{
-  position:absolute;top:0;bottom:0;width:35%;z-index:2;
-  display:flex;align-items:center;justify-content:center;
-}
-.p-seek-zone.left{left:0}
-.p-seek-zone.right{right:0}
-.p-seek-ripple{
-  width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.12);
-  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
-  opacity:0;pointer-events:none;
-}
-.p-seek-ripple.show{animation:seek-ripple .5s ease-out}
-@keyframes seek-ripple{0%{opacity:.8;transform:scale(.8)}100%{opacity:0;transform:scale(1.2)}}
-.p-seek-ripple span{font-size:11px;font-weight:800;color:#fff}
-.p-seek-ripple svg{width:16px;height:16px;fill:#fff}
-
-/* Mobile: bigger controls, always show on tap */
-@media(max-width:768px){
-  .p-big-play{width:60px;height:60px}
-  .p-big-play svg{width:24px;height:24px}
-  .p-bar button svg{width:22px;height:22px}
-  .p-controls{padding:0 8px 8px}
-  .p-bar{gap:8px}
-}
-
-/* Fullscreen mode */
-.player-shell:fullscreen{border-radius:0;border:none}
-.player-shell:-webkit-full-screen{border-radius:0;border:none}
-
-/* Player controls row */
-.p-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:0 2px}
-.pc-btn{
-  height:36px;padding:0 16px;border-radius:10px;
-  background:var(--panel2);border:1px solid var(--border);
-  color:var(--text);font-size:12.5px;font-weight:800;cursor:pointer;
-  display:inline-flex;align-items:center;gap:6px;text-decoration:none;
-  transition:all .15s;
-}
-.pc-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
-.pc-speed{display:inline-flex;gap:3px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:3px}
-.pc-speed button{height:28px;padding:0 10px;border:none;border-radius:7px;background:none;color:var(--muted);font-size:11.5px;font-weight:800;cursor:pointer;transition:all .12s}
-.pc-speed button:hover{color:var(--text)}
-.pc-speed button.on{background:var(--accent);color:#241a08}
-.pc-auto{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none;margin-left:auto}
-.pc-auto input{accent-color:var(--accent);width:15px;height:15px}
-.pc-keys{font-size:10.5px;color:var(--muted);opacity:.5;font-weight:600;width:100%;margin-top:4px}
-@media(max-width:600px){.pc-keys{display:none}}
-
-/* Quality pills */
-.q-row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px;align-items:center}
-.q-label{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
-.q-pill{
-  height:28px;padding:0 12px;border-radius:999px;
-  background:var(--panel2);border:1px solid var(--border);
-  color:var(--muted);font-size:11px;font-weight:800;cursor:pointer;
-  transition:all .15s;
-}
-.q-pill:hover{border-color:var(--accent);color:var(--text)}
-.q-pill.on{background:var(--accent);border-color:var(--accent);color:#000}
-
-/* Resolve-error card (overlays the player, poster stays visible behind it) */
-.err-card{
-  position:absolute;inset:0;z-index:5;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
-  text-align:center;padding:20px;
-  background:rgba(10,11,14,.88);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-}
-.err-ico{font-size:32px}
-.err-t{font-size:15px;font-weight:900}
-.err-s{font-size:12px;color:var(--muted);max-width:360px;line-height:1.5}
-.src-btn{
-  height:40px;padding:0 20px;border-radius:10px;margin-top:4px;
-  background:var(--accent);color:#000;font-size:13px;font-weight:800;
-  display:inline-flex;align-items:center;gap:8px;transition:background .15s;
-}
-.src-btn:hover{background:var(--accent2)}
-
-/* First-view hosting overlay (poster stays visible behind it) */
-.prep{
-  position:absolute;inset:0;z-index:6;
-  display:flex;align-items:center;justify-content:center;padding:20px;
-  background:rgba(10,11,14,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-}
-.prep-box{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
-.prep-spin{
-  width:42px;height:42px;border-radius:50%;
-  border:3px solid rgba(255,255,255,.12);
-  border-top-color:var(--accent);
-  animation:prep-spin .8s linear infinite;
-}
-@keyframes prep-spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.prep-spin{animation-duration:2s}}
-.prep-msg{font-size:15px;font-weight:900}
-.prep-sub{font-size:12px;color:var(--muted);max-width:340px;line-height:1.5}
-
-/* ── META ── */
-.v-head{display:flex;align-items:flex-start;gap:10px;margin-top:16px}
-.v-title{flex:1;font-family:var(--font-display);font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-.3px;margin:0;color:var(--text)}
-.v-edit-btn{flex-shrink:0;height:28px;padding:0 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--border);color:var(--muted);font-size:11px;font-weight:800;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
-.v-edit-btn:hover{border-color:var(--accent);color:var(--text)}
-.v-edit-form{display:none;flex-direction:column;gap:10px;margin-top:10px;padding:14px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
-.v-edit-form.on{display:flex}
-.v-edit-form label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;display:block}
-.v-edit-form input{width:100%;height:40px;background:var(--bg);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:13.5px;padding:0 12px;outline:none;font-family:inherit}
-.v-edit-form input:focus{border-color:var(--accent)}
-.v-edit-row{display:flex;gap:10px}
-.v-edit-row>div{flex:1;min-width:0}
-.v-edit-actions{display:flex;gap:8px;justify-content:flex-end}
-.v-edit-actions button{height:36px;padding:0 16px;border-radius:9px;border:none;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit}
-.v-edit-save{background:var(--grad-accent);color:#241a08}
-.v-edit-cancel{background:var(--panel2);color:var(--text);border:1px solid var(--border) !important}
-.v-edit-msg{font-size:12px;font-weight:700}
-.v-edit-msg.err{color:#fca5a5}
-.v-edit-msg.ok{color:#86efac}
-.v-edit-thumb-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.v-edit-thumb-row img{width:140px;aspect-ratio:16/9;border-radius:9px;object-fit:cover;background:#0d1018;border:1px solid var(--border);flex-shrink:0}
-.v-edit-thumb-actions{display:flex;gap:8px;flex-wrap:wrap}
-.v-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);font-weight:700;margin-top:10px}
-.v-meta span{display:inline-flex;align-items:center;gap:5px}
-.v-meta svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
-.v-by{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
-.v-artist{
-  display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:999px;
-  font-size:12px;font-weight:800;text-decoration:none;
-  background:var(--accent-10,rgba(245,158,11,.1));border:1px solid var(--accent-22,rgba(245,158,11,.25));
-  background-image:var(--grad-accent);-webkit-background-clip:text;background-clip:text;color:transparent;
-}
-.v-artist::before{content:"@";opacity:.7;margin-right:1px}
-.v-artist:hover{border-color:var(--accent)}
-.v-cats{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
-.v-cat{
-  display:inline-flex;align-items:center;height:28px;padding:0 13px;border-radius:8px;
-  font-size:12px;font-weight:800;text-decoration:none;color:#2a1500;
-  background:var(--grad-accent,linear-gradient(135deg,#ffce54,var(--accent) 55%,#c07c08));
-  box-shadow:0 4px 12px -6px var(--accent-45,rgba(245,158,11,.5));
-  transition:transform .12s}
-.v-cat:hover{transform:translateY(-1px)}
-.v-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.v-tag{
-  height:28px;padding:0 12px;border-radius:999px;
-  background:var(--panel);border:1px solid var(--border);
-  font-size:11.5px;font-weight:700;color:var(--muted);
-  display:inline-flex;align-items:center;cursor:pointer;transition:all .15s;
-}
-.v-tag:hover{border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
-
-/* Ad slot (gated behind window.ADS_ENABLED — off for launch) */
-.ad-slot{margin:20px 0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ad-slot:not(:empty)::before{content:"Advertisement";font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--sub,#8891a8);opacity:.7;margin-bottom:4px}
-.ad-slot:empty{display:none}
-
-/* ── MORE VIDEOS ── */
-.sec{margin-top:32px}
-.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
-.sec-title{font-family:var(--font-display);font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--accent);display:flex;align-items:center;gap:6px}
-
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr);gap:12px}}
-@media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr);gap:14px}}
-
-/* Card — same component as the homepage (16/9 cover + duration chip + views) */
-.vcard{
-  border-radius:14px;background:var(--panel);
-  border:1px solid var(--border);overflow:hidden;
-  position:relative;display:flex;flex-direction:column;
-  transition:transform .2s,border-color .2s,box-shadow .2s;
-  cursor:pointer;min-width:0;
-}
-.vcard:hover{
-  transform:translateY(-5px);
-  border-color:var(--accent-45,rgba(245,158,11,.5));
-  box-shadow:0 16px 40px rgba(0,0,0,.55),0 0 0 1px var(--accent-10,rgba(245,158,11,.12));
-}
-.c-cover{position:relative;overflow:hidden;aspect-ratio:16/9;background:#0d1018;flex-shrink:0}
-.c-cover::after{
-  content:"";position:absolute;left:0;right:0;bottom:0;height:38%;
-  background:linear-gradient(180deg,transparent,rgba(6,7,11,.72));
-  pointer-events:none;z-index:1;
-}
-.c-img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s cubic-bezier(.4,0,.2,1)}
-.vcard:hover .c-img{transform:scale(1.07)}
-.c-dur{
-  position:absolute;bottom:8px;right:8px;z-index:2;
-  height:20px;padding:0 8px;border-radius:7px;
-  background:rgba(10,11,14,.72);border:1px solid rgba(255,255,255,.08);
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  color:#dfe3ee;font-size:9.5px;font-weight:800;
-  display:flex;align-items:center;gap:4px;
-}
-.c-dur svg{width:10px;height:10px;fill:currentColor;stroke:none;opacity:.85}
-.c-title{
-  padding:9px 9px 0;
-  font-size:11px;font-weight:800;color:var(--text);line-height:1.3;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
-  overflow:hidden;
-  height:calc(9px + 2*11px*1.3);
-}
-.c-foot{padding:6px 9px 9px;display:flex;align-items:center;justify-content:flex-end}
-.c-views{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--text)}
-.c-views svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
-
-.loading{text-align:center;padding:60px 20px;color:var(--muted)}
-.loading .spinner{margin:0 auto 12px}
-
-/* ── UP NEXT (autoplay overlay when the video ends) ── */
-.upnext{
-  position:absolute;inset:0;z-index:7;
-  display:flex;align-items:center;justify-content:center;padding:18px;
-  background:rgba(8,9,13,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  animation:un-in .25s ease;
-}
-@keyframes un-in{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.upnext{animation:none}}
-.un-box{width:100%;max-width:440px;text-align:center}
-.un-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:12px}
-.un-card{
-  display:flex;gap:12px;align-items:center;text-align:left;
-  background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px;
-  cursor:pointer;transition:border-color .15s,transform .15s;
-}
-.un-card:hover{border-color:var(--accent);transform:translateY(-2px)}
-.un-thumb{position:relative;width:130px;flex-shrink:0;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#0d1018}
-.un-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.un-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.un-play svg{width:30px;height:30px;fill:#fff;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
-.un-ring{
-  position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 7px;border-radius:999px;
-  display:flex;align-items:center;justify-content:center;
-  background:rgba(10,11,14,.72);border:1px solid rgba(255,255,255,.14);
-  font-size:11px;font-weight:900;color:#fff;
-}
-.un-info{min-width:0;flex:1}
-.un-info .un-k{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:3px}
-.un-title{font-size:13.5px;font-weight:800;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.un-actions{display:flex;gap:8px;justify-content:center;margin-top:14px}
-.un-btn{
-  height:38px;padding:0 20px;border-radius:10px;font-size:12px;font-weight:800;
-  background:var(--panel2);border:1px solid var(--border);color:var(--text);cursor:pointer;transition:all .15s;
-}
-.un-btn:hover{border-color:var(--accent)}
-.un-btn.primary{background:var(--accent);border-color:var(--accent);color:#000}
-.un-btn.primary:hover{background:var(--accent2)}
-
-/* ── BRAND LOCKUP ────────────────────────────────────────────────────────────
-   The mark used to be 34<span>Vault</span><span>Video</span>, which put BOTH
-   words in the amber gradient — so it read as one invented word, "34VaultVideo",
-   and the actual brand disappeared. Now it matches 34vault.com exactly (34 +
-   amber Vault) with VIDEO demoted to a product chip beside it. Same mark, two
-   properties. Clash Display now that the font actually loads.
-   ──────────────────────────────────────────────────────────────────────────── */
-.brand{display:inline-flex;align-items:center;gap:7px}
-.brand-tag{
-  font-family:var(--font-ui,system-ui),sans-serif;font-style:normal;
-  font-size:9px;font-weight:900;letter-spacing:1.4px;
-  padding:3px 6px;border-radius:5px;line-height:1;
-  background:var(--grad-accent);color:#241a08;
-  position:relative;top:1px;
-}
-@media(max-width:380px){.brand-tag{display:none}}
-
-/* ── STAFF VISIBILITY BAR ────────────────────────────────────────────────────
-   Only rendered for ADMIN/OWNER. "Remove" here means removed FOR USERS: the
-   video drops out of every public surface but stays fully watchable by staff
-   (visibility = admin_only). It is NOT the blocked state — prohibited content
-   is handled from the moderation dashboard and can't be parked here. */
-.v-staff{
-  display:none;gap:9px;align-items:center;flex-wrap:wrap;
-  padding:12px 16px;margin:14px 0 0;border-radius:12px;
-  background:var(--panel);border:1px solid var(--border);
-  box-shadow:0 2px 8px rgba(0,0,0,.2);
-}
-.v-staff.on{display:flex}
-.v-staff.hidden-state{background:rgba(99,102,241,.09);border-color:rgba(99,102,241,.42)}
-.v-staff.blocked-state{background:rgba(225,29,72,.1);border-color:rgba(225,29,72,.45)}
-.v-staff-state{font-size:11px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;padding:4px 9px;border-radius:6px}
-.v-staff-state.PUBLIC{background:rgba(34,197,94,.16);color:#86efac}
-.v-staff-state.ADMIN_ONLY{background:rgba(99,102,241,.2);color:#a5b4fc}
-.v-staff-state.REVIEW_QUEUE{background:rgba(245,158,11,.18);color:#fcd34d}
-.v-staff-state.BLOCKED{background:rgba(225,29,72,.2);color:#fca5a5}
-.v-staff-note{font-size:11.5px;color:var(--muted);line-height:1.5;flex:1;min-width:160px}
-.v-staff-btn{
-  height:34px;padding:0 14px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;
-  background:var(--panel2);border:1px solid var(--border);color:var(--text);transition:all .15s;
-}
-.v-staff-btn:hover{border-color:var(--accent)}
-.v-staff-btn.warn{background:rgba(225,29,72,.12);border-color:rgba(225,29,72,.4);color:#fca5a5}
-.v-staff-btn.go{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.4);color:#86efac}
-.v-staff-btn:disabled{opacity:.45;cursor:not-allowed}
-.v-staff-done{font-size:11px;font-weight:800;color:#86efac}
-
-/* Header: a 1px amber hairline under the bar — the same signal the comic site's
-   accent gives, so both properties read as one brand at a glance. */
-.topbar{position:relative}
-.topbar::after{
-  content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(245,158,11,.55) 22%,rgba(245,158,11,.55) 78%,transparent);
-}
-</style>
+<link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/base.css?v=1" />
+<link rel="stylesheet" href="/ui.css?v=1" />
 </head>
-<body><noscript><div style="padding:40px 20px;text-align:center;font-family:sans-serif;color:#f0f0f0;background:#0a0b0e;min-height:100vh"><h1>34VaultVideo</h1><p style="margin-top:16px;color:#8b8fa8">This site requires JavaScript to function. Please enable JavaScript in your browser settings.</p></div></noscript>
+<body class="on-watch"><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
+<div id="siteHeader"></div>
+<script src="/site.js?v=1"></script>
 
-<div class="topbar">
-  <div class="topbar-inner">
-    <div class="ico-btn" onclick="history.length>1&&document.referrer.includes('34vaultvideo')?history.back():location.href='index.html'">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-    </div>
-    <div class="brand" onclick="location.href='index.html'">34<span>Vault</span><i class="brand-tag">VIDEO</i></div>
-    <div class="spacer"></div>
-    <div class="desktop-nav"><a href="index.html">Videos</a><a href="artists.html">Artists</a><a href="upload.html">Upload</a><a href="https://34vault.com/" rel="noopener">Comics</a></div>
-    <div id="acctMount"></div>
-  </div>
-</div>
-
-<div class="page" id="content">
-  <div class="loading"><div class="spinner"></div>Loading...</div>
-</div>
-
+<main class="watch" id="content">
+  <div class="w-load"><script>document.write((window.__DIAL||"").replace('class="dial"','class="dial spin"'))</script>Opening the vault</div>
+</main>
+<script src="/player.js?v=1"></script>
 <script>
 window.ADS_ENABLED = true; // ExoClick zones for 34vaultvideo.com are live (site id 1108842) — see AD_CONFIG in ads.js.
 
@@ -496,7 +51,7 @@ window.onAdsReady = window.onAdsReady || function (fn) { window.__adsReady ? fn(
 const API=window.__API__||"";
 const slug=new URLSearchParams(location.search).get("slug");
 
-let quals=[], curQ=-1, _nextVideo=null;
+let _nextVideo=null;
 
 function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function fmtNum(n){n=Number(n||0);if(n>=1e6)return(n/1e6).toFixed(1).replace(/\.0$/,"")+"M";if(n>=1e3)return(n/1e3).toFixed(1).replace(/\.0$/,"")+"k";return String(n)}
@@ -513,13 +68,14 @@ const NO_THUMB="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22
 
 // CDN-direct thumbs (no API 302 hop); fall back to the API proxy (mirrors on first
 // hit), then the placeholder.
+const THUMB_HOST=window.__PREVIEW__?"https://34vaultvideo.com":"";
 const CDN_THUMBS="https://cdn.34vault.com/thumbs";
 // Source-first (see index.html): the source CDN serves thumbs fast with no referer;
 // our R2 mirror + API proxy are fallbacks. Was CDN-first, which 404'd for ~99.5% of
 // the catalog and fell to the slow proxy.
 window.__thumbFall=function(img,sid){
   var stage=img.dataset.p||"0";
-  if(/^\/thumb\//.test(img.src)){
+  if(/\/thumb\/\d/.test(img.src)){
     var m=img.src.match(/\/(\d+)\.jpg$/);
     if(m){
       var n=+m[1];
@@ -536,11 +92,11 @@ function thumbSrc(x){
   var url = x.thumbUrl || '';
   if(!url && x.sourceId && /^\d+$/.test(x.sourceId)){
     var sid=+x.sourceId, folder=Math.floor(sid/1000)*1000;
-    url='/thumb/'+folder+'/'+sid+'/336x189/1.jpg';
+    url=THUMB_HOST+'/thumb/'+folder+'/'+sid+'/336x189/1.jpg';
   }
   if(!url) url = x.sourceId ? CDN_THUMBS+"/"+x.sourceId+".jpg" : NO_THUMB;
   if(url && url.indexOf('rule34video.com/contents/videos_screenshots/')>-1){
-    url = '/thumb/' + url.split('videos_screenshots/')[1];
+    url = THUMB_HOST+'/thumb/' + url.split('videos_screenshots/')[1];
   }
   return url;
 }
@@ -557,16 +113,13 @@ setInterval(function(){
 },2000);
 
 function vcard(x){
-  return `<div class="vcard" onclick="location.href='watch.html?slug=${encodeURIComponent(x.slug)}'">
-    <div class="c-cover">
-      <img class="c-img" src="${esc(thumbSrc(x))}" alt="${esc(x.title||"")}" loading="lazy" decoding="async" onerror="__thumbFall(this,'${esc(String(x.sourceId||""))}')" />
-      ${x.duration?`<div class="c-dur">${PLAY_ICO}${fmtDur(x.duration)}</div>`:""}
-    </div>
-    <div class="c-title">${esc(x.title||"Untitled")}</div>
-    <div class="c-foot">
-      <span class="c-views"><svg viewBox="0 0 24 24"><path d="M2 12c2.5-5 6-7.5 10-7.5S19.5 7 22 12c-2.5 5-6 7.5-10 7.5S4.5 17 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>${fmtNum(x.views)}</span>
-    </div>
-  </div>`;
+  const by=(Array.isArray(x.artists)&&x.artists[0]&&x.artists[0]!=="Unknown Artist")?x.artists[0]:"";
+  return `<a class="r-row" href="watch.html?slug=${encodeURIComponent(x.slug)}">
+    <div class="c-cover"><img class="c-img" src="${esc(thumbSrc(x))}" alt="" loading="lazy" decoding="async" onerror="__thumbFall(this,'${esc(String(x.sourceId||""))}')" />
+      ${x.duration?`<span class="c-dur">${fmtDur(x.duration)}</span>`:""}</div>
+    <div><div class="c-title">${esc(x.title||"Untitled")}</div>
+      <div class="c-sub">${by?`<span>${esc(by)}</span>`:""}${Number(x.views)>=10?`<span>${fmtNum(x.views)} views</span>`:""}</div></div>
+  </a>`;
 }
 
 // ── UP NEXT ──────────────────────────────────────────────────────────────────
@@ -590,24 +143,11 @@ function showUpNext(next){
   const ov=document.createElement("div");
   ov.className="upnext"; ov.id="upNext";
   ov.innerHTML=`
-    <div class="un-box">
-      <div class="un-label">Up next</div>
-      <div class="un-card" id="unCard">
-        <div class="un-thumb">
-          <img src="${esc(thumb)}" alt="" onerror="__thumbFall(this,'${esc(String(next.sourceId||""))}')"/>
-          <div class="un-play">${PLAY_ICO}</div>
-          <div class="un-ring" id="unNum">8</div>
-        </div>
-        <div class="un-info">
-          <div class="un-k">Playing next</div>
-          <div class="un-title">${esc(next.title||"Untitled")}</div>
-        </div>
-      </div>
-      <div class="un-actions">
-        <button class="un-btn primary" id="unGo">Play now</button>
-        <button class="un-btn" id="unCancel">Cancel</button>
-      </div>
-    </div>`;
+    <div class="un-card" id="unCard">
+      <img src="${esc(thumb)}" alt="" onerror="__thumbFall(this,'${esc(String(next.sourceId||""))}')"/>
+      <div><div class="un-k">Next in <span id="unNum">8</span></div><div class="un-title">${esc(next.title||"Untitled")}</div></div>
+    </div>
+    <div class="un-actions"><button class="btn primary" id="unGo" type="button">Play now</button><button class="btn" id="unCancel" type="button">Stay here</button></div>`;
   shell.appendChild(ov);
   const go=()=>{ location.href=upNextUrl(next); };
   ov.querySelector("#unGo").addEventListener("click",go);
@@ -624,50 +164,18 @@ function cancelUpNext(){
   const ov=document.getElementById("upNext"); if(ov)ov.remove();
 }
 
-function renderPills(){
-  const row=document.getElementById("qRow");
-  if(!row) return;
-  if(!quals.length){ row.innerHTML=""; return; }
-  row.innerHTML='<span class="q-label">Quality</span>'+quals.map((q,i)=>
-    `<button type="button" class="q-pill${i===curQ?" on":""}" data-i="${i}">${esc(q.label)}</button>`
-  ).join("");
-  row.querySelectorAll(".q-pill").forEach(b=>{
-    b.addEventListener("click",()=>setQuality(Number(b.dataset.i)));
-  });
-}
-
-function setQuality(i){
-  if(i===curQ||!quals[i]) return;
-  const vid=document.getElementById("vid");
-  if(!vid) return;
-  const t=vid.currentTime||0;
-  const wasPlaying=!vid.paused&&!vid.ended;
-  curQ=i;
-  renderPills();
-  vid.src=quals[i].url;
-  vid.load();
-  vid.addEventListener("loadedmetadata",function once(){
-    vid.removeEventListener("loadedmetadata",once);
-    try{ vid.currentTime=t; }catch(e){}
-    if(wasPlaying) vid.play().catch(()=>{});
-  });
-}
-
 function showResolveError(v){
   const shell=document.getElementById("playerShell");
   if(!shell) return;
   const o=document.createElement("div");
   o.className="err-card";
   o.innerHTML=`
-    <div class="err-ico">⚠️</div>
     <div class="err-t">Playback unavailable</div>
     <div class="err-s">The stream couldn't be loaded right now. It may be temporarily down — you can watch this video on the source site instead.</div>
-    <a class="src-btn" href="${esc(v.sourceUrl||"#")}" target="_blank" rel="noopener nofollow">Watch on source
+    <a class="btn primary" href="${esc(v.sourceUrl||"#")}" target="_blank" rel="noopener nofollow">Watch on source
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
     </a>`;
   shell.appendChild(o);
-  const row=document.getElementById("qRow");
-  if(row) row.innerHTML="";
 }
 
 // First-view hosting: ask the server to mirror this video into our CDN, then poll
@@ -677,7 +185,7 @@ async function prepareOnDemand(slug,vid){
   if(!shell) return;
   const ov=document.createElement("div");
   ov.className="prep";
-  ov.innerHTML=`<div class="prep-box"><div class="prep-spin"></div><div class="prep-msg">Preparing this video…</div><div class="prep-sub">First play loads it into our player — just a few seconds.</div></div>`;
+  ov.innerHTML=`<div class="prep-box">${(window.__DIAL||"").replace('class="dial"','class="dial spin"')}<div class="prep-msg">Getting this one ready</div><div class="prep-sub">The first play takes a few seconds longer.</div></div>`;
   shell.appendChild(ov);
   const setMsg=(m,s)=>{ const a=ov.querySelector(".prep-msg"),b=ov.querySelector(".prep-sub"); if(a)a.textContent=m; if(b)b.innerHTML=s||""; };
   const go=(url)=>{ ov.remove(); vid.src=url; vid.load(); vid.play().catch(()=>{}); };
@@ -685,11 +193,11 @@ async function prepareOnDemand(slug,vid){
     const r=await fetch(`${API}/api/videos/slug/${encodeURIComponent(slug)}/host-now`,{method:"POST"});
     const d=await r.json().catch(()=>({}));
     if(d&&d.ready&&d.videoUrl){ go(d.videoUrl); return; }
-    if(r.status===503){ setMsg("High demand right now…","<button class=\"src-btn\" onclick=\"location.reload()\">Try again</button>"); return; }
+    if(r.status===503){ setMsg("Too many people are loading videos right now","<button class=\"btn primary\" onclick=\"location.reload()\">Try again</button>"); return; }
   }catch(e){}
   const started=Date.now();
   const timer=setInterval(async()=>{
-    if(Date.now()-started>120000){ clearInterval(timer); setMsg("This one’s taking a while.","<button class=\"src-btn\" onclick=\"location.reload()\">Retry</button>"); return; }
+    if(Date.now()-started>120000){ clearInterval(timer); setMsg("This is taking longer than it should","<button class=\"btn primary\" onclick=\"location.reload()\">Retry</button>"); return; }
     try{
       const r=await fetch(`${API}/api/videos/slug/${encodeURIComponent(slug)}?_=${Date.now()}`);
       const d=await r.json(); const vv=(d&&d.video)||d;
@@ -732,58 +240,24 @@ async function load(){
     const tags=normTags(v.tags);
 
     document.getElementById("content").innerHTML=`
-      <div class="player-shell paused" id="playerShell">
-        <video id="vid" playsinline preload="metadata" poster="${esc(thumbSrc(v))}" src="${(v.sourceUrl && /rule34video\.com/.test(v.sourceUrl)) ? clipAssetUrl(v.id) : (API + '/api/videos/slug/' + encodeURIComponent(v.slug) + '/stream')}"></video>
-        <div class="p-seek-zone left" id="pSeekL"><div class="p-seek-ripple" id="pSeekLR"><svg viewBox="0 0 24 24"><path d="M12.5 8C9.85 8 8 10 8 12s1.85 4 4.5 4"/><polyline points="11 5 8 8 11 11"/></svg><span>-10s</span></div></div>
-        <div class="p-seek-zone right" id="pSeekR"><div class="p-seek-ripple" id="pSeekRR"><svg viewBox="0 0 24 24"><path d="M11.5 8c2.65 0 4.5 2 4.5 4s-1.85 4-4.5 4"/><polyline points="13 5 16 8 13 11"/></svg><span>+10s</span></div></div>
-        <div class="p-overlay" id="pOverlay">
-          <div class="p-big-play" id="pBigPlay"><svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21"/></svg></div>
-        </div>
-        <div class="p-flash" id="pFlash"><div class="p-flash-ico" id="pFlashIco"></div></div>
-        <div class="p-controls" id="pControls">
-          <div class="p-progress" id="pProgress">
-            <div class="p-buffered" id="pBuffered"></div>
-            <div class="p-progress-fill" id="pFill" style="width:0%"></div>
-          </div>
-          <div class="p-bar">
-            <button class="play-btn" id="pPlay" title="Play/Pause"><svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21"/></svg></button>
-            <div class="p-vol-wrap">
-              <button id="pMute" title="Mute"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
-              <div class="p-vol-slider"><input type="range" id="pVol" min="0" max="1" step="0.05" value="1" /></div>
-            </div>
-            <span class="p-time" id="pTime">0:00 / 0:00</span>
-            <div class="p-spacer"></div>
-            <button id="pSpeed" title="Playback speed" style="font-size:12px;font-weight:800;min-width:32px">1x</button>
-            <button id="pFs" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
-          </div>
-        </div>
-        <div class="p-speed-menu" id="pSpeedMenu">
-          <button data-s="0.5">0.5x</button>
-          <button data-s="0.75">0.75x</button>
-          <button data-s="1" class="on">1x</button>
-          <button data-s="1.25">1.25x</button>
-          <button data-s="1.5">1.5x</button>
-          <button data-s="2">2x</button>
-        </div>
-      </div>
-      <div class="p-ctl">
-        <button class="pc-btn" id="pcNext" type="button" title="Next video (n)">Next ▸</button>
-        <div class="pc-speed" id="pcSpeed">
-          <button type="button" data-s="1" class="on">1×</button><button type="button" data-s="1.25">1.25×</button><button type="button" data-s="1.5">1.5×</button><button type="button" data-s="2">2×</button>
-        </div>
-        <a class="pc-btn" id="pcDl" href="#" download target="_blank" rel="noopener">Download</a>
-        <button class="pc-btn" id="pcShare" type="button">🔗 Share</button>
-        <button class="pc-btn" id="pcMp4" type="button" title="Download the full MP4 to your device — then attach it in ChatGPT with the + button" style="display:none">⬇️ Download for ChatGPT</button>
-        <label class="pc-auto"><input type="checkbox" id="pcAuto"/> Autoplay next</label>
-        <div class="pc-keys">Shortcuts: space play · ←/→ seek 5s · f fullscreen · m mute · n next</div>
-      </div>
-      <div class="p-ctl" id="shareRow" style="display:none;margin-top:8px"></div>
-      <div class="v-staff" id="vStaff"></div>
+    <div class="w-cols"><div class="w-main">
+      <div class="w-stick"><div class="player-shell" id="playerShell" style="background-image:url('${esc(thumbSrc(v))}')">
+        <video id="vid" playsinline preload="metadata" src="${(v.sourceUrl && /rule34video\.com/.test(v.sourceUrl)) ? clipAssetUrl(v.id) : (API + '/api/videos/slug/' + encodeURIComponent(v.slug) + '/stream')}"></video>
+      </div></div>
+      <div class="w-info">
       <div class="v-head">
         <h1 class="v-title" id="vTitle">${esc(v.title||"Untitled")}</h1>
-        <button class="v-edit-btn" id="vEditBtn" type="button" style="display:none">✎ Edit</button>
+        <button class="v-edit-btn" id="vEditBtn" type="button" style="display:none">Edit</button>
       </div>
+      <div class="v-line">${Number(v.views)>=10?`<span>${fmtNum(v.views)} views</span>`:""}${v.createdAt?`<span>Added ${new Date(v.createdAt).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span>`:""}</div>
       <div id="vBy">${(Array.isArray(v.artists)&&v.artists.length)?`<div class="v-by">${v.artists.map((n,i)=>`<a class="v-artist" href="index.html?artist=${encodeURIComponent((v.artistSlugs&&v.artistSlugs[i])||n)}">${esc(n)}</a>`).join("")}</div>`:""}</div>
+      <div class="v-acts">
+        <button class="btn" id="vSave" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span>Save</span></button>
+        <button class="btn" id="pcShare" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>Share</button>
+        <a class="btn" id="pcDl" href="#" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11.5l4 4 4-4M5 20h14"/></svg>Download</a>
+      </div>
+      <div class="v-acts" id="shareRow" style="display:none"></div>
+      <div class="v-staff" id="vStaff"></div>
       <div class="v-edit-form" id="vEditForm">
         <div><label>Title</label><input type="text" id="veTitle" maxlength="200" /></div>
         <div class="v-edit-row">
@@ -795,8 +269,8 @@ async function load(){
           <div class="v-edit-thumb-row">
             <img id="veThumbPreview" alt="" />
             <div class="v-edit-thumb-actions">
-              <button class="v-edit-cancel" id="veCaptureFrame" type="button">📷 Use current frame</button>
-              <button class="v-edit-cancel" id="veUploadThumb" type="button">⬆ Upload image</button>
+              <button class="v-edit-cancel" id="veCaptureFrame" type="button">Use current frame</button>
+              <button class="v-edit-cancel" id="veUploadThumb" type="button">Upload image</button>
               <input type="file" id="veThumbFile" accept="image/jpeg,image/png" style="display:none" />
             </div>
           </div>
@@ -808,9 +282,9 @@ async function load(){
             <div><label>Length (sec)</label><input type="number" id="veClipDur" min="3" max="30" value="10" /></div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
-            <button class="v-edit-cancel" id="veClipUseTime" type="button" style="height:32px;padding:0 12px;font-size:11.5px">⏱ Use player time</button>
+            <button class="v-edit-cancel" id="veClipUseTime" type="button" style="height:32px;padding:0 12px;font-size:11.5px">Use player time</button>
             <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:700;cursor:pointer"><input type="checkbox" id="veClipBlur" style="width:auto;height:auto;accent-color:var(--accent)" /> Blur (IG-safe)</label>
-            <button class="v-edit-save" id="veClipGo" type="button" style="height:32px;padding:0 14px;font-size:11.5px">🎬 Generate clip</button>
+            <button class="v-edit-save" id="veClipGo" type="button" style="height:32px;padding:0 14px;font-size:11.5px">Generate clip</button>
           </div>
           <div class="v-edit-msg" id="veClipMsg" style="margin-top:6px"></div>
         </div>
@@ -837,7 +311,7 @@ async function load(){
           </div>
           <div class="v-edit-row" style="margin-top:8px">
             <div><label>Scenes</label><select id="veIgScenes" style="width:100%;height:36px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12.5px;padding:0 8px;font-family:inherit"><option value="1">1 scene</option><option value="2">2 scenes</option><option value="3" selected>3 scenes</option><option value="4">4 scenes</option></select></div>
-            <div><label>Framing</label><select id="veIgCrop" style="width:100%;height:36px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12.5px;padding:0 8px;font-family:inherit"><option value="sfw">SFW auto — clean scenes only (recommended) ✅</option><option value="cropnsfw">Crop NSFW parts — keeps more, zooms bad bits ✂️</option><option value="fit">Show full frame</option><option value="fill">Zoom to fill</option></select></div>
+            <div><label>Framing</label><select id="veIgCrop" style="width:100%;height:36px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12.5px;padding:0 8px;font-family:inherit"><option value="sfw">SFW auto — clean scenes only (recommended)</option><option value="cropnsfw">Crop NSFW parts — keeps more, zooms bad bits</option><option value="fit">Show full frame</option><option value="fill">Zoom to fill</option></select></div>
             <div><label>Reel size</label><select id="veIgSize" style="width:100%;height:36px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12.5px;padding:0 8px;font-family:inherit"><option value="small">Small band</option><option value="medium" selected>Medium band</option><option value="large">Large band</option></select></div>
           </div>
           <div style="margin-top:8px">
@@ -845,7 +319,7 @@ async function load(){
             <div id="veIgEmojiPicks" style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 6px"></div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
               <select id="veEmojiPreset" style="flex:1;min-width:120px;height:32px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;padding:0 8px;font-family:inherit"><option value="">Emoji presets…</option></select>
-              <button class="v-edit-cancel" id="veIgEmojiUp" type="button" style="height:32px;padding:0 10px;font-size:11px">⬆ Upload</button>
+              <button class="v-edit-cancel" id="veIgEmojiUp" type="button" style="height:32px;padding:0 10px;font-size:11px">Upload</button>
               <button class="v-edit-cancel" id="veEmojiSave" type="button" style="height:32px;padding:0 10px;font-size:11px">Save</button>
               <button class="v-edit-cancel" id="veEmojiDel" type="button" style="height:32px;padding:0 10px;font-size:11px">✕</button>
               <button class="v-edit-cancel" id="veEmojiNone" type="button" style="height:32px;padding:0 10px;font-size:11px">None</button>
@@ -859,7 +333,7 @@ async function load(){
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px">
             <select id="veCharPreset" style="flex:1;min-width:120px;height:32px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;padding:0 8px;font-family:inherit"><option value="">Character presets…</option></select>
-            <button class="v-edit-cancel" id="veIgChar" type="button" style="height:32px;padding:0 10px;font-size:11px">⬆ Upload</button>
+            <button class="v-edit-cancel" id="veIgChar" type="button" style="height:32px;padding:0 10px;font-size:11px">Upload</button>
             <button class="v-edit-cancel" id="veCharSave" type="button" style="height:32px;padding:0 10px;font-size:11px">Save</button>
             <button class="v-edit-cancel" id="veCharDel" type="button" style="height:32px;padding:0 10px;font-size:11px">✕</button>
             <input type="file" id="veIgCharFile" accept="image/png,image/jpeg" style="display:none" />
@@ -869,7 +343,7 @@ async function load(){
             <span style="font-size:11px;color:var(--muted)">SFW auto uses an AI model to watch the video and keep only clean scenes — no manual scrubbing. First run downloads the model (~6 MB), then it's cached.</span>
             <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:700;cursor:pointer"><input type="checkbox" id="veIgBlur" style="width:auto;height:auto;accent-color:var(--accent)" /> Blur clip (optional)</label>
             <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:700;cursor:pointer"><input type="checkbox" id="veIgLoop" style="width:auto;height:auto;accent-color:var(--accent)" /> Loop to fill length</label>
-            <button class="v-edit-save" id="veIgGo" type="button" style="height:32px;padding:0 14px;font-size:11.5px">📱 Generate Reel</button>
+            <button class="v-edit-save" id="veIgGo" type="button" style="height:32px;padding:0 14px;font-size:11.5px">Generate Reel</button>
           </div>
           <div class="v-edit-msg" id="veIgMsg" style="margin-top:6px"></div>
           <textarea id="veIgCaption" readonly placeholder="Suggested caption appears here after generating" style="display:none;width:100%;margin-top:8px;min-height:90px;background:var(--bg);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:12px;line-height:1.5;padding:10px;font-family:inherit;resize:vertical"></textarea>
@@ -880,17 +354,16 @@ async function load(){
           <button class="v-edit-save" id="veSave" type="button">Save</button>
         </div>
       </div>
-      <div class="v-meta">
-        <span><svg viewBox="0 0 24 24"><path d="M2 12c2.5-5 6-7.5 10-7.5S19.5 7 22 12c-2.5 5-6 7.5-10 7.5S4.5 17 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>${fmtNum(v.views)} views</span>
-        ${v.duration?`<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${fmtDur(v.duration)}</span>`:""}
-      </div>
-      ${(Array.isArray(v.categories)&&v.categories.length)?`<div class="v-cats">${v.categories.map((c,i)=>`<a class="v-cat" href="index.html?category=${encodeURIComponent((v.categorySlugs&&v.categorySlugs[i])||c)}">${esc(c)}</a>`).join("")}</div>`:""}
-      ${tags.length?`<div class="v-tags">${tags.slice(0,24).map(t=>`<span class="v-tag" onclick="location.href='index.html?tag=${encodeURIComponent(t)}'">${esc(t)}</span>`).join("")}</div>`:""}
+      ${(()=>{ const cats=(Array.isArray(v.categories)?v.categories:[]).map((c,i)=>`<a class="v-tag cat" href="index.html?category=${encodeURIComponent((v.categorySlugs&&v.categorySlugs[i])||c)}">${esc(c)}</a>`);
+        const seen=new Set((v.categories||[]).map(c=>String(c).toLowerCase()));
+        const all=[...cats,...tags.filter(t=>!seen.has(t.toLowerCase())).slice(0,30).map(t=>`<a class="v-tag" href="index.html?tag=${encodeURIComponent(t)}">${esc(t)}</a>`)];
+        if(!all.length) return "";
+        const n=8, more=all.length-n;
+        return `<div class="v-tags" id="vTags">${all.map((h,i)=>i<n?h:h.replace('class="v-tag','class="xtra v-tag')).join("")}${more>0?`<button type="button" class="v-tag more" id="vMore">${more} more</button>`:""}</div>`; })()}
       <div class="ad-slot" id="watchAdSlot"></div>
-      <div class="sec">
-        <div class="sec-head"><div class="sec-title">Related Videos</div></div>
-        <div class="grid" id="moreGrid"></div>
-      </div>
+      </div></div>
+      <aside class="w-side"><h2>Watch next</h2><div class="rel" id="moreGrid"></div></aside>
+    </div>
     `;
 
     // ── VIEW COUNTING (anti-spam) ──
@@ -923,55 +396,11 @@ async function load(){
       if(watchTime >= VIEW_MIN_WATCH && shouldCountView(v.slug)){
         viewCounted=true;
         const _ref=new URLSearchParams(location.search).get("ref")||"";
-        fetch(`/api/view-dedup?slug=${encodeURIComponent(v.slug)}${_ref?"&ref="+encodeURIComponent(_ref):""}`,{method:"POST"}).catch(()=>{});
+    if(!window.__PREVIEW__) fetch(`/api/view-dedup?slug=${encodeURIComponent(v.slug)}${_ref?"&ref="+encodeURIComponent(_ref):""}`,{method:"POST"}).catch(()=>{});
       }
     });
 
-    // ── CUSTOM PLAYER CONTROLS ──
     const shell=document.getElementById("playerShell");
-    const overlay=document.getElementById("pOverlay");
-    const bigPlay=document.getElementById("pBigPlay");
-    const flash=document.getElementById("pFlash");
-    const flashIco=document.getElementById("pFlashIco");
-    const playBtn=document.getElementById("pPlay");
-    const progress=document.getElementById("pProgress");
-    const fill=document.getElementById("pFill");
-    const buffered=document.getElementById("pBuffered");
-    const timeEl=document.getElementById("pTime");
-    const muteBtn=document.getElementById("pMute");
-    const volSlider=document.getElementById("pVol");
-    const fsBtn=document.getElementById("pFs");
-    const PLAY_SVG='<svg viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21"/></svg>';
-    const PAUSE_SVG='<svg viewBox="0 0 24 24"><rect x="5" y="3" width="4" height="18" rx="1" fill="currentColor"/><rect x="15" y="3" width="4" height="18" rx="1" fill="currentColor"/></svg>';
-    const VOL_SVG='<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
-    const MUTE_SVG='<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
-
-    function fmtT(s){ s=Math.floor(s||0); const m=Math.floor(s/60); return m+":"+String(s%60).padStart(2,"0"); }
-
-    function doFlash(icon){
-      flashIco.innerHTML=icon;
-      flash.classList.remove("show");
-      void flash.offsetWidth;
-      flash.classList.add("show");
-    }
-
-    let hasPlayed=false; // track if video has started at least once
-
-    function syncUI(){
-      const paused=vid.paused||vid.ended;
-      shell.classList.toggle("paused",paused);
-      shell.classList.toggle("playing",!paused);
-      playBtn.innerHTML=paused?PLAY_SVG:PAUSE_SVG;
-
-      // Big overlay: show only before first play or when ended
-      // During normal pause, just the bottom controls show
-      if(!hasPlayed || vid.ended){
-        bigPlay.innerHTML=PLAY_SVG;
-        overlay.classList.remove("hide");
-      } else {
-        overlay.classList.add("hide");
-      }
-    }
 
     // ── VAST PRE-ROLL ───────────────────────────────────────────────
     // Pre-roll is handled by ads.js setupPreroll() — it fires ExoClick tracking
@@ -997,171 +426,8 @@ async function load(){
       return false;
     }
 
-    function togglePlay(){
-      if(vid.__adRunning) return; // don't interfere with pre-roll ad
-      if(vid.paused||vid.ended){
-        if(!hasPlayed && !prerollShown){
-          hasPlayed = true;
-          doFlash(PLAY_SVG);
-          runPreroll().then(shown => { if (!shown) vid.play().catch(()=>{}); });
-          return;
-        }
-        vid.play().catch(()=>{});
-        hasPlayed=true;
-        doFlash(PLAY_SVG);
-      } else {
-        vid.pause();
-        doFlash(PAUSE_SVG);
-      }
-    }
-
-    // Click to play/pause — video area and bottom play button
-    overlay.addEventListener("click",togglePlay);
-    vid.addEventListener("click",(e)=>{
-      // Don't toggle if clicking on controls area
-      const rect=vid.getBoundingClientRect();
-      const bottomZone=rect.height*0.85;
-      if(e.clientY-rect.top < bottomZone) togglePlay();
-    });
-    playBtn.addEventListener("click",togglePlay);
-
-    vid.addEventListener("play",syncUI);
-    vid.addEventListener("pause",syncUI);
-    vid.addEventListener("ended",()=>{ hasPlayed=false; syncUI(); });
-
-    // Progress bar
-    vid.addEventListener("timeupdate",()=>{
-      if(!vid.duration) return;
-      fill.style.width=(vid.currentTime/vid.duration*100)+"%";
-      timeEl.textContent=fmtT(vid.currentTime)+" / "+fmtT(vid.duration);
-    });
-    vid.addEventListener("progress",()=>{
-      if(!vid.duration||!vid.buffered.length) return;
-      buffered.style.width=(vid.buffered.end(vid.buffered.length-1)/vid.duration*100)+"%";
-    });
-    vid.addEventListener("loadedmetadata",()=>{
-      timeEl.textContent="0:00 / "+fmtT(vid.duration);
-    });
-
-    // Seek
-    let seeking=false;
-    function seekTo(e){
-      const rect=progress.getBoundingClientRect();
-      const pct=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
-      vid.currentTime=pct*vid.duration;
-      fill.style.width=(pct*100)+"%";
-    }
-    progress.addEventListener("mousedown",(e)=>{ seeking=true; shell.classList.add("seeking"); seekTo(e); });
-    document.addEventListener("mousemove",(e)=>{ if(seeking) seekTo(e); });
-    document.addEventListener("mouseup",()=>{ if(seeking){ seeking=false; shell.classList.remove("seeking"); } });
-    progress.addEventListener("touchstart",(e)=>{ seekTo(e.touches[0]); },{passive:true});
-    progress.addEventListener("touchmove",(e)=>{ seekTo(e.touches[0]); },{passive:true});
-
-    // Volume
-    muteBtn.addEventListener("click",()=>{
-      vid.muted=!vid.muted;
-      muteBtn.innerHTML=vid.muted?MUTE_SVG:VOL_SVG;
-      volSlider.value=vid.muted?0:vid.volume;
-    });
-    volSlider.addEventListener("input",()=>{
-      vid.volume=parseFloat(volSlider.value);
-      vid.muted=vid.volume===0;
-      muteBtn.innerHTML=vid.muted?MUTE_SVG:VOL_SVG;
-    });
-
-    // Fullscreen (basic — mobile fix is below)
-
-    // Keyboard shortcuts
-    document.addEventListener("keydown",(e)=>{
-      if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT") return;
-      if(vid.__adRunning){ e.preventDefault(); return; } // block all shortcuts during ad
-      switch(e.key){
-        case " ": case "k": e.preventDefault(); togglePlay(); break;
-        case "ArrowLeft": vid.currentTime=Math.max(0,vid.currentTime-5); break;
-        case "ArrowRight": vid.currentTime=Math.min(vid.duration||0,vid.currentTime+5); break;
-        case "f": fsBtn.click(); break;
-        case "m": muteBtn.click(); break;
-        case "n": if(_nextVideo) location.href=upNextUrl(_nextVideo); break;
-      }
-    });
-
-    // ── SPEED MENU ──
-    const speedBtn=document.getElementById("pSpeed");
-    const speedMenu=document.getElementById("pSpeedMenu");
-    speedBtn.addEventListener("click",(e)=>{
-      e.stopPropagation();
-      speedMenu.classList.toggle("open");
-    });
-    speedMenu.querySelectorAll("button").forEach(b=>{
-      b.addEventListener("click",(e)=>{
-        e.stopPropagation();
-        const s=parseFloat(b.dataset.s);
-        vid.playbackRate=s;
-        speedBtn.textContent=s===1?"1x":s+"x";
-        speedMenu.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
-        speedMenu.classList.remove("open");
-      });
-    });
-    // Close speed menu on click outside
-    document.addEventListener("click",()=>speedMenu.classList.remove("open"));
-
-    // ── DOUBLE-TAP SEEK (MOBILE) ──
-    let lastTapL=0, lastTapR=0;
-    const seekLZone=document.getElementById("pSeekL");
-    const seekRZone=document.getElementById("pSeekR");
-    const seekLRipple=document.getElementById("pSeekLR");
-    const seekRRipple=document.getElementById("pSeekRR");
-
-    function showRipple(el){
-      el.classList.remove("show");
-      void el.offsetWidth;
-      el.classList.add("show");
-    }
-
-    seekLZone.addEventListener("touchend",(e)=>{
-      const now=Date.now();
-      if(now-lastTapL<350){
-        e.preventDefault();
-        vid.currentTime=Math.max(0,vid.currentTime-10);
-        showRipple(seekLRipple);
-      }
-      lastTapL=now;
-    });
-    seekRZone.addEventListener("touchend",(e)=>{
-      const now=Date.now();
-      if(now-lastTapR<350){
-        e.preventDefault();
-        vid.currentTime=Math.min(vid.duration||0,vid.currentTime+10);
-        showRipple(seekRRipple);
-      }
-      lastTapR=now;
-    });
-
-    // ── MOBILE FULLSCREEN FIX ──
-    fsBtn.addEventListener("click",()=>{
-      if(document.fullscreenElement||document.webkitFullscreenElement){
-        (document.exitFullscreen||document.webkitExitFullscreen).call(document);
-      } else if(shell.requestFullscreen){
-        shell.requestFullscreen().catch(()=>{
-          // iOS fallback: use video's native fullscreen
-          if(vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
-        });
-      } else if(vid.webkitEnterFullscreen){
-        vid.webkitEnterFullscreen();
-      }
-    });
-
-    // Auto-hide controls on mobile after 3s of no interaction
-    let hideTimer=null;
-    function resetHideTimer(){
-      if(hideTimer) clearTimeout(hideTimer);
-      shell.classList.add("show-controls");
-      hideTimer=setTimeout(()=>{
-        if(!vid.paused) shell.classList.remove("show-controls");
-      },3000);
-    }
-    shell.addEventListener("touchstart",resetHideTimer,{passive:true});
-    shell.addEventListener("mousemove",resetHideTimer);
+    const goNext=()=>{ if(!vid.__adRunning&&_nextVideo) location.href=upNextUrl(_nextVideo); };
+    const player=VaultPlayer(vid,shell,{id:String(v.id),duration:v.duration,preroll:runPreroll,next:goNext});
 
     // The <video> starts on /stream, which 502s for anything not yet mirrored (and for
     // When our own /stream 502s (video not yet mirrored to R2, or proxy pool down),
@@ -1214,36 +480,18 @@ async function load(){
     // so the pre-roll ad has a chance to intercept the first play.
     window.__autoplayRequested = new URLSearchParams(location.search).get("autoplay")==="1";
 
-    // ── Player controls: speed, autoplay-next toggle, next, download ──
-    document.querySelectorAll("#pcSpeed button").forEach(b=>b.addEventListener("click",()=>{
-      vid.playbackRate=Number(b.dataset.s)||1;
-      document.querySelectorAll("#pcSpeed button").forEach(x=>x.classList.toggle("on",x===b));
-    }));
-    const autoT=document.getElementById("pcAuto");
-    autoT.checked=localStorage.getItem("vv_autonext")!=="0";
-    autoT.addEventListener("change",()=>{ try{localStorage.setItem("vv_autonext",autoT.checked?"1":"0");}catch(e){} });
-    document.getElementById("pcNext").addEventListener("click",()=>{ if(vid.__adRunning) return; if(_nextVideo) location.href=upNextUrl(_nextVideo); });
-    document.getElementById("pcDl").href=`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/stream`;
-    // ⬇️ Download the full MP4 to the device so the user can attach it to ChatGPT
-    // directly (OpenAI's execution environment refuses to fetch NSFW URLs regardless
-    // of domain — the only reliable workflow is a local file upload).
+    // ── Save, download, tags ──
     (function(){
-      const shortCode = (id)=>(Number(id)*104729+7340033).toString(36);
-      const btn = document.getElementById("pcMp4"); if(!btn) return;
-      const url = `https://clip-asset-9d40fdb7.fallahiarshia05.workers.dev/${shortCode(v.id)}.mp4?dl=1`;
-      btn.addEventListener("click", ()=>{
-        // Anchor with download attribute → the browser saves instead of playing.
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${v.slug}.mp4`;
-        a.rel = "noopener";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        const t = btn.textContent;
-        btn.textContent = "⬇ Downloading… attach it in ChatGPT with +";
-        setTimeout(()=>{ btn.textContent = t; }, 4000);
-      });
+      const b=document.getElementById("vSave"), K="favoriteSlugs";
+      const get=()=>{ try{ return new Set(JSON.parse(localStorage.getItem(K)||"[]")); }catch(e){ return new Set(); } };
+      const paint=()=>{ const on=get().has(v.slug); b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); b.querySelector("span").textContent=on?"Saved":"Save"; };
+      b.addEventListener("click",()=>{ const s=get(); s.has(v.slug)?s.delete(v.slug):s.add(v.slug); try{ localStorage.setItem(K,JSON.stringify([...s])); }catch(e){} paint(); });
+      paint();
+      const dl=document.getElementById("pcDl");
+      if(v.sourceUrl&&/rule34video\.com/.test(v.sourceUrl)){ dl.href=clipAssetUrl(v.id)+"?dl=1"; dl.setAttribute("download",v.slug+".mp4"); }
+      else { dl.href=`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/stream`; dl.target="_blank"; }
+      dl.addEventListener("click",()=>siteToast("Download starting"));
+      const more=document.getElementById("vMore"); if(more) more.addEventListener("click",()=>{ document.getElementById("vTags").classList.add("all"); more.remove(); });
     })();
 
     // ── Share (all visitors) — native share sheet on mobile, else copy + quick links ──
@@ -1255,10 +503,10 @@ async function load(){
         if(navigator.share){ try{ await navigator.share({title,url:shareUrl}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
         if(row.style.display!=="none"){ row.style.display="none"; return; }
         const enc=encodeURIComponent;
-        row.innerHTML=`<button class="pc-btn" id="shCopy" type="button">Copy link</button>`+
-          `<a class="pc-btn" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=${enc(shareUrl)}&text=${enc(title)}">Post to X</a>`+
-          `<a class="pc-btn" target="_blank" rel="noopener" href="https://t.me/share/url?url=${enc(shareUrl)}&text=${enc(title)}">Telegram</a>`+
-          `<a class="pc-btn" target="_blank" rel="noopener" href="https://reddit.com/submit?url=${enc(shareUrl)}&title=${enc(title)}">Reddit</a>`;
+        row.innerHTML=`<button class="btn" id="shCopy" type="button">Copy link</button>`+
+          `<a class="btn" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?url=${enc(shareUrl)}&text=${enc(title)}">Post to X</a>`+
+          `<a class="btn" target="_blank" rel="noopener" href="https://t.me/share/url?url=${enc(shareUrl)}&text=${enc(title)}">Telegram</a>`+
+          `<a class="btn" target="_blank" rel="noopener" href="https://reddit.com/submit?url=${enc(shareUrl)}&title=${enc(title)}">Reddit</a>`;
         row.style.display="flex";
         document.getElementById("shCopy").addEventListener("click",()=>{
           (navigator.clipboard?navigator.clipboard.writeText(shareUrl):Promise.reject()).then(()=>{
@@ -1272,8 +520,6 @@ async function load(){
     fetch(`${API}/api/me`,{credentials:"include"}).then(r=>r.ok?r.json():null).then(me=>{
       if(!me||(me.role!=="OWNER"&&me.role!=="ADMIN")) return;
 
-      // Show owner-only tools
-      const mp4Btn = document.getElementById("pcMp4"); if (mp4Btn) mp4Btn.style.display = "";
 
       // ── STAFF VISIBILITY BAR ────────────────────────────────────────────────
       // "Remove" = remove FOR USERS. The video leaves every public surface but
@@ -1297,10 +543,10 @@ async function load(){
         staff.innerHTML=
           `<span class="v-staff-state ${esc(vis)}">${esc(label)}</span>`+
           `<span class="v-staff-note">${esc(note)}</span>`+
-          (done?`<span class="v-staff-done">✓ Done</span>`:"")+
+          (done?`<span class="v-staff-done">Reviewed</span>`:"")+
           (vis==="PUBLIC"?`<button class="v-staff-btn warn" id="vsRemove" type="button">Remove for users</button>`:"")+
           (vis==="ADMIN_ONLY"||vis==="REVIEW_QUEUE"?`<button class="v-staff-btn go" id="vsRestore" type="button">Restore to public</button>`:"")+
-          `<a class="v-staff-btn" href="moderation.html" style="text-decoration:none;display:inline-flex;align-items:center">Moderation ▸</a>`;
+          `<a class="v-staff-btn" href="moderation.html" style="text-decoration:none;display:inline-flex;align-items:center">Moderation</a>`;
         const rm=document.getElementById("vsRemove"), rs=document.getElementById("vsRestore");
         if(rm) rm.addEventListener("click",()=>setVisibility("admin_only",rm));
         if(rs) rs.addEventListener("click",()=>setVisibility("public",rs));
@@ -1895,8 +1141,8 @@ async function load(){
 
     // Pre-roll (VAST) before the film; see setupPreroll in ads.js.
     // After hooking, trigger autoplay — wait for VAST to load so onPlay has the ad.
-    if(window.ADS_ENABLED) (function wait(n){ if(window.setupPreroll){ setupPreroll(document.getElementById("vid")); if(window.__autoplayRequested){ hasPlayed=true; (vid.__prerollReady||Promise.resolve(false)).then(function(){ runPreroll().then(function(shown){ if(!shown) vid.play().catch(function(){}); }); }); } } else if(n<100) setTimeout(function(){ wait(n+1); },100); })(0);
-    else if(window.__autoplayRequested){ hasPlayed=true; vid.play().catch(function(){}); }
+    if(window.ADS_ENABLED) (function wait(n){ if(window.setupPreroll){ setupPreroll(document.getElementById("vid")); if(window.__autoplayRequested) (vid.__prerollReady||Promise.resolve(false)).then(player.start,player.start); } else if(n<100) setTimeout(function(){ wait(n+1); },100); })(0);
+    else if(window.__autoplayRequested) player.start();
 
     // One ad slot above the related grid
     if(window.ADS_ENABLED){
@@ -1909,14 +1155,14 @@ async function load(){
 
     // Related videos (shared artist / category / tags) — powers the grid + the
     // autoplay "Up next" overlay. Backend backfills with popular so it's never empty.
-    fetch(`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/related?limit=12`).then(r=>r.json()).then(md=>{
-      const list=(Array.isArray(md.videos)?md.videos:[]).filter(x=>x.slug!==v.slug).slice(0,12);
+    fetch(`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/related?limit=20`).then(r=>r.json()).then(md=>{
+      const list=(Array.isArray(md.videos)?md.videos:[]).filter(x=>x.slug!==v.slug).slice(0,20);
       const g=document.getElementById("moreGrid");
       if(!list.length){ g.parentElement.style.display="none"; return; }
       // Insert a native ad card after the 4th related video
       var cards=list.map(vcard);
       if(window.ADS_ENABLED && cards.length>=4){
-        cards.splice(4,0,'<div id="relatedAdSlot" style="grid-column:span 1"></div>');
+        cards.splice(4,0,'<div class="ad-row" style="grid-column:1/-1"><div id="relatedAdSlot"></div></div>');
       }
       g.innerHTML=cards.join("");
       if(window.ADS_ENABLED && document.getElementById("relatedAdSlot")){
@@ -1932,12 +1178,8 @@ async function load(){
     }).catch(()=>{});
 
   }catch{
-    document.getElementById("content").innerHTML=`<div class="loading">
-      <div style="font-size:28px;margin-bottom:12px">😕</div>
-      <div style="font-weight:800;margin-bottom:6px">Video not found</div>
-      <div style="font-size:13px;color:var(--muted)">It may have been removed or the URL is wrong.</div>
-      <button class="btn-primary" style="margin-top:16px" onclick="location.href='index.html'">Browse Videos</button>
-    </div>`;
+    document.getElementById("content").innerHTML=`<div class="state-box"><div class="state-t">That video isn't here</div>
+      <div class="state-s">It was removed, or the link is wrong.</div><a class="btn primary" href="index.html">See the latest videos</a></div>`;
   }
 }
 load();
@@ -1947,12 +1189,12 @@ load();
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Units stay silent until their id is filled in. If a network requires a referrer,
      re-check <meta name="referrer"> in <head> against its domain-verification rules. -->
-<script src="/ads.js?v=10" defer></script>
+<script src="/ads.js?v=11" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
 };
 </script>
-<script src="/account-menu.js?v=sso1"></script>
+<script src="/account-menu.js?v=2"></script>
 </body>
 </html>

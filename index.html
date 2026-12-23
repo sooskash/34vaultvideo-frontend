@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=4"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script src="/config.js?v=5"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#0a0b0e" />
+<meta name="theme-color" content="#21162a" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="preconnect" href="https://api.34vault.com" />
 <link rel="dns-prefetch" href="https://api.34vault.com" />
@@ -13,13 +13,6 @@
 <link rel="dns-prefetch" href="https://cdn.34vault.com" />
 <link rel="preconnect" href="https://rule34video.com" />
 <link rel="dns-prefetch" href="https://rule34video.com" />
-<link rel="stylesheet" href="/shared.css" />
-  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
-  <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
-  <!-- Clash Display was referenced by --font-display on both sites but never actually
-       loaded, so every heading silently fell back to Segoe UI — the brand typeface has
-       never rendered. Fontshare is its publisher; free for commercial use. -->
-  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@600,500,700&display=swap">
 
 <title>34VaultVideo - Free Rule34 &amp; Hentai Videos</title>
 <meta name="description" content="Watch thousands of free rule34 videos, hentai animations, and NSFW video clips. Streamed in up to 1080p, updated daily. Filter by tag, search, and sort by newest or most viewed." />
@@ -43,889 +36,37 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebSite","name":"34VaultVideo","url":"https://34vaultvideo.com/","description":"Free rule34 videos, hentai animations, and NSFW video clips","potentialAction":{"@type":"SearchAction","target":"https://34vaultvideo.com/?q={search_term_string}","query-input":"required name=search_term_string"}}
 </script>
-<style>
-:root {
-  --bg:#0a0b0e;
-  --surface:#111318;
-  --surface2:#181b22;
-  --border:#1e222e;
-  --border2:#262b3a;
-  --text:#eef1f8;
-  --sub:#8891a8;
-  --red:#e11d48;
-  --topH:64px;
-  --filterH:52px;
-  --maxW:1280px;
-  --r:10px;
-  /* Fallback if config.js hasn't set it (it computes --grad-accent from the accent + Settings toggle) */
-  --accent-lt:#ffce54;
-  --grad-accent:linear-gradient(135deg,#ffce54,var(--accent) 55%,var(--accent2));
-  --font-display:"Clash Display",-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--bg)}
-body{
-  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-  background:var(--bg);color:var(--text);min-height:100dvh;
-  background-image:radial-gradient(1100px 560px at 82% -8%, var(--accent-08,rgba(245,158,11,.08)), transparent 62%);
-  background-attachment:fixed;background-repeat:no-repeat;
-  padding-top:var(--topH); /* old +--filterH was a phantom gap left by the removed filter strip */
-  overscroll-behavior-y:none;
-}
-a{color:inherit;text-decoration:none}
-img{display:block}
-button{font-family:inherit}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-
-/* ━━━ TOPBAR ━━━ */
-.topbar{
-  position:fixed;top:0;left:0;right:0;z-index:900;
-  height:var(--topH);
-  background:rgba(10,11,14,.72);
-  backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
-  border-bottom:1px solid var(--border);
-  transform:translateZ(0);
-  will-change:transform;
-}
-.topbar-inner{
-  height:100%;max-width:var(--maxW);margin:0 auto;
-  display:flex;align-items:center;gap:14px;padding:0 20px;
-}
-
-/* Brand — "Vault" and "Video" both use the gradient-text treatment */
-.brand{
-  font-family:var(--font-display);
-  font-size:22px;font-weight:700;letter-spacing:-.5px;
-  cursor:pointer;user-select:none;flex-shrink:0;line-height:1;
-}
-.brand span{background:var(--grad-accent);-webkit-background-clip:text;background-clip:text;color:transparent}
-
-/* Search */
-.search-wrap{flex:1;position:relative;max-width:400px}
-.search-icon{
-  position:absolute;left:11px;top:50%;transform:translateY(-50%);
-  color:var(--sub);font-size:14px;pointer-events:none;
-}
-.search-input{
-  width:100%;height:42px;border-radius:12px;
-  background:rgba(255,255,255,.035);border:1px solid var(--border2);
-  color:var(--text);font-size:13.5px;padding:0 34px 0 40px;
-  outline:none;transition:border-color .15s,background .15s,box-shadow .15s;
-  -webkit-appearance:none;
-}
-@media(max-width:859px){
-  /* Aurora mobile header: ONE row — logo · full-flex search · avatar. No burger. */
-  :root{--topH:64px}
-  .topbar-inner{gap:12px;padding:0 14px}
-  .search-wrap{flex:1;max-width:none}
-  /* Circular gradient avatar with amber ring (extra specificity beats the base rule below) */
-  .topbar-inner .avatar-btn{
-    width:36px;height:36px;border-radius:50%;
-    box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent);
-  }
-  .topbar-inner .avatar-btn img{width:100%;height:100%;border-radius:50%!important}
-  /* Search matches desktop's quiet field (16px font stops iOS auto-zoom) */
-  .search-input{
-    font-size:16px;height:42px;border-radius:12px;
-    background:rgba(255,255,255,.035);border-color:var(--border2);
-  }
-  /* .topbar-inner prefix out-specifies the base :focus rule below (source order alone loses) */
-  .topbar-inner .search-input:focus{border-color:var(--accent);background:rgba(255,255,255,.035);box-shadow:none}
-  /* Chips row: FLEX-FIT — the controls SHARE the row width on ANY phone. Text pills
-     grow/shrink together (segmented-bar style), the icon toggle stays fixed-size, so the
-     row can never overflow or slide regardless of device width.
-     .filter-inner prefix beats the base rules; background-color keeps the select chevrons. */
-  .filter-strip .filter-inner{overflow:hidden;gap:6px;padding:0 10px}
-  .filter-inner .filters-btn,.filter-inner .sort-select,.filter-inner .chip{
-    height:33px;border-radius:999px;
-    background-color:rgba(255,255,255,.05);border:1px solid var(--border2);
-    color:var(--sub);font-size:11.5px;font-weight:700;
-  }
-  .filter-inner .filters-btn,.filter-inner .chip,.filter-inner .sort-select,.filter-inner .sel-ico{
-    flex:1 1 0;min-width:0;max-width:150px;overflow:hidden;
-  }
-  .filter-inner .filters-btn{padding:0 8px;justify-content:center}
-  .filter-inner .chip{flex-grow:1.2;padding:0 8px;justify-content:center}
-  .filter-inner #sortSel{padding:0 20px 0 10px}
-  .filter-inner .sel-ico .sort-select{width:100%;max-width:none}
-  .filter-inner .gv-btn{flex:0 0 36px;width:36px;padding:0;justify-content:center}
-  .filter-inner #chipFavs{margin-left:0}
-}
-/* Narrow phones: slightly smaller type/padding so labels stay readable as pills shrink */
-@media(max-width:430px){
-  .filter-strip .filter-inner{gap:5px;padding:0 8px}
-  .filter-inner #sortSel{padding:0 16px 0 8px}
-  .filter-inner .sel-ico .sort-select{padding:0 6px 0 24px}
-  .filter-inner .sel-ico svg{left:8px}
-  .filter-inner .gv-btn{flex-basis:33px;width:33px}
-  .filter-inner .filters-btn,.filter-inner .sort-select,.filter-inner .chip{font-size:11px;height:32px}
-}
-.search-input:hover{background:rgba(255,255,255,.06)}
-.search-input:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--accent-15,rgba(236,186,88,.14))}
-.search-input::placeholder{color:var(--sub)}
-.search-x{
-  position:absolute;right:10px;top:50%;transform:translateY(-50%);
-  color:var(--sub);cursor:pointer;font-size:13px;
-  background:none;border:none;padding:2px;line-height:1;
-  display:none;border-radius:4px;transition:color .15s;
-}
-.search-x:hover{color:var(--text)}
-.search-x.vis{display:block}
-
-/* ── NOTIFICATION BELL ── */
-.bell{position:relative;width:38px;height:38px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sub);background:rgba(255,255,255,.035);border:1px solid var(--border2);transition:color .15s,border-color .15s}
-.bell:hover{color:var(--text);border-color:var(--border2)}
-.bell-n{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--grad-accent);color:#241a08;font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center}
-.bell-panel{position:absolute;top:calc(100% + 10px);right:0;width:330px;max-width:88vw;max-height:420px;overflow-y:auto;display:none;z-index:960;
-  background:rgba(17,19,24,.97);border:1px solid var(--border2);border-radius:14px;
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 24px 60px -18px rgba(0,0,0,.85);cursor:default;text-align:left}
-.bell-panel.open{display:block}
-.bn{display:block;padding:11px 14px;border-bottom:1px solid var(--border);text-decoration:none}
-.bn:last-child{border-bottom:none}
-.bn:hover{background:rgba(255,255,255,.04)}
-.bn.un{background:var(--accent-06,rgba(236,186,88,.06))}
-.bn-t{font-size:12.5px;font-weight:800;color:var(--text)}
-.bn-m{font-size:11.5px;color:var(--sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bn-empty{padding:22px 16px;font-size:12.5px;color:var(--sub);text-align:center}
-
-/* ── ARTIST CHANNEL HEADER ── */
-.ah{display:none;align-items:center;gap:16px;padding:18px;margin:0 0 20px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
-.ah.on{display:flex}
-.ah-av{width:64px;height:64px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:26px;font-weight:700;color:#241a08;background:var(--grad-accent);font-family:var(--font-display)}
-.ah-info{flex:1;min-width:0}
-.ah-name{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-.3px;text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ah-sub{font-size:12.5px;color:var(--sub);font-weight:600;margin-top:2px}
-.ah-follow{height:38px;padding:0 22px;border-radius:999px;border:none;background:var(--grad-accent);color:#241a08;font-size:13px;font-weight:800;cursor:pointer;flex-shrink:0;transition:transform .15s}
-.ah-follow:hover{transform:translateY(-1px)}
-.ah-follow.on{background:var(--surface2);color:var(--text);box-shadow:inset 0 0 0 1px var(--border2)}
-@media(max-width:600px){.ah{padding:14px;gap:12px}.ah-av{width:50px;height:50px;font-size:21px}.ah-name{font-size:18px}.ah-follow{height:34px;padding:0 16px;font-size:12px}}
-
-/* ── SEARCH SUGGESTIONS (tags / artists / categories as you type) ── */
-.sugg{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:950;display:none;
-  background:rgba(17,19,24,.97);border:1px solid var(--border2);border-radius:14px;overflow:hidden;
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  box-shadow:0 24px 60px -18px rgba(0,0,0,.85)}
-.sugg.open{display:block}
-.sugg-row{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text)}
-.sugg-row:hover{background:rgba(255,255,255,.05)}
-.sugg-k{flex-shrink:0;width:64px;text-align:center;font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
-  padding:3px 0;border-radius:6px;background:rgba(255,255,255,.06);color:var(--sub)}
-.sugg-row[data-kind="artist"] .sugg-k{color:var(--accent);background:var(--accent-10,rgba(236,186,88,.1))}
-.sugg-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize}
-.sugg-c{font-size:11px;color:var(--dim,#5b6373);font-weight:700;font-variant-numeric:tabular-nums}
-
-/* Gold-ringed avatar on every screen size (mobile already had it) */
-.topbar .avatar-btn{border-radius:50%;box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px var(--accent-45,rgba(236,186,88,.5))}
-.topbar .avatar-btn img{border-radius:50%}
-
-/* Nav pills — desktop */
-.nav-pills{display:none;gap:4px;align-items:center;flex-shrink:0}
-@media(min-width:860px){.nav-pills{display:flex}}
-.nav-pill{
-  position:relative;height:34px;padding:0 14px;border-radius:9px;
-  background:transparent;border:0;
-  font-size:13px;font-weight:600;color:var(--sub);
-  cursor:pointer;transition:color .15s,background .15s;white-space:nowrap;
-}
-.nav-pill:hover{background:rgba(255,255,255,.04);color:var(--text)}
-.nav-pill.on{color:var(--text)}
-.nav-pill.on::after{content:"";position:absolute;left:14px;right:14px;bottom:2px;height:2px;border-radius:2px;background:var(--grad-accent)}
-
-/* Profile avatar btn — points at the MAIN site's profile page */
-.avatar-btn{
-  width:38px;height:38px;border-radius:11px;flex-shrink:0;
-  background:var(--grad-accent);
-  padding:2px;
-  border:none;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  font-size:15px;font-weight:900;color:#000;
-  transition:transform .15s,box-shadow .15s;
-  box-shadow:0 2px 12px var(--accent-35,rgba(245,158,11,.35));
-  overflow:visible;
-}
-.avatar-btn img{width:34px;height:34px;object-fit:cover;border-radius:9px}
-/* hover keeps the gold ring (box-shadow replaces, it doesn't compose — restate ring + add glow) */
-.topbar .avatar-btn:hover{transform:scale(1.06);box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px var(--accent-45,rgba(236,186,88,.5)),0 4px 16px var(--accent-45,rgba(236,186,88,.5))}
-/* Account dropdown */
-.acct{position:relative}
-.acct-menu{position:absolute;top:calc(100% + 10px);right:0;min-width:210px;background:var(--panel,#111318);border:1px solid var(--border,#1e222e);border-radius:14px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.55);display:none;z-index:1000}
-.acct-menu.open{display:block}
-.acct-head{display:flex;align-items:center;gap:10px;padding:9px 10px 11px;border-bottom:1px solid var(--border,#1e222e);margin-bottom:6px}
-.acct-head .av{width:34px;height:34px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#2a1500;overflow:hidden;background:linear-gradient(135deg,var(--accent,#ffce54),var(--accent2,#f59e0b))}
-.acct-head .av img{width:100%;height:100%;object-fit:cover}
-.acct-name{font-weight:800;font-size:13px;line-height:1.2}
-.acct-sub{font-size:11px;color:var(--muted,#8891a8);margin-top:1px}
-.acct-item{display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:9px;font-size:13px;font-weight:700;color:var(--text,#eef1f8);cursor:pointer;text-decoration:none;transition:background .12s}
-.acct-item:hover{background:var(--panel2,#181b22)}
-.acct-item .mi{width:16px;text-align:center;opacity:.85}
-.acct-item.danger{color:#fca5a5}
-
-/* ━━━ FILTER STRIP ━━━ */
-.filter-strip{
-  position:fixed;top:var(--topH);left:0;right:0;z-index:799;
-  height:var(--filterH);
-  background:var(--bg);
-  border-bottom:1px solid var(--border);
-  box-shadow:0 8px 20px -12px rgba(0,0,0,.6);
-  display:flex;align-items:center;
-  overflow:hidden;
-}
-.filter-inner::-webkit-scrollbar{display:none}
-.filter-inner{
-  max-width:var(--maxW);width:100%;margin:0 auto;
-  display:flex;align-items:center;gap:9px;
-  padding:0 20px;
-  flex-wrap:nowrap;
-  overflow:hidden;
-}
-/* Push the Saved action to the far right so the view controls (Filters/Sort/Mode/Size)
-   read as one group on the left and don't feel crammed against it. */
-#chipFavs{margin-left:auto}
-
-/* At 600px and below: tighten spacing but keep all labels visible */
-@media(max-width:600px){
-  .filter-inner{gap:6px;padding:0 12px}
-  .filters-btn,.chip,.clear-filters-btn{height:28px;font-size:11px;padding:0 10px}
-  .sort-select{height:28px;font-size:11px;padding:0 20px 0 8px}
-}
-
-/* At 420px and below: hard-cap the dropdowns so they can't blow out the row. */
-@media(max-width:420px){
-  .filter-inner{gap:5px;padding:0 10px}
-  .sort-select{
-    max-width:72px;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-  }
-  #sortSel{max-width:72px}
-  #modeSel{max-width:68px}
-  .filters-btn,.chip,.clear-filters-btn{height:26px;font-size:10.5px;padding:0 8px}
-}
-
-.filters-btn{
-  height:30px;padding:0 13px;border-radius:999px;flex-shrink:0;
-  background:var(--surface2);border:1px solid var(--border2);
-  color:var(--sub);font-size:12px;font-weight:700;
-  cursor:pointer;user-select:none;white-space:nowrap;
-  display:inline-flex;align-items:center;gap:6px;
-  transition:all .15s;
-}
-.filters-btn:hover{border-color:var(--accent);color:var(--text)}
-.filters-btn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-08,rgba(245,158,11,.08))}
-.filters-badge{
-  min-width:16px;height:16px;padding:0 4px;border-radius:999px;
-  background:var(--accent);color:#000;font-size:10px;font-weight:900;
-  display:inline-flex;align-items:center;justify-content:center;
-}
-
-/* Chips */
-.chip{
-  height:30px;padding:0 13px;border-radius:999px;flex-shrink:0;
-  background:transparent;border:1px solid var(--border2);
-  color:var(--sub);font-size:12px;font-weight:700;
-  cursor:pointer;user-select:none;white-space:nowrap;
-  display:inline-flex;align-items:center;gap:5px;
-  transition:all .15s;
-}
-.chip:hover{border-color:var(--accent);color:var(--text)}
-.chip.on{background:var(--accent);border-color:var(--accent);color:#000;font-weight:800}
-
-#chipFavs{flex-shrink:0;padding:0 11px}
-#chipFavs .fav-star{
-  font-size:13px;line-height:1;
-  background:var(--grad-accent);-webkit-background-clip:text;background-clip:text;color:transparent;
-  transition:filter .15s;
-}
-#chipFavs.on .fav-star{-webkit-text-fill-color:#2a1500;background:none;color:#2a1500}
-
-.chip .cn{
-  min-width:15px;height:15px;padding:0 4px;
-  border-radius:999px;background:var(--accent-15,rgba(245,158,11,.15));
-  color:var(--accent);font-size:9px;font-weight:900;
-  display:inline-flex;align-items:center;justify-content:center;
-}
-.chip.on .cn{background:rgba(0,0,0,.22);color:#2a1500}
-
-.sort-select{
-  height:30px;padding:0 24px 0 10px;border-radius:999px;flex-shrink:1;min-width:0;
-  background:var(--surface2);border:1px solid var(--border2);
-  color:var(--sub);font-size:12px;font-weight:600;
-  outline:none;cursor:pointer;-webkit-appearance:none;appearance:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5' viewBox='0 0 9 5'%3E%3Cpath d='M.5.5l4 4 4-4' stroke='%239499b0' stroke-width='1.3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 9px center;
-  transition:all .15s;
-}
-.sort-select:hover{border-color:var(--border2);color:var(--text);background:var(--surface)}
-/* Icon'd dropdown (page mode): pages icon on the left, no chevron — still a native select */
-.sel-ico{position:relative;display:inline-flex;flex-shrink:0;min-width:0}
-.sel-ico svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--sub)}
-.sel-ico .sort-select{padding:0 12px 0 30px;background-image:none;max-width:none}
-.sort-select:focus{border-color:var(--accent);color:var(--text)}
-
-.clear-filters-btn{
-  height:30px;padding:0 12px;border-radius:999px;flex-shrink:0;
-  background:transparent;border:1px solid var(--border2);
-  color:var(--sub);font-size:12px;font-weight:700;cursor:pointer;
-  transition:all .15s;
-}
-.clear-filters-btn:hover{border-color:var(--red);color:var(--red)}
-
-/* ━━━ FILTERS SHEET (simplified: search + tags + sort live in the strip) ━━━ */
-.fsheet-back{
-  position:fixed;inset:0;z-index:1000;
-  background:rgba(0,0,0,.65);display:none;
-  backdrop-filter:blur(3px);
-}
-.fsheet-back.open{display:block}
-.fsheet{
-  position:fixed;left:0;right:0;bottom:0;z-index:1001;
-  background:var(--surface);border-top:1px solid var(--border);
-  border-radius:20px 20px 0 0;
-  padding:16px 18px 22px;
-  display:none;flex-direction:column;
-  max-height:82dvh;
-  box-shadow:0 -16px 60px rgba(0,0,0,.6);
-  max-width:560px;margin:0 auto;
-  overscroll-behavior:contain;
-  overflow-x:hidden;
-  width:100%;
-}
-.fsheet.open{display:flex}
-@media(min-width:860px){
-  .fsheet{
-    left:auto;right:20px;bottom:auto;top:calc(var(--topH) + var(--filterH) + 8px);
-    border-radius:16px;border:1px solid var(--border);
-    width:380px;max-height:70dvh;
-    box-shadow:0 20px 60px rgba(0,0,0,.55);
-  }
-}
-.fsheet-handle{
-  width:40px;height:4px;border-radius:2px;
-  background:var(--border2);margin:0 auto 16px;flex-shrink:0;
-}
-@media(min-width:860px){.fsheet-handle{display:none}}
-.fsheet-head{
-  display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:14px;flex-shrink:0;
-}
-.fsheet-title{font-size:16px;font-weight:900}
-.fsheet-head-actions{display:flex;align-items:center;gap:10px}
-.fsheet-clear{
-  background:none;border:none;color:var(--sub);
-  font-size:12px;font-weight:700;cursor:pointer;padding:4px;
-}
-.fsheet-clear:hover{color:var(--red)}
-.fsheet-x{
-  width:28px;height:28px;border-radius:8px;flex-shrink:0;
-  background:var(--surface2);border:1px solid var(--border2);
-  color:var(--sub);font-size:13px;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  transition:all .15s;
-}
-.fsheet-x:hover{border-color:var(--accent);color:var(--text)}
-.fsheet-body{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;min-width:0;overscroll-behavior:contain}
-.fsheet-section{margin-bottom:18px}
-.fsheet-label{
-  font-size:11px;font-weight:800;color:var(--sub);
-  text-transform:uppercase;letter-spacing:.06em;margin-bottom:9px;
-}
-.fsheet-tagsearch{
-  width:100%;height:36px;border-radius:9px;margin-bottom:14px;flex-shrink:0;
-  background:var(--surface2);border:1px solid var(--border2);
-  color:var(--text);font-size:16px;padding:0 12px;outline:none;
-  -webkit-appearance:none;
-}
-.fsheet-tagsearch:focus{border-color:var(--accent)}
-.chip-wrap{display:flex;flex-wrap:wrap;gap:5px;min-width:0;max-width:100%}
-.chip-wrap .chip{height:26px;font-size:11px;padding:0 10px}
-.chip-x{margin-left:2px;font-weight:900;opacity:.7}
-.chip.selected-chip{background:var(--accent);border-color:var(--accent);color:#000;font-weight:800}
-.fsheet-empty{font-size:12px;color:var(--sub);padding:4px 0}
-.fsheet-done{
-  height:44px;border-radius:10px;border:none;flex-shrink:0;
-  background:var(--accent);color:#000;font-size:14px;font-weight:800;
-  cursor:pointer;margin-top:6px;transition:background .15s;
-}
-.fsheet-done:hover{background:var(--accent2)}
-
-/* ━━━ MAIN ━━━ */
-.main{max-width:var(--maxW);margin:0 auto;padding:20px 20px 60px}
-.grid-header{
-  display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:16px;
-}
-.grid-title{font-family:var(--font-display);font-size:17px;font-weight:600;letter-spacing:-.3px}
-.grid-count{font-size:12px;color:var(--sub);font-weight:600}
-
-/* ━━━ GRID ━━━ */
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(min-width:480px){.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
-@media(min-width:600px){.grid{grid-template-columns:repeat(3,1fr);gap:16px}}
-@media(min-width:860px){.grid{grid-template-columns:repeat(4,1fr);gap:20px}}
-@media(min-width:1100px){.grid{grid-template-columns:repeat(4,1fr);gap:22px}}
-@media(min-width:1300px){.grid{grid-template-columns:repeat(4,1fr)}}
-/* (grid-size toggle retired in the premium redesign — one considered layout) */
-/* Video-size toggle button (icon reflects current mode) */
-.gv-btn{display:inline-flex;align-items:center;justify-content:center;padding:0 11px;cursor:pointer;color:var(--sub);background-image:none}
-.gv-btn svg{width:18px;height:18px}
-.gv-btn:hover{color:var(--text)}
-
-/* ━━━ CARD ━━━ */
-.card{
-  position:relative;display:flex;flex-direction:column;
-  background:transparent;border:0;border-radius:0;overflow:visible;
-  transition:transform .22s cubic-bezier(.4,0,.2,1);
-  cursor:pointer;min-width:0;max-width:100%;
-}
-.card:hover{transform:translateY(-6px)}
-.card:active{transform:translateY(-2px)}
-
-.c-cover{
-  position:relative;overflow:hidden;
-  aspect-ratio:16/9;background:#0d1018;flex-shrink:0;
-  border-radius:14px;border:1px solid var(--border);
-  box-shadow:0 18px 40px -20px rgba(0,0,0,.8);
-  transition:border-color .2s,box-shadow .2s;
-}
-.card:hover .c-cover{
-  border-color:var(--accent-45,rgba(245,158,11,.5));
-  box-shadow:0 26px 52px -20px rgba(0,0,0,.92),0 0 0 1px var(--accent-10,rgba(245,158,11,.14));
-}
-.c-cover::after{
-  content:"";position:absolute;left:0;right:0;bottom:0;height:38%;
-  background:linear-gradient(180deg,transparent,rgba(6,7,11,.72));
-  pointer-events:none;z-index:1;
-}
-.c-img{
-  width:100%;height:100%;object-fit:cover;display:block;
-  transition:transform .4s cubic-bezier(.4,0,.2,1);
-}
-.card:hover .c-img{transform:scale(1.07)}
-
-/* Title — fixed 2-line height so every card's footer aligns */
-.c-title{
-  padding:11px 3px 0;
-  font-size:13px;font-weight:700;color:var(--text);line-height:1.32;
-  letter-spacing:.1px;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
-  overflow:hidden;
-  height:calc(11px + 2*13px*1.32);
-}
-
-/* Bookmark btn */
-.c-bk{
-  position:absolute;top:8px;right:8px;z-index:3;
-  width:28px;height:28px;border-radius:10px;
-  background:rgba(10,11,14,.7);border:1px solid rgba(255,255,255,.1);
-  display:flex;align-items:center;justify-content:center;
-  cursor:pointer;font-size:13px;
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  transition:all .15s;
-}
-.c-bk:hover{border-color:var(--accent)}
-.c-bk.on{border-color:var(--accent);background:var(--accent-15,rgba(245,158,11,.18));color:var(--accent)}
-
-.c-new{
-  position:absolute;top:8px;left:8px;z-index:3;
-  height:20px;padding:0 8px;border-radius:7px;
-  font-size:9px;font-weight:900;letter-spacing:.4px;
-  display:flex;align-items:center;
-  box-shadow:0 2px 8px rgba(0,0,0,.4);
-}
-.c-new.badge-new{background:var(--grad-accent);color:#2a1500}
-.c-new.badge-hot{background:linear-gradient(120deg,#ff6b8b,#ff2d55);color:#fff}
-
-/* Duration chip on the cover (Aurora — was the page-count chip on the comic site) */
-.c-dur{
-  position:absolute;bottom:8px;right:8px;z-index:2;
-  height:20px;padding:0 8px;border-radius:7px;
-  background:rgba(10,11,14,.72);border:1px solid rgba(255,255,255,.08);
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  color:#dfe3ee;font-size:9.5px;font-weight:800;
-  display:flex;align-items:center;gap:4px;
-}
-.c-dur svg{width:10px;height:10px;fill:currentColor;stroke:none;opacity:.85}
-
-/* HD quality badge (rule34video DNA) — bottom-left, amber-tinted */
-.c-hd{
-  position:absolute;bottom:8px;left:8px;z-index:2;
-  height:21px;padding:0 8px;border-radius:6px;
-  background:var(--grad-accent);color:#241a08;
-  font-size:9.5px;font-weight:900;letter-spacing:.5px;
-  display:flex;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35);
-}
-/* Center play button — appears on hover (tube-site signature) */
-.c-play{
-  position:absolute;inset:0;z-index:2;display:grid;place-items:center;
-  opacity:0;transition:opacity .2s;pointer-events:none;
-}
-.card:hover .c-play{opacity:1}
-.c-play span{
-  width:50px;height:50px;border-radius:50%;
-  background:var(--grad-accent);display:grid;place-items:center;
-  box-shadow:0 8px 26px rgba(0,0,0,.55);
-  transform:scale(.82);transition:transform .2s;
-}
-.card:hover .c-play span{transform:scale(1)}
-.c-play svg{width:20px;height:20px;fill:#241a08;margin-left:2px}
-
-/* Card footer */
-.c-foot{
-  padding:8px 3px 2px;
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  min-height:24px;
-}
-.c-views{
-  display:inline-flex;align-items:center;gap:5px;flex-shrink:0;
-  font-size:11px;font-weight:700;color:var(--sub);
-}
-.c-views .c-ico{opacity:.6}
-.c-ico{
-  width:11px;height:11px;flex-shrink:0;
-  fill:none;stroke:currentColor;stroke-width:2;
-  stroke-linecap:round;stroke-linejoin:round;
-  opacity:.8;transition:stroke .2s,opacity .2s;
-}
-.card:hover .c-ico{opacity:1;stroke:var(--accent)}
-.c-tag1{
-  font-size:10px;font-weight:700;
-  background:var(--grad-accent);-webkit-background-clip:text;background-clip:text;color:transparent;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;
-}
-.c-tag1.c-by{font-weight:800}
-.c-tag1.c-by::before{content:"@";opacity:.7}
-
-/* ━━━ PREMIUM SECTION HEADER ━━━ */
-.disc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:4px 0 20px}
-.disc-eyebrow{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
-.disc-eyebrow::before{content:"";width:24px;height:2px;border-radius:2px;background:var(--grad-accent)}
-.disc-title{font-family:var(--font-display);font-size:34px;font-weight:600;letter-spacing:-.5px;line-height:1.02;margin:0}
-.disc-title .thin{color:var(--sub);font-weight:500}
-.head-ctl{display:flex;align-items:center;gap:8px;flex-shrink:0}
-@media(max-width:600px){.disc-title{font-size:26px}.disc-head{margin-bottom:16px}}
-
-/* ━━━ TOP ARTISTS RAIL ━━━ */
-.artists-rail{margin:2px 0 20px}
-.rail-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
-.rail-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900;letter-spacing:-.2px}
-.rail-title svg{width:17px;height:17px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.rail-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.rail-scroll::-webkit-scrollbar{display:none}
-.artist-tile{
-  flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:7px;
-  width:78px;text-decoration:none;cursor:pointer;
-}
-.artist-av{
-  width:64px;height:64px;border-radius:50%;
-  display:grid;place-items:center;
-  font-size:24px;font-weight:900;color:#2a1500;
-  background:var(--grad-accent,linear-gradient(135deg,#ffce54,var(--accent) 55%,#c07c08));
-  box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent-40,rgba(245,158,11,.4)),0 8px 18px -8px rgba(245,158,11,.5);
-  transition:transform .15s,box-shadow .15s;
-}
-.artist-tile:hover .artist-av{transform:translateY(-2px);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent),0 12px 22px -8px rgba(245,158,11,.7)}
-.artist-name{
-  font-size:11px;font-weight:800;text-align:center;line-height:1.2;max-width:100%;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  background:var(--grad-accent);-webkit-background-clip:text;background-clip:text;color:transparent;
-}
-.artist-count{font-size:10px;font-weight:700;color:var(--sub,#8891a8)}
-
-/* ━━━ SORT TABS (rule34video-style) ━━━ */
-.sort-tabs{display:flex;gap:6px;flex-wrap:wrap}
-.sort-tab{
-  height:32px;padding:0 15px;border-radius:999px;
-  background:rgba(255,255,255,.04);border:1px solid var(--border,#1e222e);
-  color:var(--sub,#8891a8);font-size:12.5px;font-weight:800;cursor:pointer;
-  transition:all .15s;
-}
-.sort-tab:hover{border-color:#3a4055;color:var(--text)}
-.sort-tab.on{
-  background:var(--grad-accent,linear-gradient(135deg,#ffce54,var(--accent) 55%,#c07c08));
-  border:none;color:#2a1500;
-  box-shadow:0 6px 16px -8px var(--accent-45,rgba(245,158,11,.6));
-}
-/* Sort tabs replace the old Sort dropdown; the Pages/Scroll dropdown is a comic-site
-   leftover (irrelevant to video). Both hidden — kept in DOM only so their JS is inert. */
-#sortSel,.filter-inner .sel-ico{display:none!important}
-
-/* ━━━ CATEGORIES BAR ━━━ */
-.cats-bar{margin:0 0 16px}
-.cats-bar .rail-title{margin-bottom:9px}
-.cats-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:5px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.cats-scroll::-webkit-scrollbar{display:none}
-.cat-chip{
-  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;
-  background:var(--surface,#111318);border:1px solid var(--border2,#262b3a);
-  color:var(--text);font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;
-  transition:all .15s;
-}
-.cat-chip:hover{border-color:var(--accent);transform:translateY(-1px)}
-.cat-chip .cc-n{font-size:10px;font-weight:700;color:var(--sub,#8891a8)}
-
-/* ━━━ SKELETON ━━━ */
-.sk{background:transparent;border:0;overflow:visible}
-.sk .sk-c{border-radius:14px;border:1px solid var(--border);box-shadow:0 18px 40px -20px rgba(0,0,0,.8)}
-.sk .sk-b{padding:10px 3px 0}
-.sk-c{
-  aspect-ratio:16/9;
-  background:linear-gradient(110deg,var(--surface) 30%,var(--surface2) 50%,var(--surface) 70%);
-  background-size:200% 100%;animation:sh 1.5s ease infinite;
-}
-.sk-b{padding:8px}
-.sk-l{
-  height:8px;border-radius:4px;margin-bottom:6px;
-  background:linear-gradient(110deg,var(--surface2) 30%,var(--border2) 50%,var(--surface2) 70%);
-  background-size:200% 100%;animation:sh 1.5s ease infinite;
-}
-.sk-l.s{width:55%}
-@keyframes sh{to{background-position:-200% 0}}
-
-/* ━━━ STATES ━━━ */
-.state-box{
-  grid-column:1/-1;padding:60px 20px;text-align:center;
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
-}
-.state-ico{font-size:38px;margin-bottom:14px}
-.state-t{font-size:17px;font-weight:800;margin-bottom:6px}
-.state-s{font-size:13px;color:var(--sub);margin-bottom:20px}
-.state-btn{
-  height:38px;padding:0 20px;border-radius:9px;
-  background:var(--accent);color:#000;font-size:13px;font-weight:800;
-  border:none;cursor:pointer;transition:background .15s;
-}
-.state-btn:hover{background:var(--accent2)}
-
-/* ━━━ IN-FEED AD CARD (blended, hdporncomics-style) ━━━
-   Ads blend INTO the video grid as cards: same surface, border, radius and shadow as a
-   video card, spanning 2 grid cells so the native/banner has room (on the 2-col mobile
-   grid that's full width). A small "Sponsored" label keeps it honest.
-   NOTE: slots only get created when window.ADS_ENABLED is true (off for launch). */
-/* ━━━ IN-FEED AD CARD ━━━
-   Blends into the grid as a single CARD (not a wide breakout row). Takes exactly one
-   grid cell on desktop (4-col) and tablet (3-col), spans 2 on mobile (2-col) so the
-   300×250 banner fits comfortably. The ExoClick ad renders centered inside; the cell
-   keeps the same aspect as a video card so the grid rhythm stays even. */
-.ad-card{
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:var(--r);
-  position:relative;overflow:hidden;
-  min-height:230px;
-  padding:26px 8px 8px !important;
-  display:flex !important;align-items:center;justify-content:center;
-}
-.ad-card::before{
-  content:"Sponsored";
-  position:absolute;top:7px;left:10px;z-index:3;
-  font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
-  color:var(--sub);opacity:.6;pointer-events:none;
-}
-.ad-card ins,.ad-card iframe,.ad-card > div{max-width:100%!important}
-.ad-card:empty{display:none!important}
-/* Mobile: 2-col grid — let the ad span both columns so 300×250 isn't squished. */
-@media(max-width:599px){ .ad-card{grid-column:1 / -1 !important} }
-/* Legacy class — alias ad-row to ad-card so existing JS doesn't break. */
-.ad-row{
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:var(--r);
-  position:relative;overflow:hidden;
-  min-height:230px;
-  padding:26px 8px 8px !important;
-  display:flex !important;align-items:center;justify-content:center;
-}
-.ad-row::before{
-  content:"Sponsored";
-  position:absolute;top:7px;left:10px;z-index:3;
-  font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
-  color:var(--sub);opacity:.6;pointer-events:none;
-}
-.ad-row ins,.ad-row iframe,.ad-row > div{max-width:100%!important}
-.ad-row:empty{display:none!important}
-@media(max-width:599px){ .ad-row{grid-column:1 / -1 !important} }
-/* Hide only truly-empty rows (pre-injection). :empty still matches despite ::before
-   (generated content isn't a child node), so unfilled slots collapse instead of showing
-   an empty Sponsored card. */
-.ad-row:empty{display:none}
-
-/* ━━━ PAGINATION ━━━ */
-.pag{
-  grid-column:1/-1;display:flex;align-items:center;
-  justify-content:center;gap:5px;padding:28px 0 8px;flex-wrap:wrap;
-}
-.pg{
-  min-width:34px;height:34px;padding:0 8px;border-radius:8px;
-  border:1px solid var(--border2);background:var(--surface2);color:var(--sub);
-  font-size:12px;font-weight:700;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  transition:all .15s;user-select:none;
-}
-.pg:hover{border-color:var(--accent);color:var(--text)}
-.pg.on{background:var(--accent);border-color:var(--accent);color:#000;font-weight:800}
-.pg:disabled{opacity:.25;cursor:default;pointer-events:none}
-.pg-dots{width:28px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px}
-.pag-goto{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
-.pag-goto input{
-  width:90px;height:34px;border-radius:8px;text-align:center;
-  background:var(--surface2);border:1px solid var(--border2);
-  color:var(--text);font-size:16px;outline:none;-webkit-appearance:none;
-}
-.pag-goto input:focus{border-color:var(--accent)}
-.pag-goto button{
-  height:34px;padding:0 16px;border-radius:8px;
-  background:var(--accent);color:#000;border:none;
-  font-size:12px;font-weight:800;cursor:pointer;transition:background .15s;
-}
-.pag-goto button:hover{background:var(--accent2)}
-.scroll-sentinel{height:1px}
-
-/* Footer links */
-.foot-links{
-  max-width:var(--maxW);margin:0 auto;padding:0 20px 40px;
-  display:flex;gap:16px;justify-content:center;
-  font-size:11px;color:var(--sub);font-weight:600;
-}
-.foot-links a:hover{color:var(--text)}
-/* ══════════ CLEAN REDESIGN — match the UI concept ══════════ */
-/* wider, centered search */
-.search-wrap{flex:1;max-width:560px;margin:0 auto}
-@media(max-width:760px){.search-wrap{max-width:none;margin:0}}
-/* ONE clean control row (replaces the old 3 stacked bars) */
-.ctl{display:flex;align-items:center;gap:11px;margin:2px 0 4px;flex-wrap:wrap}
-/* sort tabs → segmented control */
-.sort-tabs{display:inline-flex;gap:3px;background:var(--surface,#12141a);border:1px solid var(--border,#242835);border-radius:12px;padding:4px}
-.sort-tab{height:auto;padding:8px 15px;border-radius:9px;border:none;background:none;font-size:13px;font-weight:700;color:var(--sub,#8b93a7);cursor:pointer;transition:color .12s,background .12s}
-.sort-tab:hover{color:var(--text);background:transparent}
-.sort-tab.on{background:var(--surface2,#1e222c);color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
-/* filters button */
-.fbtn{display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 15px;border-radius:12px;background:var(--surface,#12141a);border:1px solid var(--border,#242835);font-size:13px;font-weight:700;color:var(--sub,#8b93a7);cursor:pointer;transition:all .12s}
-.fbtn:hover{border-color:var(--border2);background:var(--surface2);color:var(--text)}
-.fbtn.on{border-color:var(--accent);color:var(--accent)}
-.fbtn .filters-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#221200;font-size:11px;font-weight:900}
-/* video count — retired from the control row (lives in the search placeholder now);
-   the element stays hidden because JS still writes to it */
-.count{display:none}
-/* category chips — clean pills, no label */
-.cats{display:flex;gap:8px;overflow-x:auto;margin:14px 0 20px;padding-bottom:2px;scrollbar-width:none}
-.cats::-webkit-scrollbar{display:none}
-.cat-chip{flex-shrink:0;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:999px;background:var(--surface,#12141a);border:1px solid var(--border,#242835);font-size:12.5px;font-weight:700;color:#c8c4cf;text-transform:capitalize;white-space:nowrap;text-decoration:none;transition:border-color .12s,color .12s,background .12s}
-.cat-chip:hover{border-color:var(--border2);background:var(--surface2);color:var(--text);transform:none}
-.cat-chip .cc-n{font-size:11px;font-weight:800;color:var(--dim,#5b6373);font-variant-numeric:tabular-nums}
-.cat-chip.on{background:var(--grad-accent);border-color:transparent;color:#241a08}
-.cat-chip.on .cc-n{color:#241a08;opacity:.6}
-/* ── mobile: same premium language, stacked ── */
-@media(max-width:600px){
-  .disc-head{flex-direction:column;align-items:stretch;gap:13px}
-  .head-ctl{width:100%}
-  .sort-tabs{flex:1;justify-content:space-between;padding:3px}
-  .sort-tab{flex:1;text-align:center;padding:9px 4px;font-size:12.5px}
-  .fbtn{padding:0 13px;font-size:12.5px}
-  .cats{margin:0 0 18px;gap:7px}
-  .cat-chip{height:32px;padding:0 12px;font-size:12px}
-}
-
-/* ── BRAND LOCKUP ────────────────────────────────────────────────────────────
-   The mark used to be 34<span>Vault</span><span>Video</span>, which put BOTH
-   words in the amber gradient — so it read as one invented word, "34VaultVideo",
-   and the actual brand disappeared. Now it matches 34vault.com exactly (34 +
-   amber Vault) with VIDEO demoted to a product chip beside it. Same mark, two
-   properties. Clash Display now that the font actually loads.
-   ──────────────────────────────────────────────────────────────────────────── */
-.brand{display:inline-flex;align-items:center;gap:7px}
-.brand-tag{
-  font-family:var(--font-ui,system-ui),sans-serif;font-style:normal;
-  font-size:9px;font-weight:900;letter-spacing:1.4px;
-  padding:3px 6px;border-radius:5px;line-height:1;
-  background:var(--grad-accent);color:#241a08;
-  position:relative;top:1px;
-}
-@media(max-width:380px){.brand-tag{display:none}}
-
-/* Header: a 1px amber hairline under the bar — the same signal the comic site's
-   accent gives, so both properties read as one brand at a glance. */
-.topbar{position:relative}
-.topbar::after{
-  content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(245,158,11,.55) 22%,rgba(245,158,11,.55) 78%,transparent);
-}
-
-/* Card meta: freshness always, views only when there are any, and the leading tag
-   as a chip on the artwork — so a card says what it is, how fresh and how popular
-   instead of just "0 views". */
-.c-meta2{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
-.c-when{font-size:10.5px;font-weight:700;color:var(--sub);opacity:.85;white-space:nowrap}
-.c-tagchip{
-  position:absolute;left:7px;bottom:7px;z-index:2;max-width:62%;
-  padding:2px 7px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:.2px;
-  background:rgba(8,9,12,.78);backdrop-filter:blur(4px);color:#dfe4ee;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize;
-}
-</style>
+<link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/base.css?v=1" />
+<link rel="stylesheet" href="/ui.css?v=1" />
 </head>
-<body><noscript><div style="padding:40px 20px;text-align:center;font-family:sans-serif;color:#f0f0f0;background:#0a0b0e;min-height:100vh"><h1>34VaultVideo</h1><p style="margin-top:16px;color:#8b8fa8">This site requires JavaScript to function. Please enable JavaScript in your browser settings.</p></div></noscript>
+<body><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
+<div id="siteHeader"></div>
+<script src="/site.js?v=1"></script>
 
-<!-- ━━━ TOPBAR ━━━ -->
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand" onclick="location.href='index.html'">34<span>Vault</span><i class="brand-tag">VIDEO</i></div>
-
-    <div class="nav-pills">
-      <button class="nav-pill on" onclick="location.href='index.html'">Videos</button>
-      <button class="nav-pill" onclick="location.href='artists.html'">Artists</button>
-      <button class="nav-pill" onclick="location.href='upload.html'">Upload</button>
-      <button class="nav-pill" onclick="location.href='request.html'">Requests</button>
-      <button class="nav-pill" onclick="location.href='https://34vault.com/'">Comics</button>
-    </div>
-
-    <div class="search-wrap">
-      <span class="search-icon">🔍</span>
-      <input class="search-input" id="searchInput" placeholder="Search videos" autocomplete="off" />
-      <button class="search-x" id="searchX" type="button">✕</button>
-      <div class="sugg" id="sugg"></div>
-    </div>
-
-    <div class="bell" id="bellBtn" style="display:none" role="button" aria-label="Notifications">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-      <span class="bell-n" id="bellN" style="display:none">0</span>
-      <div class="bell-panel" id="bellPanel"></div>
-    </div>
-    <div class="acct" id="acct">
-      <button class="avatar-btn" id="avatarBtn" title="Account" type="button" aria-haspopup="true">V</button>
-      <div class="acct-menu" id="acctMenu" role="menu"></div>
-    </div>
-  </div>
-</header>
-
-<!-- Legacy controls kept hidden — the JS still references these ids. The visible
-     controls now live in the clean control row inside <main>. Saved moved to the
-     account menu; page-mode + sort-dropdown are hidden (sort tabs drive sorting). -->
-<div style="display:none" aria-hidden="true">
-  <select id="sortSel"><option value="new">Newest</option><option value="views">Most Viewed</option><option value="longest">Longest</option></select>
+<!-- Old controls the script still reads; nothing visible. -->
+<div hidden>
+  <select id="sortSel"><option value="new">Newest</option><option value="views">Most viewed</option><option value="longest">Longest</option></select>
   <select id="modeSel"><option value="pages">Pages</option><option value="scroll">Scroll</option></select>
   <div id="chipFavs"><span id="favCt">0</span></div>
+  <div id="gridTitle"></div><span id="gridCount"></span>
 </div>
 
-<!-- ━━━ FILTERS SHEET (simplified: tag search + tag chips only) ━━━ -->
 <div class="fsheet-back" id="fsheetBack"></div>
-<div class="fsheet" id="fsheet">
-  <div class="fsheet-handle"></div>
+<div class="fsheet" id="fsheet" role="dialog" aria-label="Filters">
   <div class="fsheet-head">
     <div class="fsheet-title">Filters</div>
-    <div class="fsheet-head-actions">
-      <button class="fsheet-clear" id="fsheetClear" type="button">Clear all</button>
-      <button class="fsheet-x" id="fsheetX" type="button" aria-label="Close">✕</button>
-    </div>
+    <button class="fsheet-clear" id="fsheetClear" type="button">Clear all</button>
+    <button id="fsheetX" type="button" hidden>Close</button>
   </div>
-  <input class="fsheet-tagsearch" id="filterSearchInput" placeholder="Search tags…" autocomplete="off" />
   <div class="fsheet-body">
     <div class="fsheet-section">
-      <div class="fsheet-label">Duration</div>
+      <div class="fsheet-label">Length</div>
       <div class="chip-wrap" id="durChips">
         <button type="button" class="chip on" data-dur="">Any</button>
         <button type="button" class="chip" data-dur="s">Under 5 min</button>
-        <button type="button" class="chip" data-dur="m">5–20 min</button>
+        <button type="button" class="chip" data-dur="m">5 to 20 min</button>
         <button type="button" class="chip" data-dur="l">Over 20 min</button>
       </div>
     </div>
@@ -933,81 +74,64 @@ button{font-family:inherit}
       <div class="fsheet-label">Added</div>
       <div class="chip-wrap" id="dateChips">
         <button type="button" class="chip on" data-days="">Any time</button>
-        <button type="button" class="chip" data-days="1">Past 24 hours</button>
-        <button type="button" class="chip" data-days="7">Past week</button>
-        <button type="button" class="chip" data-days="30">Past month</button>
-        <button type="button" class="chip" data-days="365">Past year</button>
+        <button type="button" class="chip" data-days="1">Today</button>
+        <button type="button" class="chip" data-days="7">This week</button>
+        <button type="button" class="chip" data-days="30">This month</button>
+        <button type="button" class="chip" data-days="365">This year</button>
       </div>
-    </div>
-    <div class="fsheet-section">
-      <div class="fsheet-label">Blocked tags</div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <input class="fsheet-tagsearch" id="blockInput" placeholder="Never show this tag…" autocomplete="off" style="margin:0;flex:1" />
-        <button type="button" class="chip" id="blockAdd">Block</button>
-      </div>
-      <div class="chip-wrap" id="blockedChips" style="margin-top:10px"></div>
     </div>
     <div class="fsheet-section" id="selectedSection" style="display:none">
-      <div class="fsheet-label">Selected</div>
+      <div class="fsheet-label">Showing only</div>
       <div class="chip-wrap" id="selectedChips"></div>
     </div>
     <div class="fsheet-section" id="tagSection">
       <div class="fsheet-label">Tags</div>
+      <input class="fsheet-tagsearch" id="filterSearchInput" placeholder="Find a tag" aria-label="Find a tag" autocomplete="off" />
       <div class="chip-wrap" id="tagChips"></div>
-      <div class="fsheet-empty" id="tagChipsEmpty" style="display:none">No tags match.</div>
+      <div class="fsheet-empty" id="tagChipsEmpty" style="display:none">No tag by that name.</div>
+    </div>
+    <div class="fsheet-section">
+      <div class="fsheet-label">Never show me</div>
+      <div style="display:flex;gap:8px">
+        <input class="fsheet-tagsearch" id="blockInput" placeholder="Tag to hide" aria-label="Tag to hide" autocomplete="off" style="flex:1;min-width:0" />
+        <button type="button" class="chip" id="blockAdd" style="height:44px">Hide</button>
+      </div>
+      <div class="chip-wrap" id="blockedChips"></div>
     </div>
   </div>
-  <button class="fsheet-done" id="fsheetDone" type="button">Show Results</button>
+  <button class="btn primary" id="fsheetDone" type="button">Show videos</button>
 </div>
 
-<!-- ━━━ MAIN ━━━ -->
 <main class="main">
-  <!-- Artist channel header (shown on ?artist= views, YouTube-style) -->
   <div class="ah" id="artistHead"></div>
-  <!-- Categories bar — top tags as quick chips; hidden until populated
-       (Top Artists rail removed from the homepage: low signal + no rating data;
-        artist credits still appear on cards/watch, and the /artists page remains) -->
-  <div class="disc-head">
-    <div class="disc-titles">
-      <h1 class="disc-title" id="pageTitle">Latest videos</h1>
+  <div class="lib-head">
+    <div class="lib-titles">
+      <h1 class="lib-title" id="pageTitle">Latest videos</h1>
+      <p class="lib-sub" id="pageSub" hidden></p>
     </div>
-    <div class="head-ctl">
+    <div class="lib-ctl">
       <div class="sort-tabs" id="sortTabs">
         <button class="sort-tab on" data-sort="new" type="button" onclick="setSort('new')">Latest</button>
         <button class="sort-tab" data-sort="views" type="button" onclick="setSort('views')">Most viewed</button>
         <button class="sort-tab" data-sort="longest" type="button" onclick="setSort('longest')">Longest</button>
-        <button class="sort-tab" data-sort="random" type="button" onclick="setSort('random')">Random</button>
       </div>
-      <button class="fbtn" id="filtersBtn" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg> Filters
-        <span class="filters-badge" id="filtersBadge" style="display:none">0</span>
-      </button>
+      <button class="gv-btn" id="gridViewBtn" type="button" aria-label="Change thumbnail size"></button>
+      <button class="fbtn" id="filtersBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span class="t">Filters</span><span class="filters-badge" id="filtersBadge" style="display:none">0</span></button>
     </div>
   </div>
-  <span class="count" id="gridCount" aria-hidden="true"></span>
-  <div class="cats" id="catsBar" style="display:none">
-    <div class="cats-scroll" id="catsRow"></div>
-  </div>
-  <div class="grid-title" id="gridTitle" style="display:none"></div>
-  <div class="grid" id="grid">
-    <div class="sk"><div class="sk-c"></div><div class="sk-b"><div class="sk-l"></div><div class="sk-l s"></div></div></div>
-    <div class="sk"><div class="sk-c"></div><div class="sk-b"><div class="sk-l"></div><div class="sk-l s"></div></div></div>
-    <div class="sk"><div class="sk-c"></div><div class="sk-b"><div class="sk-l"></div><div class="sk-l s"></div></div></div>
-    <div class="sk"><div class="sk-c"></div><div class="sk-b"><div class="sk-l"></div><div class="sk-l s"></div></div></div>
-    <div class="sk"><div class="sk-c"></div><div class="sk-b"><div class="sk-l"></div><div class="sk-l s"></div></div></div>
-    <div class="sk"><div class="sk-c"></div><div class="sk-b"><div class="sk-l"></div><div class="sk-l s"></div></div></div>
-  </div>
+  <div class="cats" id="catsBar" style="display:none"><div class="cats-scroll" id="catsRow"></div></div>
+  <div class="grid" id="grid"><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div></div>
   <div class="pag" id="pagArea"></div>
   <div class="scroll-sentinel" id="scrollSentinel"></div>
 </main>
 
-<div class="foot-links">
-  <a href="policy.html">Terms &amp; Privacy</a>
-  <a href="contact.html">Contact</a>
+<footer class="foot-links">
   <a href="upload.html">Upload</a>
   <a href="request.html">Request a video</a>
-  <a href="https://34vault.com/" rel="noopener">34Vault Comics</a>
-</div>
+  <a href="contact.html">Contact</a>
+  <a href="policy.html">Terms and privacy</a>
+  <a href="https://34vault.com/" rel="noopener">34Vault comics</a>
+</footer>
 
 <script>
 window.ADS_ENABLED = true; // ExoClick zones for 34vaultvideo.com are live (site id 1108842) — see AD_CONFIG in ads.js.
@@ -1039,12 +163,13 @@ let total=0, offset=0, loading=false, done=false, _qToken=0;
 // (verified). Only ~0.5% of the 300k catalog is mirrored to our R2, so CDN-first meant
 // nearly every grid image 404'd → slow API-proxy round-trip. Source-first fixes that.
 // __thumbFall cascades source → our CDN mirror → API proxy (mirrors on first hit) → blank.
+const THUMB_HOST=window.__PREVIEW__?"https://34vaultvideo.com":"";
 const CDN_THUMBS="https://cdn.34vault.com/thumbs";
 window.__NOTHUMB="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22180%22%3E%3Crect fill=%22%230d1018%22 width=%22320%22 height=%22180%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%231a1e2a%22 font-size=%2214%22 font-family=%22sans-serif%22%3ENo Thumb%3C/text%3E%3C/svg%3E";
 window.__thumbFall=function(img,sid){
   var stage=img.dataset.p||"0";
   // If we built a /thumb/ URL, try other frame numbers (1→3→2) before giving up
-  if(/^\/thumb\//.test(img.src)){
+  if(/\/thumb\/\d/.test(img.src)){
     var m=img.src.match(/\/(\d+)\.jpg$/);
     if(m){
       var n=+m[1];
@@ -1066,12 +191,12 @@ function thumbSrc(v){
   // Empty or missing thumbUrl: build it from sourceId (rule34video pattern)
   if(!url && v.sourceId && /^\d+$/.test(v.sourceId)){
     var sid=+v.sourceId, folder=Math.floor(sid/1000)*1000;
-    url='/thumb/'+folder+'/'+sid+'/336x189/1.jpg';
+    url=THUMB_HOST+'/thumb/'+folder+'/'+sid+'/336x189/1.jpg';
   }
   if(!url) url = v.sourceId ? CDN_THUMBS+"/"+v.sourceId+".jpg" : window.__NOTHUMB;
   // Proxy rule34video thumbnails through Cloudflare cache for speed
   if(url && url.indexOf('rule34video.com/contents/videos_screenshots/')>-1){
-    url = '/thumb/' + url.split('videos_screenshots/')[1];
+    url = THUMB_HOST+'/thumb/' + url.split('videos_screenshots/')[1];
   }
   return url;
 }
@@ -1093,10 +218,10 @@ const grid       = document.getElementById("grid");
 // Grid-size toggle RETIRED in the premium redesign (one considered layout) — the g1
 // CSS is gone and any stored preference is ignored so everyone sees the same grid.
 const gridViewBtn = document.getElementById("gridViewBtn"); // null now; guards below keep this inert
-let gridMode = "2";
+let gridMode = "2"; try{ if(localStorage.getItem("videoGridMode_v1")==="1") gridMode="1"; }catch(e){}
 const GV_ICON_GRID  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
-const GV_ICON_LARGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg>';
-function applyGridMode(){ grid.classList.toggle("g1", gridMode === "1"); if(gridViewBtn) gridViewBtn.innerHTML = (gridMode === "1" ? GV_ICON_LARGE : GV_ICON_GRID); }
+const GV_ICON_LARGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="14" width="17" height="7" rx="1.5"/></svg>';
+function applyGridMode(){ grid.classList.toggle("g1", gridMode === "1"); if(gridViewBtn) gridViewBtn.innerHTML = (gridMode === "1" ? GV_ICON_GRID : GV_ICON_LARGE); }
 if(gridViewBtn) gridViewBtn.addEventListener("click", function(){ gridMode = (gridMode === "1" ? "2" : "1"); try { localStorage.setItem("videoGridMode_v1", gridMode); } catch(e){} applyGridMode(); });
 applyGridMode();
 const srch       = document.getElementById("searchInput");
@@ -1148,46 +273,6 @@ const getFavs=()=>{ try{ return new Set(JSON.parse(localStorage.getItem(K_FAV)||
 const setFavs=s=>{ try{ localStorage.setItem(K_FAV,JSON.stringify([...s])); }catch{} updFavCt(); };
 const updFavCt=()=>{ favCt.textContent=String(getFavs().size); };
 
-// Account menu — reads the shared 34vault account (cookie on api.34vault.com).
-// Profile/Settings/Login live on the main site (same account); Saved is local here.
-(function(){
-  var btn=document.getElementById("avatarBtn"), menu=document.getElementById("acctMenu");
-  if(!btn||!menu) return;
-  var MAIN="https://34vault.com";
-  function toggle(v){ menu.classList.toggle("open", v===undefined ? !menu.classList.contains("open") : v); }
-  btn.addEventListener("click",function(e){ e.stopPropagation(); toggle(); });
-  document.addEventListener("click",function(){ toggle(false); });
-  menu.addEventListener("click",function(e){ e.stopPropagation(); });
-  fetch(`${API}/api/me`,{credentials:"include"}).then(function(r){ return r.ok?r.json():null; }).then(function(me){
-    if(me){
-      var initial=(me.displayName||"V").charAt(0).toUpperCase();
-      var avHtml = me.avatarUrl ? `<img src="${esc(me.avatarUrl)}" alt="">` : initial;
-      var isStaff = me.role==="OWNER"||me.role==="ADMIN";
-      btn.innerHTML = avHtml;
-      menu.innerHTML =
-        `<div class="acct-head"><div class="av">${avHtml}</div><div><div class="acct-name">${esc(me.displayName||"You")}</div><div class="acct-sub">${isStaff?esc(me.role)+" · 34Vault account":"34Vault account"}</div></div></div>`+
-        `<a class="acct-item" href="profile.html"><span class="mi">&#128100;</span> Profile</a>`+
-        `<a class="acct-item" href="upload.html"><span class="mi">&#127909;</span> Upload</a>`+
-        `<div class="acct-item" id="acctSaved"><span class="mi">&#9733;</span> Saved</div>`+
-        (isStaff?`<a class="acct-item" href="admin.html"><span class="mi">&#128737;</span> Admin</a>`:"")+
-        `<a class="acct-item" href="${MAIN}/settings.html"><span class="mi">&#9881;</span> Settings</a>`+
-        `<div class="acct-item danger" id="acctLogout"><span class="mi">&#9099;</span> Log out</div>`;
-      var s=document.getElementById("acctSaved");
-      if(s) s.onclick=function(){ toggle(false); var c=document.getElementById("chipFavs"); if(c) c.click(); };
-      var lo=document.getElementById("acctLogout");
-      if(lo) lo.onclick=function(){ if(window.__clearAuthToken) window.__clearAuthToken(); fetch(`${API}/api/auth/logout`,{method:"POST",credentials:"include"}).catch(function(){}).then(function(){ location.reload(); }); };
-    } else {
-      btn.textContent="V";
-      menu.innerHTML =
-        `<a class="acct-item" href="auth.html"><span class="mi">&#8594;</span> Log in</a>`+
-        `<a class="acct-item" href="auth.html"><span class="mi">&#43;</span> Sign up</a>`;
-    }
-  }).catch(function(){
-    btn.textContent="V";
-    menu.innerHTML = `<a class="acct-item" href="auth.html"><span class="mi">&#8594;</span> Log in</a>`;
-  });
-})();
-
 async function load(){
   try{ const m=localStorage.getItem(K_PMODE); if(m==="pages"||m==="scroll") pageMode=m; }catch{}
   modeSel.value=pageMode;
@@ -1223,7 +308,7 @@ function buildVideosUrl(off){
 }
 
 function showLoadError(){
-  grid.innerHTML=`<div class="state-box"><div class="state-ico">⚠️</div><div class="state-t">Couldn't load</div><div class="state-s">Check connection and try again.</div><button class="state-btn" onclick="location.reload()">Retry</button></div>`;
+  grid.innerHTML=`<div class="state-box"><div class="state-t">The videos didn't load</div><div class="state-s">Check your connection, then try again.</div><button class="btn primary" onclick="location.reload()">Try again</button></div>`;
 }
 
 // Reset paging and load the first page (or the current page, in pages-mode).
@@ -1233,19 +318,19 @@ async function runQuery(reset){
     all=[]; offset=0; done=false;
     // NOTE: do NOT reset `page` here — pagination sets it before calling. apply()
     // (filter/sort/search) resets page to 1 itself.
-    grid.innerHTML=new Array(12).fill('<div class="sk"><div class="sk-c"></div><div class="sk-b"><div class="sk-l"></div><div class="sk-l s"></div></div></div>').join("");
+    grid.innerHTML=new Array(12).fill('<div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div>').join("");
     pagArea.innerHTML=""; scrollSentinel.style.display="none";
   }
   // "Saved" = client-side favorites → fetch by slug, sort + show client-side.
   if(favOnly){
     const favs=[...getFavs()];
-    if(!favs.length){ all=[]; total=0; done=true; if(token===_qToken){ render(); gridCount.textContent="0 videos"; } return; }
+    if(!favs.length){ all=[]; total=0; done=true; if(token===_qToken){ render(); updateHeaderLabels(); } return; }
     try{
       const r=await fetch(`${API}/api/videos/by-slugs?slugs=${encodeURIComponent(favs.join(","))}`);
       const d=await r.json(); let vids=Array.isArray(d.videos)?d.videos:[];
       if(token!==_qToken) return;
       all=sortClient(vids); total=all.length; done=true;
-      calcAvgViewsPerDay(); buildFilters(); render(); gridCount.textContent=`${total} videos`;
+      calcAvgViewsPerDay(); buildFilters(); render(); updateHeaderLabels();
     }catch{ if(token===_qToken && !all.length) showLoadError(); }
     return;
   }
@@ -1277,7 +362,7 @@ async function fetchInto(off, mode, token){
     if(c && token===_qToken){ // instant paint from cache, then revalidate below
       all=c.videos; total=Number(c.total||0); offset=off+c.videos.length; done=offset>=total||!c.videos.length;
       resolveNames(); calcAvgViewsPerDay(); buildFilters(); render();
-      gridCount.innerHTML = total?`<b>${total.toLocaleString()}</b> videos`:"";
+      loading=false; updateHeaderLabels();
     }
   }
   loading=true;
@@ -1301,8 +386,7 @@ async function fetchInto(off, mode, token){
       render();
       gridCacheSet(url,vids,total);
     }
-    gridCount.innerHTML = total?`<b>${total.toLocaleString()}</b> videos`:"";
-    if(activeArtist) renderArtistHead();   // header shows the now-known video count
+    loading=false; updateHeaderLabels();
     // Premium touch: the catalog size lives in the search placeholder (default view only)
     if(total>1000 && !srch.value.trim() && !activeCategory && !activeArtist && !activeTags.size){
       srch.placeholder=`Search ${Math.floor(total/1000)},000+ videos`;
@@ -1395,7 +479,7 @@ function renderSelectedChips(){
   items.forEach(tag=>{
     const b=document.createElement("button");
     b.type="button"; b.className="chip selected-chip";
-    b.innerHTML=`${esc("#"+tag)} <span class="chip-x">✕</span>`;
+    b.innerHTML=`${esc(tag)} <span aria-hidden="true">×</span>`;
     b.addEventListener("click",()=>toggleTag(tag));
     selectedChipsEl.appendChild(b);
   });
@@ -1413,18 +497,23 @@ function apply(){
   runQuery(true);
 }
 
-// Sort tabs stay visible always; when filtering, show the context line above them.
+// The heading always says what you are looking at.
 function updateHeaderLabels(){
-  const q=srch.value.trim();
+  const q=srch.value.trim(), pt=document.getElementById("pageTitle"), sub=document.getElementById("pageSub");
   const bits=[];
-  if(favOnly) bits.push("Saved");
-  if(activeCategory) bits.push(activeCategoryName||activeCategory);
-  if(activeArtist) bits.push("@"+(activeArtistName||activeArtist));
-  if(activeTags.size) bits.push([...activeTags].map(t=>"#"+t).join(", "));
-  if(q) bits.push(`"${q}"`);
+  if(activeCategory) bits.push(activeCategoryName||(_suggCats.find(c=>c.slug===activeCategory)||{}).name||activeCategory.replace(/-/g," "));
+  if(activeTags.size) bits.push([...activeTags].join(" + "));
+  if(q) bits.push(`\u201c${q}\u201d`);
   const filtering=bits.length>0;
-  gridTitle.textContent=filtering?bits.join(" · "):"";
-  gridTitle.style.display=filtering?"":"none";
+  pt.textContent=favOnly?"Saved videos":filtering?bits.join(", "):({views:"Most viewed",longest:"Longest videos",random:"Random picks"}[sortMode]||"Latest videos");
+  document.body.classList.toggle("artist-view",!!activeArtist&&!filtering);
+  document.querySelector(".lib-ctl").style.display=favOnly?"none":"";
+  sub.hidden=!(filtering||favOnly);
+  sub.innerHTML="";
+  if(!sub.hidden){
+    if(!loading) sub.append(total.toLocaleString()+(total===1?" video ":" videos "));
+    if(filtering){ const b=document.createElement("button"); b.type="button"; b.textContent="Clear"; b.onclick=()=>{ if(location.search) location.href="index.html"; else clearAll(); }; sub.append(b); }
+  }
   renderArtistHead();
 }
 // Sort tabs (rule34video-style) — set the mode, sync the dropdown, re-render.
@@ -1446,12 +535,9 @@ function updateFiltersUI(){
 function render(){
   grid.innerHTML="";
   if(!all.length){
-    grid.innerHTML=`<div class="state-box">
-      <div class="state-ico">🔍</div>
-      <div class="state-t">Nothing found</div>
-      <div class="state-s">Try different filters or clear your search.</div>
-      <button class="state-btn" onclick="clearAll()">Clear all</button>
-    </div>`;
+    grid.innerHTML=favOnly
+      ? `<div class="state-box"><div class="state-t">Nothing saved yet</div><div class="state-s">Tap the heart under any video and it will be waiting here.</div><a class="btn primary" href="index.html">Find something</a></div>`
+      : `<div class="state-box"><div class="state-t">No videos match</div><div class="state-s">Try a shorter search, or remove a filter.</div><button class="btn primary" onclick="clearAll()">Show everything</button></div>`;
     pagArea.innerHTML=""; scrollSentinel.style.display="none"; return;
   }
   const favs=getFavs();
@@ -1463,15 +549,15 @@ function render(){
     pagArea.innerHTML=totalPages>1?buildPag(page,totalPages):"";
     if(totalPages>1){
       pagArea.querySelectorAll(".pg[data-p]").forEach(b=>{
-        b.addEventListener("click",()=>{ const np=Number(b.dataset.p); if(np>=1&&np<=totalPages){ page=np; runQuery(true); window.scrollTo({top:0,behavior:"smooth"}); } });
+        b.addEventListener("click",()=>{ const np=Number(b.dataset.p); if(np>=1&&np<=totalPages){ page=np; runQuery(true); window.scrollTo(0,0); } });
       });
       const goWrap=document.createElement("div");
       goWrap.className="pag-goto";
-      goWrap.innerHTML=`<input type="number" min="1" max="${totalPages}" id="gotoPageInput" placeholder="Page #" inputmode="numeric" /><button type="button" id="gotoPageBtn">Go</button>`;
+      goWrap.innerHTML=`<input type="number" min="1" max="${totalPages}" id="gotoPageInput" placeholder="Page" aria-label="Go to page" inputmode="numeric" /><button type="button" id="gotoPageBtn">Go</button>`;
       pagArea.appendChild(goWrap);
       const gotoInput=goWrap.querySelector("#gotoPageInput");
       const gotoBtn=goWrap.querySelector("#gotoPageBtn");
-      const goToPage=()=>{ const v=Math.min(Math.max(1,parseInt(gotoInput.value,10)||1),totalPages); page=v; runQuery(true); window.scrollTo({top:0,behavior:"smooth"}); };
+      const goToPage=()=>{ const v=Math.min(Math.max(1,parseInt(gotoInput.value,10)||1),totalPages); page=v; runQuery(true); window.scrollTo(0,0); };
       gotoBtn.addEventListener("click",goToPage);
       gotoInput.addEventListener("keydown",e=>{ if(e.key==="Enter") goToPage(); });
     }
@@ -1542,7 +628,7 @@ new IntersectionObserver(entries=>{
 },{rootMargin:"600px"}).observe(scrollSentinel);
 
 function buildPag(cur,tot){
-  let h=`<button class="pg" data-p="${cur-1}" ${cur===1?"disabled":""}>‹</button>`;
+  let h=`<button class="pg" data-step data-p="${cur-1}" ${cur===1?"disabled":""}>Back</button>`;
   const ps=[];
   if(tot<=7){ for(let i=1;i<=tot;i++) ps.push(i); }
   else{
@@ -1555,7 +641,7 @@ function buildPag(cur,tot){
   for(const p of ps){
     h+=p==="…"?`<span class="pg-dots">…</span>`:`<button class="pg${p===cur?" on":""}" data-p="${p}">${p}</button>`;
   }
-  return h+`<button class="pg" data-p="${cur+1}" ${cur===tot?"disabled":""}>›</button>`;
+  return h+`<button class="pg" data-step data-p="${cur+1}" ${cur===tot?"disabled":""}>Next</button>`;
 }
 
 let _avgViewsPerDay=10;
@@ -1579,8 +665,8 @@ function getBadge(v){
   const DAY=86400000;
   const daysSince=createdMs?Math.max(0.04,(now-createdMs)/DAY):null;
   const viewsPerDay=daysSince?Number(v.views||0)/daysSince:0;
-  if(viewsPerDay>_avgViewsPerDay*3) return{text:"HOT",cls:"badge-hot"};
-  if(createdMs&&(now-createdMs)<2*DAY&&sortMode!=="new") return{text:"NEW",cls:"badge-new"};
+  if(viewsPerDay>_avgViewsPerDay*3) return{text:"Hot",cls:"badge-hot"};
+  if(createdMs&&(now-createdMs)<2*DAY&&sortMode!=="new") return{text:"New",cls:"badge-new"};
   return null;
 }
 
@@ -1594,35 +680,28 @@ function mkCard(v,favs){
   const badge=getBadge(v);
   const card=document.createElement("div");
   card.className="card";
+  const by=(Array.isArray(v.artists)&&v.artists[0]&&v.artists[0]!=="Unknown Artist")?v.artists[0]:"", bySlug=(v.artistSlugs&&v.artistSlugs[0])||by;
   card.innerHTML=`
-    <a href="watch.html?slug=${encodeURIComponent(slug)}" style="display:contents">
+    <a class="card-link" href="watch.html?slug=${encodeURIComponent(slug)}">
       <div class="c-cover">
-        ${badge?`<div class="c-new ${badge.cls}">${badge.text}</div>`:""}
-        <img class="c-img" src="${esc(thumb)}" alt="${esc(title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"
+        <img class="c-img" src="${esc(thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"
           onerror="__thumbFall(this,'${esc(String(v.sourceId||""))}')" />
-        ${v.duration?`<div class="c-dur"><svg viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20 7 4"/></svg>${fmtDur(v.duration)}</div>`:""}
-        <div class="c-play"><span><svg viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20 7 4"/></svg></span></div>
-        ${tags.length?`<div class="c-tagchip">${esc(tags[0])}</div>`:""}
+        ${badge?`<span class="c-hot">${badge.text}</span>`:""}
+        ${v.duration?`<span class="c-dur">${fmtDur(v.duration)}</span>`:""}
       </div>
-      <div class="c-title">${esc(title)}</div>
     </a>
-    <div class="c-bk${isFav?" on":""}" data-slug="${esc(slug)}">${isFav?"&#9733;":"&#9734;"}</div>
-    <div class="c-foot">
-      <div class="c-tag1${(Array.isArray(v.artists)&&v.artists.length)?" c-by":""}">${(Array.isArray(v.artists)&&v.artists.length)?esc(v.artists[0]):(tags.length?esc(tags[0]):"")}</div>
-      <span class="c-meta2">
-        ${v.createdAt?`<span class="c-when">${fmtAgo(v.createdAt)}</span>`:""}
-        ${Number(v.views)>0?`<span class="c-views"><svg class="c-ico" viewBox="0 0 24 24"><path d="M2 12c2.5-5 6-7.5 10-7.5S19.5 7 22 12c-2.5 5-6 7.5-10 7.5S4.5 17 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>${fmtNum(v.views)}</span>`:""}
-      </span>
+    <div style="position:relative">
+      <a class="card-link" href="watch.html?slug=${encodeURIComponent(slug)}" tabindex="-1"><div class="c-title">${esc(title)}</div></a>
+      <button type="button" class="c-bk${isFav?" on":""}" data-slug="${esc(slug)}" aria-pressed="${isFav}" aria-label="Save ${esc(title)}"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg></button>
+      <div class="c-sub">${by?`<span><a href="index.html?artist=${encodeURIComponent(bySlug)}">${esc(by)}</a></span>`:""}${Number(v.views)>=10?`<span>${fmtNum(v.views)} views</span>`:v.createdAt?`<span>${fmtAgo(v.createdAt)}</span>`:""}</div>
     </div>
   `;
   card.querySelector(".c-bk").addEventListener("click",e=>{
-    e.preventDefault(); e.stopPropagation();
-    const s=getFavs(),sl=e.currentTarget.dataset.slug;
-    const adding=!s.has(sl);
+    const b=e.currentTarget, s=getFavs(), sl=b.dataset.slug, adding=!s.has(sl);
     adding?s.add(sl):s.delete(sl);
     setFavs(s);
-    e.currentTarget.classList.toggle("on",adding);
-    e.currentTarget.innerHTML=adding?"&#9733;":"&#9734;";
+    b.classList.toggle("on",adding); b.classList.toggle("pop",adding); b.setAttribute("aria-pressed",String(adding));
+    siteToast(adding?"Saved":"Removed from Saved");
     if(favOnly) apply();
   });
 
@@ -1631,7 +710,7 @@ function mkCard(v,favs){
   // Scrub frames come from the SOURCE thumb url (.../N.jpg pattern) — never derive
   // from our CDN thumb (thumbs/{id}.jpg also ends in \d+.jpg and would scrub across
   // OTHER videos' thumbnails).
-  const base=frameBase(v.thumbUrl||"");
+  const base=frameBase((v.thumbUrl||"").replace(/^https:\/\/rule34video\.com\/contents\/videos_screenshots\//,THUMB_HOST+"/thumb/"));
   if(base && window.matchMedia("(hover:hover)").matches){
     const img=card.querySelector(".c-img");
     let iv=null,i=1;
@@ -1668,7 +747,7 @@ let _hasCats=false;
 function updateRailVisibility(){
   const isDefault=!activeArtist && !activeCategory && !activeTags.size && !favOnly && !srch.value.trim();
   const rail=document.getElementById("artistsRail"); if(rail) rail.style.display=(_hasArtists && isDefault)?"":"none";
-  const cb=document.getElementById("catsBar"); if(cb) cb.style.display=(_hasCats && isDefault)?"":"none";
+  const cb=document.getElementById("catsBar"); if(cb) cb.style.display=(_hasCats && (isDefault||activeCategory))?"":"none";
 }
 // Categories bar = the top series/parody categories (Genshin Impact, 3D, …) as chips.
 function loadCategories(){
@@ -1678,9 +757,10 @@ function loadCategories(){
     if(!top.length) return;
     document.getElementById("catsRow").innerHTML=
       `<a class="cat-chip${!activeCategory?" on":""}" href="index.html">All</a>`+top.map(c=>
-      `<a class="cat-chip${activeCategory===c.slug?" on":""}" href="index.html?category=${encodeURIComponent(c.slug)}">${esc(c.name)}<span class="cc-n">${c.count}</span></a>`).join("");
+      `<a class="cat-chip${activeCategory===c.slug?" on":""}" href="index.html?category=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join("");
     _hasCats=true;
-    updateRailVisibility();
+    updateRailVisibility(); updateHeaderLabels();
+    const on=document.querySelector("#catsRow .on"); if(on&&activeCategory) document.getElementById("catsBar").scrollLeft=on.offsetLeft-40;
   });
 }
 
@@ -1701,14 +781,16 @@ window.clearAll=clearAll;
 
 function save(){
   try{
-    localStorage.setItem(K_FIL,JSON.stringify({
+    sessionStorage.setItem(K_FIL,JSON.stringify({
       q:srch.value,tags:[...activeTags],fav:favOnly,sort:sortMode,
     }));
   }catch{}
 }
 function restore(){
   try{
-    const s=JSON.parse(localStorage.getItem(K_FIL)||"{}");
+    const nav=(performance.getEntriesByType("navigation")[0]||{}).type;
+    if(nav!=="back_forward"&&nav!=="reload") return;
+    const s=JSON.parse(sessionStorage.getItem(K_FIL)||"{}");
     if(s.q){ srch.value=s.q; srchX.classList.add("vis"); }
     if(Array.isArray(s.tags)) activeTags=new Set(s.tags);
     if(s.fav) favOnly=true;
@@ -1720,9 +802,6 @@ function restore(){
 // Keep the visible sort tabs (Latest / Most Viewed / Longest) in sync with sortMode.
 function syncSortTabs(){
   document.querySelectorAll(".sort-tab").forEach(t=>t.classList.toggle("on",t.dataset.sort===sortMode));
-  // Quiet, professional page title that just states what you're looking at
-  const pt=document.getElementById("pageTitle");
-  if(pt) pt.textContent=sortMode==="views"?"Most viewed":sortMode==="longest"?"Longest videos":sortMode==="random"?"Random picks":"Latest videos";
 }
 // URL params (?tag=… from watch-page tag chips, ?q=… from the SearchAction schema)
 // override whatever was restored from localStorage.
@@ -1753,7 +832,8 @@ function applyUrlParams(){
 
 // Debounce search so typing doesn't re-filter the whole catalog on every keystroke
 function debounce(fn,ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; }
-const applyDebounced=debounce(apply,250);
+const applyDebounced=debounce(apply,350);
+document.getElementById("searchForm").addEventListener("submit",e=>{ e.preventDefault(); srch.blur(); apply(); });
 
 srch.addEventListener("input",()=>{ srchX.classList.toggle("vis",!!srch.value); buildSuggestions(srch.value); applyDebounced(); });
 srchX.addEventListener("click",()=>{ srch.value=""; srchX.classList.remove("vis"); srch.focus(); apply(); });
@@ -1776,7 +856,7 @@ function buildSuggestions(q){
   const rows=[...arts,...cats,...tags].slice(0,9);
   if(!rows.length){ suggEl.classList.remove("open"); suggEl.innerHTML=""; return; }
   suggEl.innerHTML=rows.map(r=>`<div class="sugg-row" data-kind="${r.kind}" data-href="${esc(r.href)}">
-    <span class="sugg-k">${r.kind}</span><span class="sugg-n">${esc(r.label)}</span><span class="sugg-c">${fmtNum(r.count)} videos</span></div>`).join("");
+    <span class="sugg-k">${r.kind}</span><span class="sugg-n">${esc(r.label)}</span><span class="sugg-c">${fmtNum(r.count)}</span></div>`).join("");
   suggEl.classList.add("open");
   // mousedown (not click) so navigation wins the race against the input's blur
   suggEl.querySelectorAll(".sugg-row").forEach(row=>{
@@ -1803,7 +883,7 @@ document.querySelectorAll("#dateChips .chip").forEach(b=>b.addEventListener("cli
 function saveBlocked(){ try{ localStorage.setItem("vv_blocked",JSON.stringify([...blockedTags])); }catch{} }
 function renderBlockedChips(){
   const el=document.getElementById("blockedChips");
-  el.innerHTML=[...blockedTags].map(t=>`<button type="button" class="chip selected-chip" data-t="${esc(t)}">${esc(t)} <span class="chip-x">✕</span></button>`).join("");
+  el.innerHTML=[...blockedTags].map(t=>`<button type="button" class="chip selected-chip" data-t="${esc(t)}">${esc(t)} <span aria-hidden="true">×</span></button>`).join("");
   el.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
     blockedTags.delete(b.dataset.t); saveBlocked(); renderBlockedChips(); apply();
   }));
@@ -1841,7 +921,7 @@ function renderArtistHead(){
       <div class="ah-name">${esc(name)}</div>
       <div class="ah-sub">${total?total.toLocaleString()+" video"+(total===1?"":"s"):"Artist"}</div>
     </div>
-    <button class="ah-follow${following?" on":""}" id="ahFollow" type="button">${following?"Following ✓":"Follow"}</button>`;
+    <button class="ah-follow${following?" on":""}" id="ahFollow" type="button">${following?"Following":"Follow"}</button>`;
   document.getElementById("ahFollow").addEventListener("click",toggleFollow);
 }
 async function toggleFollow(){
@@ -1941,16 +1021,18 @@ window.addEventListener('load', () => {
 
 updFavCt();
 load();
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&fsheet.classList.contains("open")) closeFsheet(); });
 </script>
 
 <!-- ═══ ADS ═══ Multi-network engine (see ads.js). To go live: paste zone/spot IDs
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Every unit stays silent until its id is filled in, so this is safe to ship now. -->
-<script src="/ads.js?v=10" defer></script>
+<script src="/ads.js?v=11" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
 };
 </script>
+<script src="/account-menu.js?v=2"></script>
 </body>
 </html>

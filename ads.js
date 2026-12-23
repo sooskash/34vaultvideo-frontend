@@ -22,6 +22,16 @@
    Everything empty = nothing loads. Safe to ship as-is.
    ════════════════════════════════════════════════════════════════════════ */
 (function () {
+  // Test site: never load real ads there (unapproved domain = invalid traffic).
+  // Draw labelled boxes instead, so the layout can still be judged.
+  if (window.__PREVIEW__) {
+    var demo = function (id) { var e = document.getElementById(id); if (e) { e.innerHTML = '<div class="ad-demo">Ad goes here on the live site</div>'; e.style.display = "block"; } };
+    window.injectMultiformat = window.injectBanner = window.injectRecommendationWidget = window.injectOutstreamVideo = demo;
+    window.__adsReady = true;
+    window.onAdsReady = function (fn) { fn(); };
+    (window.__adsCbs || []).forEach(function (fn) { try { fn(); } catch (e) {} });
+    return;
+  }
   window.AD_CONFIG = window.AD_CONFIG || {
     primary: "exoclick",                        // network favored for every slot until real eCPM data exists
     // ExoClick — publisher account "34vault", site 34vaultvideo (site id 1108842).
@@ -282,7 +292,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   var PREROLL_ZONE = "6003918";
-  var VAST_URL = "https://s.magsrv.com/v1/vast.php?idzone=" + PREROLL_ZONE;
+  var VAST_URL = window.__TEST_PREROLL__ || "https://s.magsrv.com/v1/vast.php?idzone=" + PREROLL_ZONE;
   function ping(u) { if (u) { try { new Image().src = String(u).trim(); } catch (e) {} } }
   function txt(n) { return n ? String(n.textContent || "").trim() : ""; }
   function secs(t) { var m = /^(\d+):(\d+):(\d+(?:\.\d+)?)$/.exec(String(t || "").trim()); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : NaN; }
@@ -328,6 +338,7 @@
   function fire(ad, ev) { (ad.tracking[ev] || []).forEach(ping); }
 
   window.setupPreroll = function (vid) {
+    if (window.__PREVIEW__ && !window.__TEST_PREROLL__) return;
     if (!window.ADS_ENABLED || !vid || vid.__preroll) return;
     vid.__preroll = true;
     var ad = null, done = false;

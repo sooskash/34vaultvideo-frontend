@@ -1,0 +1,117 @@
+/* 34Vault Video: shared look for every public page.
+   Tokens, type, header, phone tab bar, buttons, menus. Page layouts live in ui.css. */
+@font-face{font-family:"Dela Gothic One";src:url(/fonts/dela-gothic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Onest";src:url(/fonts/onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+
+:root{
+  --bg:#21162a; --surface:#2d2038; --surface2:#3b2b48; --border:#443352; --border2:#5a4669;
+  --text:#f8f1f5; --sub:#bcaac4; --dim:#9583a0; --ink:#120b17; --on-accent:#251604; --heart:#ff7d9d; --red:#ff7d8a;
+  /* names the older pages use */
+  --panel:var(--surface); --panel2:var(--surface2); --muted:var(--sub); --line:var(--border);
+  --display:"Dela Gothic One","Hiragino Kaku Gothic StdN","Yu Gothic",sans-serif;
+  --font-display:var(--display);
+  --body:"Onest",system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;
+  --topH:60px; --tabH:0px; --maxW:1480px; --gut:16px;
+}
+@media(min-width:900px){:root{--topH:68px;--gut:28px}}
+@media(max-width:899px){:root{--tabH:calc(58px + env(safe-area-inset-bottom))}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--body);background:var(--bg);color:var(--text);min-height:100dvh;font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font-family:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Header */
+.site-head{position:fixed;inset:0 0 auto;z-index:900;height:var(--topH);background:var(--bg);border-bottom:1px solid var(--border)}
+.site-head-in{height:100%;max-width:var(--maxW);margin:0 auto;padding:0 var(--gut);display:flex;align-items:center;gap:14px}
+.wordmark{font-family:var(--display);font-size:20px;line-height:1;letter-spacing:-.01em;color:var(--text);text-decoration:none;white-space:nowrap;flex-shrink:0}
+.wordmark b{font-weight:400;color:var(--accent)}
+.wordmark small{display:none;font-family:var(--body);font-size:14px;font-weight:500;letter-spacing:0;color:var(--sub);margin-left:7px}
+.head-nav{display:none}
+.head-nav a{color:var(--sub);text-decoration:none;font-weight:550;font-size:15px;padding:10px 11px;border-radius:8px}
+.head-nav a:hover{color:var(--text)}
+.head-nav a[aria-current]{color:var(--text)}
+.search-wrap{flex:1;position:relative;min-width:0;max-width:520px;margin:0 0 0 auto}
+.search-wrap>svg{position:absolute;left:13px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--sub);pointer-events:none}
+.search-input{width:100%;height:42px;border-radius:8px;border:1px solid transparent;background:var(--surface);color:var(--text);font-size:16px;padding:0 40px;outline:none;-webkit-appearance:none;appearance:none}
+.search-input::placeholder{color:var(--sub);opacity:1}
+.search-input:focus{border-color:var(--accent);background:var(--ink)}
+.search-input::-webkit-search-cancel-button{display:none}
+.search-x{position:absolute;right:0;top:0;width:42px;height:42px;border:0;background:none;color:var(--sub);cursor:pointer;display:none;align-items:center;justify-content:center}
+.search-x.vis{display:flex}
+.search-x svg{width:16px;height:16px}
+.sugg{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:950;display:none;background:var(--surface);border:1px solid var(--border2);border-radius:10px;overflow:hidden;box-shadow:0 18px 40px rgba(10,4,14,.55)}
+.sugg.open{display:block}
+.sugg-row{display:flex;align-items:baseline;gap:10px;min-height:44px;padding:11px 14px;cursor:pointer}
+.sugg-row:hover{background:var(--surface2)}
+.sugg-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.sugg-k,.sugg-c{font-size:13px;color:var(--sub);flex-shrink:0}
+.sugg-k{order:2}.sugg-c{order:3}
+@media(max-width:899px){.site-head .acct{display:none}}
+@media(min-width:900px){
+  .wordmark{font-size:23px}.wordmark small{display:inline}
+  .head-nav{display:flex}
+}
+
+/* The vault dial: shuffle button, and the loading sign everywhere */
+.dial{display:block;width:1em;height:1em;transform-origin:50% 50%}
+.dial.spin{animation:dial 1.15s cubic-bezier(.6,.05,.3,1) infinite}
+@keyframes dial{0%{transform:rotate(0)}45%{transform:rotate(230deg)}60%{transform:rotate(200deg)}100%{transform:rotate(360deg)}}
+.shuffle-btn{display:none;align-items:center;gap:9px;height:42px;padding:0 16px 0 12px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:15px;cursor:pointer;flex-shrink:0}
+.shuffle-btn .dial{font-size:24px}
+.shuffle-btn:hover .dial:not(.spin){transform:rotate(60deg);transition:transform .3s}
+@media(min-width:900px){.shuffle-btn{display:flex}}
+
+/* Phone tab bar */
+.tabbar{position:fixed;inset:auto 0 0;z-index:890;height:var(--tabH);padding-bottom:env(safe-area-inset-bottom);background:var(--ink);display:none;align-items:stretch}
+@media(max-width:899px){.tabbar{display:flex}body{padding-bottom:var(--tabH)}}
+.tabbar a,.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:var(--sub);text-decoration:none;font-size:12px;font-weight:550;cursor:pointer;padding:0;touch-action:manipulation}
+.tabbar svg{width:23px;height:23px}
+.tabbar [aria-current]{color:var(--accent)}
+.tabbar .tab-shuffle{color:var(--text)}
+.tabbar .tab-shuffle .dial{width:44px;height:44px;margin-top:-20px;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 5px var(--ink)}
+
+/* Bell */
+.bell{position:relative;width:42px;height:42px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--sub);flex-shrink:0}
+.bell:hover{color:var(--text)}
+.bell-n{position:absolute;top:3px;right:2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--heart);color:#33060f;font-size:11px;font-weight:750;display:flex;align-items:center;justify-content:center}
+.bell-panel{position:absolute;top:calc(100% + 8px);right:0;width:330px;max-width:88vw;max-height:420px;overflow-y:auto;display:none;z-index:960;background:var(--surface);border:1px solid var(--border2);border-radius:10px;cursor:default;text-align:left;box-shadow:0 18px 40px rgba(10,4,14,.55)}
+.bell-panel.open{display:block}
+.bn{display:block;padding:12px 14px;border-bottom:1px solid var(--border);text-decoration:none;color:var(--text)}
+.bn:last-child{border-bottom:0}.bn:hover{background:var(--surface2)}
+.bn-t{font-weight:650;font-size:14px}.bn.un .bn-t{color:var(--accent)}
+.bn-m{font-size:13px;color:var(--sub);margin-top:2px}
+.bn-empty{padding:22px 16px;color:var(--sub);font-size:14px}
+
+/* Account menu */
+.acct{position:relative;flex-shrink:0}
+.avatar-btn{width:42px;height:42px;border-radius:50%;border:0;padding:0;overflow:hidden;cursor:pointer;background:var(--surface2);color:var(--text);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
+.avatar-btn img,.acct-head .av img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar-btn svg{width:21px;height:21px}
+.acct-menu{position:absolute;top:calc(100% + 8px);right:0;min-width:220px;background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:6px;display:none;z-index:1000;box-shadow:0 18px 40px rgba(10,4,14,.55)}
+.acct-menu.open{display:block}
+.acct-head{display:flex;align-items:center;gap:10px;padding:8px 10px 12px;border-bottom:1px solid var(--border);margin-bottom:6px}
+.acct-head .av{width:36px;height:36px;border-radius:50%;overflow:hidden;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:700}
+.acct-name{font-weight:650}.acct-sub{font-size:13px;color:var(--sub)}
+.acct-item{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 10px;border-radius:7px;font-size:15px;font-weight:500;color:var(--text);cursor:pointer;text-decoration:none}
+.acct-item:hover{background:var(--surface2)}.acct-item.danger{color:var(--red)}
+
+/* Buttons and messages */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--surface2);color:var(--text);font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.btn:hover{background:var(--border2)}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn svg{width:20px;height:20px;flex-shrink:0}
+.site-toast{position:fixed;left:50%;bottom:calc(var(--tabH) + 18px);transform:translateX(-50%);z-index:2000;background:var(--text);color:var(--ink);font-weight:600;font-size:14px;padding:11px 16px;border-radius:8px;max-width:90vw;box-shadow:0 10px 30px rgba(10,4,14,.5)}
+.test-pill{position:fixed;left:8px;bottom:calc(var(--tabH) + 8px);z-index:880;background:var(--text);color:var(--ink);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;text-decoration:none}
+.ad-demo{width:300px;max-width:100%;height:250px;margin:0 auto;border:1px dashed var(--border2);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:14px;text-align:center;padding:16px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}.dial.spin{animation:dial 3s linear infinite!important}}
+
+/* Older pages (artists, profile, upload, requests, contact, policy, sign in) */
+body.old{padding-top:var(--topH);background-image:none!important}
+.old h1,.old .page-h{font-family:var(--display)!important;font-weight:400!important;letter-spacing:0!important}
+.old .btn-primary{background:var(--accent)!important;color:var(--on-accent)!important;box-shadow:none!important}
+/* Page styles for bare inputs must not reach the header search */
+.site-head .search-input{margin:0;height:42px;border-radius:8px;border-color:transparent;background:var(--surface);font-size:16px;padding:0 40px;box-shadow:none}
+.site-head .search-input:focus{border-color:var(--accent);background:var(--ink);box-shadow:none}
