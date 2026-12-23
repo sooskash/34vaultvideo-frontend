@@ -129,7 +129,7 @@ window.VaultPlayer=function(vid,shell,opts){
   var smalls={},smallN=0;
   function small(t){
     var n=Math.min(tl.count,Math.max(1,Math.floor(t/tl.every)+1)); if(n===smallN) return; smallN=n; if(!pvDead) return;
-    var im=smalls[n]; if(!im){ im=smalls[n]=new Image(); im.referrerPolicy="no-referrer"; im.src=tl.url+"/"+n+".jpg"; }
+    var im=smalls[n]; if(!im){ im=smalls[n]=new Image(); im.referrerPolicy="no-referrer"; im.src=/\{time\}/.test(tl.url)?tl.url.replace("{time}",n):tl.url+"/"+n+".jpg"; }
     var draw=function(){ if(smallN!==n||!im.naturalWidth) return; cv.width=im.naturalWidth; cv.height=im.naturalHeight; cv.getContext("2d").drawImage(im,0,0); cv.hidden=false; };
     if(im.complete) draw(); else im.onload=draw;
   }

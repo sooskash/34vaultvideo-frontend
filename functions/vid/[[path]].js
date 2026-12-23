@@ -49,16 +49,33 @@ export async function onRequest(ctx) {
   }
   m = /^\/vid\/([a-z0-9][a-z0-9_-]{0,300})\/(\d{3,4})\.mp4$/i.exec(url.pathname);
   if (!m) return new Response("Not found", { status: 404 });
-  const range = request.headers.get("range");
-  for (const fresh of [false, true]) {          // a remembered address can expire: look it up once more
-    const r = await resolve(m[1], url.origin, ctx, fresh).catch(() => null);
-    if (!r) continue;
-    const up = await fetch(pick(r.files, +m[2]), { method: request.method, headers: range ? { ...REF, Range: range } : REF, redirect: "follow" });
-    if (!/^video\/|octet-stream/.test(up.headers.get("content-type") || "") || (up.status !== 200 && up.status !== 206 && up.status !== 416)) continue;
-    const h = new Headers({ "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=1800" });
+  const range = request.headers.get("range"), cache = caches.default, t0 = Date.now(), notes = [];
+  const hd = range ? { ...REF, Range: range } : REF;
+  const good = r => /^video\/|octet-stream/.test(r.headers.get("content-type") || "") && (r.status === 200 || r.status === 206 || r.status === 416);
+  const send = up => {
+    const h = new Headers({ "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=1800", "Server-Timing": `src;desc="${notes.join(" ")}";dur=${Date.now() - t0}` });
     for (const k of ["content-length", "content-range"]) { const x = up.headers.get(k); if (x) h.set(k, x); }
     if (url.searchParams.get("dl") === "1") h.set("Content-Disposition", `attachment; filename="${m[1].slice(0, 80)}-${m[2]}p.mp4"`);
     return new Response(up.body, { status: up.status, headers: h });
+  };
+  // 1. The file's final address from a moment ago: no look-up, no redirect. This is what makes skipping quick.
+  const fkey = new Request(`${url.origin}/vid-cache/file/${encodeURIComponent(m[1])}/${m[2]}`);
+  const known = await cache.match(fkey);
+  if (known) {
+    const up = await fetch(await known.text(), { method: request.method, headers: hd, redirect: "manual" }).catch(() => null);
+    if (up && good(up)) { notes.push("direct"); return send(up); }
+    notes.push("stale" + (up ? up.status : "")); ctx.waitUntil(cache.delete(fkey));
   }
-  return new Response("Source unavailable", { status: 502 });
+  // 2. Otherwise look it up, and again from scratch if that fails.
+  for (const fresh of [false, true, true]) {
+    if (notes.length > 1) await new Promise(r => setTimeout(r, 250));
+    const r = await resolve(m[1], url.origin, ctx, fresh).catch(() => null);
+    if (!r) { notes.push("nopage"); continue; }
+    const up = await fetch(pick(r.files, +m[2]), { method: request.method, headers: hd, redirect: "follow" }).catch(() => null);
+    if (!up || !good(up)) { notes.push("f" + (up ? up.status : "x")); continue; }
+    notes.push(fresh ? "fresh" : "lookup");
+    if (up.url && /^https:/.test(up.url)) ctx.waitUntil(cache.put(fkey, new Response(up.url, { headers: { "Cache-Control": "public, max-age=480" } })));
+    return send(up);
+  }
+  return new Response("Source unavailable: " + notes.join(" "), { status: 502, headers: { "Cache-Control": "no-store" } });
 }
