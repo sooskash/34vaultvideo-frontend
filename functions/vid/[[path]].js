@@ -22,6 +22,7 @@ async function resolve(slug, origin, ctx, fresh) {
   const j = await d.json(), src = (j.video || j).sourceUrl || "";
   if (!/^https:\/\/(?:[a-z0-9-]+\.)*rule34video\.com\/video\/\d+\//i.test(src)) return null;
   const r = await fetch(src, { headers: REF });
+  if (r.status === 404 || r.status === 410) return { gone: true };
   if (!r.ok) return null;
   const html = await r.text(), v = {};
   for (const m of html.matchAll(/\b(video_url|video_alt_url\d?|video_url_text|video_alt_url\d?_text|timeline_screens_\w+)\s*:\s*'([^']*)'/g)) if (!(m[1] in v)) v[m[1]] = m[2];
@@ -31,7 +32,7 @@ async function resolve(slug, origin, ctx, fresh) {
     if (!/^https:\/\/(?:[a-z0-9-]+\.)*rule34video\.com\/get_file\//i.test(u)) continue;
     const h = height(v[k + "_text"], u); if (h && !files[h]) files[h] = u;
   }
-  if (!Object.keys(files).length) return null;
+  if (!Object.keys(files).length) return /class="no-player"|not allowed to watch this video|either deleted by/i.test(html) ? { gone: true } : null;
   const out = { files, tl: v.timeline_screens_url ? { url: v.timeline_screens_url, every: +v.timeline_screens_interval || 10, count: +v.timeline_screens_count || 0 } : null };
   ctx.waitUntil(cache.put(key, new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${TTL}` } })));
   return out;
@@ -44,6 +45,7 @@ export async function onRequest(ctx) {
   let m = /^\/vid\/([a-z0-9][a-z0-9_-]{0,300})\.json$/i.exec(url.pathname);
   if (m) {
     const r = await resolve(m[1], url.origin, ctx).catch(() => null);
+    if (r && r.gone) return Response.json({ q: [], gone: true }, { status: 410, headers: { "Cache-Control": "public, max-age=300" } });
     if (!r) return Response.json({ q: [] }, { status: 404, headers: { "Cache-Control": "no-store" } });
     return Response.json({ q: Object.keys(r.files).map(Number).sort((a, b) => a - b), tl: r.tl }, { headers: { "Cache-Control": "public, max-age=300" } });
   }
@@ -70,6 +72,7 @@ export async function onRequest(ctx) {
   for (const fresh of [false, true, true]) {
     if (notes.length > 1) await new Promise(r => setTimeout(r, 250));
     const r = await resolve(m[1], url.origin, ctx, fresh).catch(() => null);
+    if (r && r.gone) return new Response("Gone", { status: 410 });
     if (!r) { notes.push("nopage"); continue; }
     const up = await fetch(pick(r.files, +m[2]), { method: request.method, headers: hd, redirect: "follow" }).catch(() => null);
     if (!up || !good(up)) { notes.push("f" + (up ? up.status : "x")); continue; }

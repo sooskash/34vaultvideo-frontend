@@ -40,7 +40,7 @@
 <main class="watch" id="content">
   <div class="w-load"><script>document.write((window.__DIAL||"").replace('class="dial"','class="dial spin"'))</script>Opening the vault</div>
 </main>
-<script src="/player.js?v=3"></script>
+<script src="/player.js?v=4"></script>
 <script>
 window.ADS_ENABLED = true; // ExoClick zones for 34vaultvideo.com are live (site id 1108842) — see AD_CONFIG in ads.js.
 
@@ -165,6 +165,17 @@ function cancelUpNext(){
   const ov=document.getElementById("upNext"); if(ov)ov.remove();
 }
 
+// The source took it down: say so at once and offer the next one.
+let _gone=false;
+function showGone(){
+  _gone=true;
+  const shell=document.getElementById("playerShell"); if(!shell||shell.querySelector(".err-card")) return;
+  shell.querySelectorAll(".prep").forEach(x=>x.remove());
+  const o=document.createElement("div"); o.className="err-card";
+  o.innerHTML='<div class="err-t">This video was taken down</div><div class="err-s">Its owner removed it, so it can\'t be played any more.</div><button class="btn primary" type="button">Play another</button>';
+  o.querySelector("button").addEventListener("click",()=>{ location.href=_nextVideo?upNextUrl(_nextVideo):"/"; });
+  shell.appendChild(o);
+}
 function showResolveError(v){
   const shell=document.getElementById("playerShell");
   if(!shell) return;
@@ -182,6 +193,7 @@ function showResolveError(v){
 // First-view hosting: ask the server to mirror this video into our CDN, then poll
 // until it's playable and start it. Shows a lightweight "preparing" overlay.
 async function prepareOnDemand(slug,vid){
+  if(_gone) return;
   const shell=document.getElementById("playerShell");
   if(!shell) return;
   const ov=document.createElement("div");
@@ -189,7 +201,7 @@ async function prepareOnDemand(slug,vid){
   ov.innerHTML=`<div class="prep-box">${(window.__DIAL||"").replace('class="dial"','class="dial spin"')}<div class="prep-msg">Getting this one ready</div><div class="prep-sub">The first play takes a few seconds longer.</div></div>`;
   shell.appendChild(ov);
   const setMsg=(m,s)=>{ const a=ov.querySelector(".prep-msg"),b=ov.querySelector(".prep-sub"); if(a)a.textContent=m; if(b)b.innerHTML=s||""; };
-  const go=(url)=>{ ov.remove(); vid.src=url; vid.load(); vid.play().catch(()=>{}); };
+  const go=(url)=>{ if(_gone) return; ov.remove(); vid.src=url; vid.load(); vid.play().catch(()=>{}); };
   try{
     const r=await fetch(`${API}/api/videos/slug/${encodeURIComponent(slug)}/host-now`,{method:"POST"});
     const d=await r.json().catch(()=>({}));
@@ -443,7 +455,7 @@ async function load(){
     // Start straight away at the right size; the list of sizes arrives a moment later.
     if(R34(v)&&/^[a-z0-9_-]+$/i.test(v.slug)){
       vid.src=vidUrl(v,player.startQuality());
-      fetch(`/vid/${encodeURIComponent(v.slug)}.json`).then(r=>r.ok?r.json():null).then(d=>{ if(d&&d.q&&d.q.length) player.setQualities(d.q,d.tl); }).catch(()=>{});
+      fetch(`/vid/${encodeURIComponent(v.slug)}.json`).then(r=>r.ok||r.status===410?r.json():null).then(d=>{ if(d&&d.gone) return showGone(); if(d&&d.q&&d.q.length) player.setQualities(d.q,d.tl); }).catch(()=>{});
     } else vid.src=R34(v)?clipAssetUrl(v.id):`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/stream`;
 
     // The <video> starts on /stream, which 502s for anything not yet mirrored (and for

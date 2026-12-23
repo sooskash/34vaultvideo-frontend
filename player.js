@@ -115,8 +115,14 @@ window.VaultPlayer=function(vid,shell,opts){
   function tipAt(p){ var w=seek.clientWidth,h=cv.hidden?26:100; tip.style.left=Math.max(h,Math.min(w-h,p*w))+"px"; tipT.textContent=T(p*dur()); peek(p*dur()); }
   // Preview picture: a second, silent copy of the video that only ever seeks.
   function peek(t){
-    if(tl&&tl.count&&dur()){ small(t); }
-    if(pvDead||!begun||!dur()) return; want=t;
+    // While moving: the small ready-made picture. Once you pause on a spot: the exact frame.
+    var quick=tl&&tl.count&&dur(); if(quick) small(t);
+    clearTimeout(restT); if(pvDead||!begun||!dur()) return;
+    if(quick) restT=setTimeout(function(){ exact(t); },220); else exact(t);
+  }
+  var restT=0;
+  function exact(t){
+    want=t;
     if(!pv){
       if(navigator.connection&&navigator.connection.saveData){ pvDead=true; return; }
       pv=document.createElement("video"); pv.muted=true; pv.playsInline=true; pv.preload="metadata"; pv.src=vid.currentSrc||vid.src;
@@ -128,7 +134,7 @@ window.VaultPlayer=function(vid,shell,opts){
   }
   var smalls={},smallN=0;
   function small(t){
-    var n=Math.min(tl.count,Math.max(1,Math.floor(t/tl.every)+1)); if(n===smallN) return; smallN=n; if(!pvDead) return;
+    var n=Math.min(tl.count,Math.max(1,Math.floor(t/tl.every)+1)); if(n===smallN) return; smallN=n;
     var im=smalls[n]; if(!im){ im=smalls[n]=new Image(); im.referrerPolicy="no-referrer"; im.src=/\{time\}/.test(tl.url)?tl.url.replace("{time}",n):tl.url+"/"+n+".jpg"; }
     var draw=function(){ if(smallN!==n||!im.naturalWidth) return; cv.width=im.naturalWidth; cv.height=im.naturalHeight; cv.getContext("2d").drawImage(im,0,0); cv.hidden=false; };
     if(im.complete) draw(); else im.onload=draw;
