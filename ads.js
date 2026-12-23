@@ -367,13 +367,19 @@
     box.appendChild(av); box.appendChild(label); box.appendChild(skip); box.appendChild(unmute);
     shell.appendChild(box);
     vid.__adRunning = true; // flag for watch.html's runPreroll wrapper
+    try { sessionStorage.setItem("_prAt", String(Date.now())); } catch(e) {} // frequency cap
+    // Block any film play() during the ad (source fallbacks, keyboard, media keys)
+    function blockFilm() { if (!finished) { vid.pause(); } }
+    vid.addEventListener("play", blockFilm, true);
 
     var finished = false, started = false, q = {};
-    var skipAt = isFinite(ad.skipAfter) && ad.skipAfter >= 0 ? ad.skipAfter : 8;
-    skipAt = Math.min(skipAt, 10);  // 10s unskippable: matches ExoClick's video_view threshold (progress beacon at 10s)
+    var skipAt = isFinite(ad.skipAfter) && ad.skipAfter >= 0 ? ad.skipAfter : 10;
+    skipAt = Math.max(skipAt, 10);  // 10s minimum: ExoClick counts video_view at 10s (progress beacon)
+    if (ad.duration && skipAt > ad.duration) skipAt = ad.duration; // don't exceed ad length
     function finish(ev) {
       if (finished) return; finished = true;
       vid.__adRunning = false;
+      vid.removeEventListener("play", blockFilm, true); // allow film to play again
       if (ev) fire(ad, ev);
       clearTimeout(stall);
       try { av.pause(); av.removeAttribute("src"); av.load(); } catch (e) {}
@@ -413,10 +419,11 @@
     skip.addEventListener("click", function (e) { e.stopPropagation(); if (!skip.disabled) finish("skip"); });
     unmute.addEventListener("click", function (e) { e.stopPropagation(); av.muted = false; unmute.style.display = "none"; fire(ad, "unmute"); });
     av.addEventListener("click", function () {
+      if (av.paused && !av.ended) { av.play().catch(function () {}); return; } // resume after pause
       if (ad.clickThrough) { ad.clicks.forEach(ping); window.open(ad.clickThrough, "_blank", "noopener"); av.pause(); }
     });
     av.addEventListener("pause", function () { if (!finished && !av.ended) { label.textContent = "Ad - tap to resume"; } });
-    box.addEventListener("click", function (e) { if (e.target === box && av.paused) av.play().catch(function () {}); });
+    box.addEventListener("click", function (e) { if (av.paused && !av.ended) av.play().catch(function () {}); });
     // Same tap as the viewer's play press, so sound is normally allowed. If the
     // browser refuses, play muted with a "tap for sound" button.
     av.play().catch(function () {

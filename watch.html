@@ -1080,6 +1080,7 @@ async function load(){
         case "ArrowRight": vid.currentTime=Math.min(vid.duration||0,vid.currentTime+5); break;
         case "f": fsBtn.click(); break;
         case "m": muteBtn.click(); break;
+        case "n": if(_nextVideo) location.href=upNextUrl(_nextVideo); break;
       }
     });
 
@@ -1878,20 +1879,9 @@ async function load(){
       });
     }).catch(()=>{});
 
-    // ── Keyboard shortcuts (skip while typing) ──
-    document.addEventListener("keydown",function(e){
-      if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||"")) return;
-      // When the <video> itself has focus, native controls already handle these
-      // keys — running ours too would double-seek / double-toggle.
-      if(e.target&&e.target.tagName==="VIDEO") return;
-      const vd=document.getElementById("vid"); if(!vd) return;
-      if(e.key===" "||e.key==="k"){ e.preventDefault(); if(vd.paused)vd.play().catch(()=>{}); else vd.pause(); }
-      else if(e.key==="ArrowRight"){ vd.currentTime=Math.min(vd.duration||1e9,vd.currentTime+5); }
-      else if(e.key==="ArrowLeft"){ vd.currentTime=Math.max(0,vd.currentTime-5); }
-      else if(e.key==="f"){ const sh=document.getElementById("playerShell"); try{ document.fullscreenElement?document.exitFullscreen():sh.requestFullscreen(); }catch(err){} }
-      else if(e.key==="m"){ vd.muted=!vd.muted; }
-      else if(e.key==="n"){ if(_nextVideo) location.href=upNextUrl(_nextVideo); }
-    });
+    // Duplicate keyboard handler removed — the one near line 1075 uses togglePlay()
+    // which respects the __adRunning guard. This one bypassed it and also caused
+    // double-seek on arrow keys. The "n" shortcut is now added to the main handler.
 
     // Playback goes through the /stream endpoint: hosted videos 302 to our R2 CDN
     // (instant), un-hosted ones stream progressively via proxy (plays in ~1-2s) and
@@ -1956,7 +1946,7 @@ load();
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Units stay silent until their id is filled in. If a network requires a referrer,
      re-check <meta name="referrer"> in <head> against its domain-verification rules. -->
-<script src="/ads.js?v=7" defer></script>
+<script src="/ads.js?v=8" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
