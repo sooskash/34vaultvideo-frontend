@@ -299,6 +299,15 @@
     ad.querySelectorAll("Error").forEach(function (n) { acc.errors.push(txt(n)); });
     ad.querySelectorAll("Linear TrackingEvents Tracking").forEach(function (n) {
       var ev = n.getAttribute("event"); (acc.tracking[ev] = acc.tracking[ev] || []).push(txt(n));
+      // ExoClick uses <Tracking event="progress" offset="00:00:10.000"> for video views
+      if (ev === "progress") {
+        var off = n.getAttribute("offset") || "";
+        var offSec = 0;
+        var hms = /(\d+):(\d+):([\d.]+)/.exec(off);
+        if (hms) offSec = (+hms[1]) * 3600 + (+hms[2]) * 60 + parseFloat(hms[3]);
+        else if (/%$/.test(off)) offSec = -parseFloat(off); // negative = percentage, resolved at runtime
+        (acc.progress = acc.progress || []).push({ offset: offSec, url: txt(n), fired: false });
+      }
     });
     ad.querySelectorAll("Linear VideoClicks ClickTracking").forEach(function (n) { acc.clicks.push(txt(n)); });
     var wrap = ad.querySelector("Wrapper VASTAdTagURI");
@@ -354,12 +363,14 @@
     unmute.style.cssText = "position:absolute;left:10px;bottom:56px;font:700 12px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:8px 12px;cursor:pointer;display:none";
     box.appendChild(av); box.appendChild(label); box.appendChild(skip); box.appendChild(unmute);
     shell.appendChild(box);
+    vid.__adRunning = true; // flag for watch.html's runPreroll wrapper
 
     var finished = false, started = false, q = {};
     var skipAt = isFinite(ad.skipAfter) && ad.skipAfter >= 0 ? ad.skipAfter : 8;
     skipAt = Math.min(skipAt, 8);  // 8s unskippable: long enough for advertiser value, short enough to keep users
     function finish(ev) {
       if (finished) return; finished = true;
+      vid.__adRunning = false;
       if (ev) fire(ad, ev);
       clearTimeout(stall);
       try { av.pause(); av.removeAttribute("src"); av.load(); } catch (e) {}
@@ -384,6 +395,15 @@
       if (f >= .25 && !q.a) { q.a = 1; fire(ad, "firstQuartile"); }
       if (f >= .5 && !q.b) { q.b = 1; fire(ad, "midpoint"); }
       if (f >= .75 && !q.c) { q.c = 1; fire(ad, "thirdQuartile"); }
+      // Fire progress beacons (ExoClick uses offset="00:00:10" for video_view)
+      if (ad.progress) {
+        for (var i = 0; i < ad.progress.length; i++) {
+          var p = ad.progress[i];
+          if (p.fired) continue;
+          var target = p.offset < 0 ? d * (-p.offset / 100) : p.offset; // negative = percentage
+          if (av.currentTime >= target) { p.fired = true; ping(p.url); }
+        }
+      }
     });
     av.addEventListener("ended", function () { finish("complete"); });
     av.addEventListener("error", function () { ad.errors.forEach(function (u) { ping(String(u).replace("[ERRORCODE]", "405")); }); finish(); });

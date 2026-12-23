@@ -978,31 +978,27 @@ async function load(){
     // beacons correctly (impression on "playing", quartile events on timeupdate).
     // The old custom VAST player here fired on "loadedmetadata" which ExoClick didn't count.
     let prerollShown = false;
-    // Use ads.js setupPreroll — it fires ExoClick beacons correctly.
-    // This wrapper lets the existing togglePlay/autoplay code work unchanged.
+    const PREROLL_CAP_MS = 2*60*1000;
+    function prerollRecent(){ try{ return Date.now()-(+sessionStorage.getItem("_prAt")||0) < PREROLL_CAP_MS; }catch(e){ return false; } }
+    function markPreroll(){ try{ sessionStorage.setItem("_prAt", String(Date.now())); }catch(e){} }
+    // Pre-roll is handled entirely by ads.js setupPreroll().
+    // This wrapper bridges the existing togglePlay/autoplay code.
+    // ads.js sets vid.__adRunning=true while the ad overlay is up.
     async function runPreroll(){
-      if (prerollShown) return false;
+      if (prerollShown || prerollRecent()) return false;
       prerollShown = true;
-      return new Promise(resolve => {
-        if (!window.setupPreroll) { resolve(false); return; }
-        // setupPreroll from ads.js hooks into the vid's "play" event.
-        // It's already set up (line below calls it on load). When the ad
-        // finishes, vid.play() is called automatically by ads.js.
-        // We just need to tell the caller whether an ad was shown.
-        // The ads.js runAd removes the ad box when done and calls vid.play().
-        // We resolve true so togglePlay doesn't also call vid.play().
-        const shell = document.getElementById("playerShell");
-        // Check if ads.js already loaded an ad by watching for the ad overlay
-        vid.play().catch(()=>{});
-        setTimeout(() => {
-          // If an ad box appeared, ads.js is handling it
-          const adBox = shell.querySelector("div[style*='z-index:50'], .preroll");
-          resolve(!!adBox);
-        }, 300);
-      });
+      if (!window.setupPreroll) return false;
+      // Trigger the play event so ads.js's onPlay listener can intercept
+      vid.play().catch(()=>{});
+      // Give ads.js a moment to pause the video and show the ad overlay
+      await new Promise(r => setTimeout(r, 150));
+      // ads.js sets vid.__adRunning while the ad is playing
+      if (vid.__adRunning) { markPreroll(); return true; }
+      return false;
     }
 
     function togglePlay(){
+      if(vid.__adRunning) return; // don't interfere with pre-roll ad
       if(vid.paused||vid.ended){
         if(!hasPlayed && !prerollShown){
           hasPlayed = true;
@@ -1211,9 +1207,10 @@ async function load(){
       }
     },6000);
 
-    // Arrived via an "Up next" auto-advance → start playback right away (best-effort;
-    // autoplay-with-sound may be blocked, in which case the poster + play button stay).
-    if(new URLSearchParams(location.search).get("autoplay")==="1"){ hasPlayed=true; runPreroll().then(shown=>{ if(!shown) vid.play().catch(()=>{}); }); }
+    // Arrived via an "Up next" auto-advance → start playback right away.
+    // Deferred until after setupPreroll hooks the play event (see bottom of file),
+    // so the pre-roll ad has a chance to intercept the first play.
+    window.__autoplayRequested = new URLSearchParams(location.search).get("autoplay")==="1";
 
     // ── Player controls: speed, autoplay-next toggle, next, download ──
     document.querySelectorAll("#pcSpeed button").forEach(b=>b.addEventListener("click",()=>{
@@ -1906,7 +1903,9 @@ async function load(){
     window.AD_KEYWORDS=adKeywords.join(",");
 
     // Pre-roll (VAST) before the film; see setupPreroll in ads.js.
-    if(window.ADS_ENABLED) (function wait(n){ if(window.setupPreroll) setupPreroll(document.getElementById("vid")); else if(n<100) setTimeout(function(){ wait(n+1); },100); })(0);
+    // After hooking, trigger autoplay if requested (must happen after the hook).
+    if(window.ADS_ENABLED) (function wait(n){ if(window.setupPreroll){ setupPreroll(document.getElementById("vid")); if(window.__autoplayRequested){ hasPlayed=true; runPreroll().then(function(shown){ if(!shown) vid.play().catch(function(){}); }); } } else if(n<100) setTimeout(function(){ wait(n+1); },100); })(0);
+    else if(window.__autoplayRequested){ hasPlayed=true; vid.play().catch(function(){}); }
 
     // One ad slot above the related grid
     if(window.ADS_ENABLED){
@@ -1957,7 +1956,7 @@ load();
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Units stay silent until their id is filled in. If a network requires a referrer,
      re-check <meta name="referrer"> in <head> against its domain-verification rules. -->
-<script src="/ads.js?v=5" defer></script>
+<script src="/ads.js?v=6" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
