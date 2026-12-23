@@ -525,7 +525,11 @@ window.__thumbFall=function(img,sid){
 };
 function thumbSrc(x){
   if(!x) return NO_THUMB;
-  return x.thumbUrl || (x.sourceId ? CDN_THUMBS+"/"+x.sourceId+".jpg" : NO_THUMB);
+  var url = x.thumbUrl || (x.sourceId ? CDN_THUMBS+"/"+x.sourceId+".jpg" : NO_THUMB);
+  if(url && url.indexOf('rule34video.com/contents/videos_screenshots/')>-1){
+    url = '/thumb/' + url.split('videos_screenshots/')[1];
+  }
+  return url;
 }
 // A stalled source thumb never fires `error`; sweep unloaded thumbs and push them down the
 // fallback chain (our CDN → proxy → placeholder) past a short deadline. See index.html.

@@ -1053,7 +1053,12 @@ window.__thumbFall=function(img,sid){
 // updatedAt bumps on every view, so it can't tell "edited thumbnail" from "watched".)
 function thumbSrc(v){
   if(!v) return window.__NOTHUMB;
-  return v.thumbUrl || (v.sourceId ? CDN_THUMBS+"/"+v.sourceId+".jpg" : window.__NOTHUMB);
+  var url = v.thumbUrl || (v.sourceId ? CDN_THUMBS+"/"+v.sourceId+".jpg" : window.__NOTHUMB);
+  // Proxy rule34video thumbnails through Cloudflare cache for speed
+  if(url && url.indexOf('rule34video.com/contents/videos_screenshots/')>-1){
+    url = '/thumb/' + url.split('videos_screenshots/')[1];
+  }
+  return url;
 }
 // Some networks stall on the source CDN without ever firing `error`, which would leave a
 // blank thumb forever. Sweep unloaded thumbs and, past a short deadline, push them down the
