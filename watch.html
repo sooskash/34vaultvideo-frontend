@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=5"></script>
+<script src="/config.js?v=6"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <!-- NO-REFERRER, page-wide: the source CDN 403s the mp4 stream + poster when a foreign
      Referer is sent, but serves fine with none. <video> has no referrerpolicy attribute
@@ -29,17 +29,17 @@
 <link rel="canonical" href="" />
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=1" />
-<link rel="stylesheet" href="/ui.css?v=1" />
+<link rel="stylesheet" href="/base.css?v=2" />
+<link rel="stylesheet" href="/ui.css?v=2" />
 </head>
 <body class="on-watch"><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=1"></script>
+<script src="/site.js?v=2"></script>
 
 <main class="watch" id="content">
   <div class="w-load"><script>document.write((window.__DIAL||"").replace('class="dial"','class="dial spin"'))</script>Opening the vault</div>
 </main>
-<script src="/player.js?v=1"></script>
+<script src="/player.js?v=2"></script>
 <script>
 window.ADS_ENABLED = true; // ExoClick zones for 34vaultvideo.com are live (site id 1108842) — see AD_CONFIG in ads.js.
 
@@ -249,7 +249,7 @@ async function load(){
         <h1 class="v-title" id="vTitle">${esc(v.title||"Untitled")}</h1>
         <button class="v-edit-btn" id="vEditBtn" type="button" style="display:none">Edit</button>
       </div>
-      <div class="v-line">${Number(v.views)>=10?`<span>${fmtNum(v.views)} views</span>`:""}${v.createdAt?`<span>Added ${new Date(v.createdAt).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span>`:""}</div>
+      <div class="v-line"><span>${fmtNum(v.views)} view${Number(v.views)===1?"":"s"}</span>${v.duration?`<span>${fmtDur(v.duration)}</span>`:""}${v.createdAt?`<span>Added ${new Date(v.createdAt).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span>`:""}</div>
       <div id="vBy">${(Array.isArray(v.artists)&&v.artists.length)?`<div class="v-by">${v.artists.map((n,i)=>`<a class="v-artist" href="index.html?artist=${encodeURIComponent((v.artistSlugs&&v.artistSlugs[i])||n)}">${esc(n)}</a>`).join("")}</div>`:""}</div>
       <div class="v-acts">
         <button class="btn" id="vSave" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span>Save</span></button>
@@ -257,6 +257,12 @@ async function load(){
         <a class="btn" id="pcDl" href="#" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11.5l4 4 4-4M5 20h14"/></svg>Download</a>
       </div>
       <div class="v-acts" id="shareRow" style="display:none"></div>
+      <div class="v-play">
+        <div class="v-speed" role="group" aria-label="Speed"><button type="button" data-s="1">1×</button><button type="button" data-s="1.25">1.25×</button><button type="button" data-s="1.5">1.5×</button><button type="button" data-s="2">2×</button></div>
+        <label class="p-sw"><input type="checkbox" id="pcAuto"> Autoplay next</label>
+        <button class="btn" id="pcNext" type="button">Next video</button>
+        <button class="btn" id="pcMp4" type="button" style="display:none">Download for ChatGPT</button>
+      </div>
       <div class="v-staff" id="vStaff"></div>
       <div class="v-edit-form" id="vEditForm">
         <div><label>Title</label><input type="text" id="veTitle" maxlength="200" /></div>
@@ -358,7 +364,7 @@ async function load(){
         const seen=new Set((v.categories||[]).map(c=>String(c).toLowerCase()));
         const all=[...cats,...tags.filter(t=>!seen.has(t.toLowerCase())).slice(0,30).map(t=>`<a class="v-tag" href="index.html?tag=${encodeURIComponent(t)}">${esc(t)}</a>`)];
         if(!all.length) return "";
-        const n=8, more=all.length-n;
+        const n=12, more=all.length-n;
         return `<div class="v-tags" id="vTags">${all.map((h,i)=>i<n?h:h.replace('class="v-tag','class="xtra v-tag')).join("")}${more>0?`<button type="button" class="v-tag more" id="vMore">${more} more</button>`:""}</div>`; })()}
       <div class="ad-slot" id="watchAdSlot"></div>
       </div></div>
@@ -427,7 +433,9 @@ async function load(){
     }
 
     const goNext=()=>{ if(!vid.__adRunning&&_nextVideo) location.href=upNextUrl(_nextVideo); };
-    const player=VaultPlayer(vid,shell,{id:String(v.id),duration:v.duration,preroll:runPreroll,next:goNext});
+    const player=VaultPlayer(vid,shell,{id:String(v.id),duration:v.duration,preroll:runPreroll,next:goNext,
+      speeds:document.querySelector(".v-speed"),auto:document.getElementById("pcAuto")});
+    document.getElementById("pcNext").addEventListener("click",goNext);
 
     // The <video> starts on /stream, which 502s for anything not yet mirrored (and for
     // When our own /stream 502s (video not yet mirrored to R2, or proxy pool down),
@@ -491,6 +499,7 @@ async function load(){
       if(v.sourceUrl&&/rule34video\.com/.test(v.sourceUrl)){ dl.href=clipAssetUrl(v.id)+"?dl=1"; dl.setAttribute("download",v.slug+".mp4"); }
       else { dl.href=`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/stream`; dl.target="_blank"; }
       dl.addEventListener("click",()=>siteToast("Download starting"));
+      document.getElementById("pcMp4").addEventListener("click",()=>{ const a=document.createElement("a"); a.href=clipAssetUrl(v.id)+"?dl=1"; a.download=v.slug+".mp4"; a.rel="noopener"; document.body.appendChild(a); a.click(); a.remove(); siteToast("Downloading. Attach it in ChatGPT with +"); });
       const more=document.getElementById("vMore"); if(more) more.addEventListener("click",()=>{ document.getElementById("vTags").classList.add("all"); more.remove(); });
     })();
 
@@ -519,6 +528,7 @@ async function load(){
     // ── Owner/admin edit (title, tags, single-artist correction, thumbnail) ──
     fetch(`${API}/api/me`,{credentials:"include"}).then(r=>r.ok?r.json():null).then(me=>{
       if(!me||(me.role!=="OWNER"&&me.role!=="ADMIN")) return;
+      document.getElementById("pcMp4").style.display="";
 
 
       // ── STAFF VISIBILITY BAR ────────────────────────────────────────────────
@@ -1195,6 +1205,6 @@ window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
 };
 </script>
-<script src="/account-menu.js?v=2"></script>
+<script src="/account-menu.js?v=3"></script>
 </body>
 </html>

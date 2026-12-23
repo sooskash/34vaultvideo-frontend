@@ -1,6 +1,7 @@
 // Test deployments (*.pages.dev) use a same-origin pass-through, because the API only
 // accepts browser calls from the real domain. Ads are off there too (see ads.js).
 window.__PREVIEW__ = /\.pages\.dev$/.test(location.hostname) || location.hostname === "localhost";
+if (window.__PREVIEW__) { try { var _look = localStorage.getItem("vv_look"); if (_look) document.documentElement.setAttribute("data-look", _look); } catch (e) {} }
 window.__API__ = window.__PREVIEW__ ? location.origin + "/testapi" : "https://api.34vault.com";
 
 // ── Bearer-token auth fallback ──────────────────────────────────────────────

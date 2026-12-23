@@ -11,12 +11,14 @@
   var head=document.getElementById("siteHeader");
   if(head){
     head.outerHTML='<header class="site-head"><div class="site-head-in">'+
+      '<button type="button" class="back-link" id="backLink" aria-label="Back">'+ico('<path d="m14.5 5-7 7 7 7"/>')+'</button>'+
       '<a class="wordmark" href="index.html" aria-label="34Vault video home">34<b>Vault</b><small>video</small></a>'+
       '<nav class="head-nav" aria-label="Main">'+
         '<a href="index.html"'+cur(path==="index"&&!saved)+'>Videos</a>'+
         '<a href="artists.html"'+cur(path==="artists")+'>Artists</a>'+
         '<a href="index.html?saved=1"'+cur(saved)+'>Saved</a>'+
         '<a href="request.html"'+cur(path==="request")+'>Requests</a>'+
+        '<a href="upload.html"'+cur(path==="upload")+'>Upload</a>'+
         '<a href="https://34vault.com/">Comics</a></nav>'+
       '<form class="search-wrap" id="searchForm" role="search" action="index.html">'+ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')+
         '<input class="search-input" id="searchInput" name="q" type="search" enterkeyhint="search" placeholder="Search videos" aria-label="Search videos" autocomplete="off">'+
@@ -36,7 +38,7 @@
     '<a href="artists.html"'+cur(path==="artists")+'>'+ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5a3.5 3.5 0 0 1 0 6.6M18 14.6c2.2.8 3.5 2.8 3.5 5.4"/>')+'Artists</a>'+
     '<button type="button" class="tab-shuffle" data-shuffle>'+DIAL+'Shuffle</button>'+
     '<a href="index.html?saved=1"'+cur(saved)+'>'+ico('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>')+'Saved</a>'+
-    '<a href="profile.html"'+cur(path==="profile"||path==="auth")+'>'+ico('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')+'You</a>';
+    '<a href="profile.html" id="tabYou"'+cur(path==="profile"||path==="auth")+'>'+ico('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')+'You</a>';
   document.body.appendChild(bar);
 
   window.siteToast=function(msg){
@@ -68,8 +70,27 @@
     }
   }
 
+  // Back on the watch page: return to the list you came from, or home if you arrived from outside.
+  var bk=document.getElementById("backLink");
+  if(bk) bk.addEventListener("click",function(){ var from=false; try{ from=sessionStorage.getItem("vv_in")==="1"; }catch(e){} if(from&&history.length>1) history.back(); else location.href="index.html"; });
+  try{ if(path!=="watch") sessionStorage.setItem("vv_in","1"); }catch(e){}
+
+  // On phones the You tab opens the account menu (profile, saved, upload, admin, log out).
+  var you=document.getElementById("tabYou");
+  you.addEventListener("click",function(e){
+    var m=document.getElementById("acctMenu"); if(!m||!m.children.length) return;
+    e.preventDefault(); e.stopPropagation(); m.classList.toggle("open");
+  });
+
   if(window.__PREVIEW__){
-    var p=document.createElement("a"); p.className="test-pill"; p.textContent="Test site"; p.title="Open this page on the live site";
-    p.href="https://34vaultvideo.com/"+location.pathname.replace(/^\//,"")+location.search; document.body.appendChild(p);
+    var looks=[["","Black and gold","#0b0c10","#ecba58"],["plum","Plum","#21162a","#ecba58"],["midnight","Midnight blue","#0f1a2b","#ecba58"],["cherry","Cherry","#1a0d11","#ff6480"]];
+    var d=document.createElement("details"); d.className="test-panel";
+    d.innerHTML='<summary>Test site: colours</summary>'+looks.map(function(l){ return '<button type="button" data-look="'+l[0]+'"><i style="background:linear-gradient(90deg,'+l[2]+' 50%,'+l[3]+' 50%)"></i>'+l[1]+'</button>'; }).join("")+
+      '<a href="https://34vaultvideo.com/'+location.pathname.replace(/^\//,"")+location.search+'">Same page on the live site</a>';
+    var mark=function(){ var c=document.documentElement.getAttribute("data-look")||""; d.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed",String(b.dataset.look===c)); }); };
+    d.addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; var l=b.dataset.look;
+      if(l) document.documentElement.setAttribute("data-look",l); else document.documentElement.removeAttribute("data-look");
+      try{ localStorage.setItem("vv_look",l); }catch(_){} mark(); });
+    mark(); document.body.appendChild(d);
   }
 })();

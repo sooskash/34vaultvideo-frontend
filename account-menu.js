@@ -31,6 +31,7 @@
         '<a class="acct-item" href="profile.html">Profile</a>' +
         '<a class="acct-item" href="upload.html">Upload</a>' +
         '<a class="acct-item" href="index.html?saved=1">Saved</a>' +
+        '<a class="acct-item" href="request.html">Requests</a>' +
         (isStaff ? '<a class="acct-item" href="admin.html">Admin</a>' : '') +
         '<a class="acct-item" href="' + MAIN + '/settings.html">Settings</a>' +
         '<button type="button" class="acct-item danger" id="acctLogout">Log out</button>';

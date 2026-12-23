@@ -13,6 +13,7 @@ window.VaultPlayer=function(vid,shell,opts){
       NEXT=I('<path d="M5 4.5v15l10.5-7.5z" fill="currentColor"/><path d="M19 5v14"/>'),
       GEAR=I('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'),
       PIP=I('<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11.5" width="6.5" height="5" rx="1" fill="currentColor" stroke="none"/>'),
+      WIDE=I('<rect x="2.5" y="6.5" width="19" height="11" rx="1.5"/><path d="m8.5 10-2 2 2 2M15.5 10l2 2-2 2"/>'),
       FULL=I('<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>'),
       SMALL=I('<path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>');
   function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
@@ -23,16 +24,19 @@ window.VaultPlayer=function(vid,shell,opts){
     '<div class="p-hint l"></div><div class="p-hint r"></div>'+
     '<div class="p-wait">'+(window.__DIAL||"").replace('class="dial"','class="dial spin"')+'</div>'+
     '<div class="p-mid"><button type="button" class="p-jump" data-j="-10" aria-label="Back 10 seconds">'+BACK+'</button><button type="button" class="p-go" aria-label="Play">'+PLAY+'</button><button type="button" class="p-jump" data-j="10" aria-label="Forward 10 seconds">'+FWD+'</button></div>'+
-    '<div class="p-controls"><div class="p-seek" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0"><div class="p-rail"><div class="p-buf"></div><div class="p-fill"></div></div><div class="p-knob"></div><div class="p-tip">0:00</div></div>'+
+    '<div class="p-controls"><div class="p-seek" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0"><div class="p-rail"><div class="p-buf"></div><div class="p-fill"></div></div><div class="p-knob"></div><div class="p-tip"><canvas width="192" height="108" hidden></canvas><span>0:00</span></div></div>'+
     '<div class="p-bar"><button type="button" class="p-play" aria-label="Play">'+PLAY+'</button>'+
       '<button type="button" class="p-next" aria-label="Next video">'+NEXT+'</button>'+
       '<div class="p-vol"><button type="button" class="p-mute" aria-label="Mute">'+VOL+'</button><input type="range" min="0" max="1" step="0.05" aria-label="Volume"></div>'+
       '<span class="p-time">0:00 / 0:00</span><span class="p-sp"></span>'+
       '<button type="button" class="p-set" aria-label="Speed and playback" aria-expanded="false">'+GEAR+'</button>'+
       '<button type="button" class="p-pip" aria-label="Pop out">'+PIP+'</button>'+
+      '<button type="button" class="p-wide" aria-label="Wide view">'+WIDE+'</button>'+
       '<button type="button" class="p-fs" aria-label="Full screen">'+FULL+'</button></div></div>'+
     '<div class="p-menu"><h4>Speed</h4><div class="p-speeds">'+[0.5,0.75,1,1.25,1.5,2].map(function(s){ return '<button type="button" data-s="'+s+'">'+s+'×</button>'; }).join("")+'</div>'+
-      '<label class="p-sw">Play next video<input type="checkbox" class="p-auto"></label><label class="p-sw">Loop this video<input type="checkbox" class="p-loop"></label></div>';
+      '<label class="p-sw">Play next video<input type="checkbox" class="p-auto"></label><label class="p-sw">Loop this video<input type="checkbox" class="p-loop"></label>'+
+      '<div class="p-keys"><h4>Keyboard</h4><p><b>Space</b> play or pause</p><p><b>← →</b> skip 5 seconds</p><p><b>J L</b> skip 10 seconds</p><p><b>0–9</b> jump to a point</p><p><b>↑ ↓</b> volume</p><p><b>F T M N</b> full screen, wide, mute, next</p></div></div>'+
+    '<div class="p-fast">2× speed</div>';
   shell.appendChild(ui);
   function q(s){ return ui.querySelector(s); }
   var tap=q(".p-tap"),go=q(".p-go"),play=q(".p-play"),seek=q(".p-seek"),fill=q(".p-fill"),buf=q(".p-buf"),knob=q(".p-knob"),tip=q(".p-tip"),time=q(".p-time"),
@@ -69,7 +73,19 @@ window.VaultPlayer=function(vid,shell,opts){
 
   // Tap: mouse plays/pauses; a finger shows the controls; two quick taps on a side skip 10s.
   var lastT=0,lastSide="",run=0,hintT=0;
+  // Press and hold anywhere for 2× until you let go.
+  var holdT=0,held=false,sx=0,sy=0,base=1;
+  function release(){ clearTimeout(holdT); if(held){ vid.playbackRate=base; shell.classList.remove("fast"); setTimeout(function(){ held=false; },60); } }
+  tap.addEventListener("pointerdown",function(e){
+    if(e.button||!begun||vid.paused||vid.__adRunning) return; sx=e.clientX; sy=e.clientY;
+    clearTimeout(holdT); holdT=setTimeout(function(){ held=true; base=vid.playbackRate; vid.playbackRate=2; shell.classList.add("fast"); hide(); },420);
+  });
+  tap.addEventListener("pointermove",function(e){ if(!held&&Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>12) clearTimeout(holdT); });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(n){ tap.addEventListener(n,release); });
+  tap.addEventListener("contextmenu",function(e){ if(touch) e.preventDefault(); });
+
   tap.addEventListener("click",function(e){
+    if(held) return;
     if(menu.classList.contains("open")){ closeMenu(); return; }
     if(!begun||!touch) return toggle();
     var r=shell.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,side=x<.38?"l":x>.62?"r":"",now=Date.now();
@@ -94,7 +110,22 @@ window.VaultPlayer=function(vid,shell,opts){
     seek.setAttribute("aria-valuemax",Math.round(d)); seek.setAttribute("aria-valuenow",Math.round(vid.currentTime)); seek.setAttribute("aria-valuetext",T(vid.currentTime));
   }
   function at(e){ var r=seek.getBoundingClientRect(); return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)); }
-  function tipAt(p){ var w=seek.clientWidth; tip.style.left=Math.max(26,Math.min(w-26,p*w))+"px"; tip.textContent=T(p*dur()); }
+  var cv=tip.querySelector("canvas"),tipT=tip.querySelector("span"),pv=null,want=-1,busy=false,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),pvDead=ios;
+  function tipAt(p){ var w=seek.clientWidth,h=cv.hidden?26:100; tip.style.left=Math.max(h,Math.min(w-h,p*w))+"px"; tipT.textContent=T(p*dur()); peek(p*dur()); }
+  // Preview picture: a second, silent copy of the video that only ever seeks.
+  function peek(t){
+    if(pvDead||!begun||!dur()) return; want=t;
+    if(!pv){
+      if(navigator.connection&&navigator.connection.saveData){ pvDead=true; return; }
+      pv=document.createElement("video"); pv.muted=true; pv.playsInline=true; pv.preload="metadata"; pv.src=vid.currentSrc||vid.src;
+      pv.addEventListener("error",function(){ pvDead=true; cv.hidden=true; });
+      pv.addEventListener("loadedmetadata",function(){ var r=pv.videoWidth/pv.videoHeight; if(r<1){ cv.height=168; cv.width=Math.round(168*r); } else { cv.width=192; cv.height=Math.round(192/r); } step(); });
+      pv.addEventListener("seeked",function(){ busy=false; try{ cv.getContext("2d").drawImage(pv,0,0,cv.width,cv.height); cv.hidden=false; }catch(e){ pvDead=true; } step(); });
+    }
+    step();
+  }
+  function step(){ if(busy||want<0||!pv||pv.readyState<1) return; var t=want; want=-1; if(Math.abs(pv.currentTime-t)<.4&&!cv.hidden) return; busy=true; pv.currentTime=t; }
+  vid.addEventListener("loadstart",function(){ if(pv){ pv.removeAttribute("src"); pv=null; busy=false; cv.hidden=true; } pvDead=ios; });
   seek.addEventListener("pointerdown",function(e){ if(!dur()) return; e.preventDefault(); drag=true; seek.classList.add("drag"); try{ seek.setPointerCapture(e.pointerId); }catch(_){} var p=at(e); place(p); tipAt(p); });
   seek.addEventListener("pointermove",function(e){ var p=at(e); tipAt(p); if(drag){ place(p); time.textContent=T(p*dur())+" / "+T(dur()); } });
   function drop(e){ if(!drag) return; drag=false; seek.classList.remove("drag"); if(e.type==="pointerup") vid.currentTime=at(e)*dur(); show(); }
@@ -106,11 +137,13 @@ window.VaultPlayer=function(vid,shell,opts){
   mute.addEventListener("click",function(){ vid.muted=!vid.muted; if(!vid.muted&&vid.volume===0) vid.volume=.6; });
   vol.addEventListener("input",function(){ vid.volume=+vol.value; vid.muted=vid.volume===0; if(vid.volume) ls("vv_vol",String(vid.volume)); });
   vid.addEventListener("volumechange",volUI);
-  function speed(s){ vid.defaultPlaybackRate=vid.playbackRate=s; ui.querySelectorAll("[data-s]").forEach(function(b){ b.classList.toggle("on",+b.dataset.s===s); }); }
-  ui.querySelectorAll("[data-s]").forEach(function(b){ b.addEventListener("click",function(){ speed(+b.dataset.s); ls("vv_speed",b.dataset.s); closeMenu(); }); });
+  var sb=[].slice.call(ui.querySelectorAll("[data-s]")).concat(opts.speeds?[].slice.call(opts.speeds.querySelectorAll("[data-s]")):[]);
+  function speed(s){ vid.defaultPlaybackRate=vid.playbackRate=s; sb.forEach(function(b){ b.classList.toggle("on",+b.dataset.s===s); }); }
+  sb.forEach(function(b){ b.addEventListener("click",function(){ speed(+b.dataset.s); ls("vv_speed",b.dataset.s); closeMenu(); }); });
   speed(+ls("vv_speed")||1);
   var auto=q(".p-auto"),loop=q(".p-loop");
-  auto.checked=ls("vv_autonext")!=="0"; auto.addEventListener("change",function(){ ls("vv_autonext",auto.checked?"1":"0"); });
+  var autos=[auto].concat(opts.auto||[]);
+  autos.forEach(function(a){ a.checked=ls("vv_autonext")!=="0"; a.addEventListener("change",function(){ ls("vv_autonext",a.checked?"1":"0"); autos.forEach(function(x){ x.checked=a.checked; }); }); });
   loop.addEventListener("change",function(){ vid.loop=loop.checked; });
   function closeMenu(){ menu.classList.remove("open"); setB.setAttribute("aria-expanded","false"); show(); }
   setB.addEventListener("click",function(){ var o=menu.classList.toggle("open"); setB.setAttribute("aria-expanded",String(o)); show(); });
@@ -129,6 +162,10 @@ window.VaultPlayer=function(vid,shell,opts){
   ["fullscreenchange","webkitfullscreenchange"].forEach(function(n){ document.addEventListener(n,function(){ fsB.innerHTML=isFull()?SMALL:FULL; fsB.setAttribute("aria-label",isFull()?"Leave full screen":"Full screen"); }); });
   if(!document.pictureInPictureEnabled) pip.style.display="none";
   pip.addEventListener("click",function(){ if(vid.__adRunning) return; (document.pictureInPictureElement?document.exitPictureInPicture():vid.requestPictureInPicture()).catch(function(){}); });
+
+  function wide(on){ document.body.classList.toggle("wide",on); q(".p-wide").setAttribute("aria-pressed",String(on)); ls("vv_wide",on?"1":"0"); }
+  wide(ls("vv_wide")==="1");
+  q(".p-wide").addEventListener("click",function(){ wide(!document.body.classList.contains("wide")); });
 
   // ── loading sign: only once a stall is long enough to notice ──
   function wait(on){ clearTimeout(waitT); if(on) waitT=setTimeout(function(){ if(!vid.paused&&!vid.__adRunning) shell.classList.add("wait"); },280); else shell.classList.remove("wait"); }
@@ -168,10 +205,15 @@ window.VaultPlayer=function(vid,shell,opts){
       case "ArrowRight": e.preventDefault(); jump(5); show(); break;
       case "j": jump(-10); show(); break;
       case "l": jump(10); show(); break;
+      case "ArrowUp": case "ArrowDown":
+        if(!shell.contains(document.activeElement)&&!shell.matches(":hover")&&!isFull()) return;
+        e.preventDefault(); vid.muted=false; vid.volume=Math.max(0,Math.min(1,Math.round((vid.volume+(e.key==="ArrowUp"?.1:-.1))*10)/10)); ls("vv_vol",String(vid.volume||.1)); show(); break;
+      case "t": q(".p-wide").click(); break;
       case "f": full(); break;
       case "m": mute.click(); show(); break;
       case "n": if(opts.next) opts.next(); break;
       case "Escape": closeMenu(); break;
+      default: if(/^[0-9]$/.test(e.key)&&dur()){ vid.currentTime=dur()*e.key/10; show(); }
     }
   });
 

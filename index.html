@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=5"></script>
+<script src="/config.js?v=6"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#21162a" />
+<meta name="theme-color" content="#0b0c10" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="preconnect" href="https://api.34vault.com" />
 <link rel="dns-prefetch" href="https://api.34vault.com" />
@@ -38,12 +38,12 @@
 </script>
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=1" />
-<link rel="stylesheet" href="/ui.css?v=1" />
+<link rel="stylesheet" href="/base.css?v=2" />
+<link rel="stylesheet" href="/ui.css?v=2" />
 </head>
 <body><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=1"></script>
+<script src="/site.js?v=2"></script>
 
 <!-- Old controls the script still reads; nothing visible. -->
 <div hidden>
@@ -114,6 +114,7 @@
         <button class="sort-tab on" data-sort="new" type="button" onclick="setSort('new')">Latest</button>
         <button class="sort-tab" data-sort="views" type="button" onclick="setSort('views')">Most viewed</button>
         <button class="sort-tab" data-sort="longest" type="button" onclick="setSort('longest')">Longest</button>
+        <button class="sort-tab" data-sort="random" type="button" onclick="setSort('random')">Random</button>
       </div>
       <button class="gv-btn" id="gridViewBtn" type="button" aria-label="Change thumbnail size"></button>
       <button class="fbtn" id="filtersBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span class="t">Filters</span><span class="filters-badge" id="filtersBadge" style="display:none">0</span></button>
@@ -687,13 +688,14 @@ function mkCard(v,favs){
         <img class="c-img" src="${esc(thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"
           onerror="__thumbFall(this,'${esc(String(v.sourceId||""))}')" />
         ${badge?`<span class="c-hot">${badge.text}</span>`:""}
+        ${tags.length?`<span class="c-tag">${esc(tags[0])}</span>`:""}
         ${v.duration?`<span class="c-dur">${fmtDur(v.duration)}</span>`:""}
       </div>
     </a>
     <div style="position:relative">
       <a class="card-link" href="watch.html?slug=${encodeURIComponent(slug)}" tabindex="-1"><div class="c-title">${esc(title)}</div></a>
       <button type="button" class="c-bk${isFav?" on":""}" data-slug="${esc(slug)}" aria-pressed="${isFav}" aria-label="Save ${esc(title)}"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg></button>
-      <div class="c-sub">${by?`<span><a href="index.html?artist=${encodeURIComponent(bySlug)}">${esc(by)}</a></span>`:""}${Number(v.views)>=10?`<span>${fmtNum(v.views)} views</span>`:v.createdAt?`<span>${fmtAgo(v.createdAt)}</span>`:""}</div>
+      <div class="c-sub">${by?`<span class="by"><a href="index.html?artist=${encodeURIComponent(bySlug)}">${esc(by)}</a></span>`:""}${Number(v.views)>0?`<span>${fmtNum(v.views)} view${Number(v.views)===1?"":"s"}</span>`:""}${v.createdAt?`<span>${fmtAgo(v.createdAt)}</span>`:""}</div>
     </div>
   `;
   card.querySelector(".c-bk").addEventListener("click",e=>{
@@ -757,7 +759,7 @@ function loadCategories(){
     if(!top.length) return;
     document.getElementById("catsRow").innerHTML=
       `<a class="cat-chip${!activeCategory?" on":""}" href="index.html">All</a>`+top.map(c=>
-      `<a class="cat-chip${activeCategory===c.slug?" on":""}" href="index.html?category=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>`).join("");
+      `<a class="cat-chip${activeCategory===c.slug?" on":""}" href="index.html?category=${encodeURIComponent(c.slug)}">${esc(c.name)}<span class="cc-n">${fmtNum(c.count)}</span></a>`).join("");
     _hasCats=true;
     updateRailVisibility(); updateHeaderLabels();
     const on=document.querySelector("#catsRow .on"); if(on&&activeCategory) document.getElementById("catsBar").scrollLeft=on.offsetLeft-40;
@@ -1033,6 +1035,6 @@ window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
 };
 </script>
-<script src="/account-menu.js?v=2"></script>
+<script src="/account-menu.js?v=3"></script>
 </body>
 </html>
