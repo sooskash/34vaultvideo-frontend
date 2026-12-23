@@ -519,8 +519,16 @@ const CDN_THUMBS="https://cdn.34vault.com/thumbs";
 // the catalog and fell to the slow proxy.
 window.__thumbFall=function(img,sid){
   var stage=img.dataset.p||"0";
-  if(stage==="0"&&sid){ img.dataset.p="1"; img.src=CDN_THUMBS+"/"+sid+".jpg?cb="+Date.now(); return; } // → our CDN mirror
-  if(stage==="1"&&sid){ img.dataset.p="2"; img.src=API+"/api/thumb/"+sid; return; }                    // → API proxy (mirrors to R2)
+  if(/^\/thumb\//.test(img.src)){
+    var m=img.src.match(/\/(\d+)\.jpg$/);
+    if(m){
+      var n=+m[1];
+      if(n===1){ img.dataset.p=stage; img.src=img.src.replace(/\/1\.jpg$/,'/3.jpg'); return; }
+      if(n===3){ img.dataset.p=stage; img.src=img.src.replace(/\/3\.jpg$/,'/2.jpg'); return; }
+    }
+  }
+  if(stage==="0"&&sid){ img.dataset.p="1"; img.src=CDN_THUMBS+"/"+sid+".jpg?cb="+Date.now(); return; }
+  if(stage==="1"&&sid){ img.dataset.p="2"; img.src=API+"/api/thumb/"+sid; return; }
   img.onerror=null; img.src=NO_THUMB;
 };
 function thumbSrc(x){
