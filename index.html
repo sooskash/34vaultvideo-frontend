@@ -1057,7 +1057,7 @@ function thumbSrc(v){
   // Empty or missing thumbUrl: build it from sourceId (rule34video pattern)
   if(!url && v.sourceId && /^\d+$/.test(v.sourceId)){
     var sid=+v.sourceId, folder=Math.floor(sid/1000)*1000;
-    url='/thumb/'+folder+'000/'+sid+'/336x189/1.jpg';
+    url='/thumb/'+folder+'/'+sid+'/336x189/1.jpg';
   }
   if(!url) url = v.sourceId ? CDN_THUMBS+"/"+v.sourceId+".jpg" : window.__NOTHUMB;
   // Proxy rule34video thumbnails through Cloudflare cache for speed

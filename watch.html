@@ -528,7 +528,7 @@ function thumbSrc(x){
   var url = x.thumbUrl || '';
   if(!url && x.sourceId && /^\d+$/.test(x.sourceId)){
     var sid=+x.sourceId, folder=Math.floor(sid/1000)*1000;
-    url='/thumb/'+folder+'000/'+sid+'/336x189/1.jpg';
+    url='/thumb/'+folder+'/'+sid+'/336x189/1.jpg';
   }
   if(!url) url = x.sourceId ? CDN_THUMBS+"/"+x.sourceId+".jpg" : NO_THUMB;
   if(url && url.indexOf('rule34video.com/contents/videos_screenshots/')>-1){
