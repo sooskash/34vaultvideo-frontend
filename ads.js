@@ -373,8 +373,8 @@
     vid.addEventListener("play", blockFilm, true);
 
     var finished = false, started = false, q = {};
-    var skipAt = isFinite(ad.skipAfter) && ad.skipAfter >= 0 ? ad.skipAfter : 10;
-    skipAt = Math.max(skipAt, 10);  // 10s minimum: ExoClick counts video_view at 10s (progress beacon)
+    // Honour the advertiser's own skipoffset from the VAST; 5s only if none is given.
+    var skipAt = isFinite(ad.skipAfter) && ad.skipAfter >= 0 ? ad.skipAfter : 5;
     // Clamp to actual media duration once known (declared duration can be wrong)
     av.addEventListener("loadedmetadata", function () {
       if (av.duration && av.duration < skipAt) skipAt = av.duration;
