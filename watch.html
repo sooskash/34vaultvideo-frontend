@@ -1074,6 +1074,7 @@ async function load(){
     // Keyboard shortcuts
     document.addEventListener("keydown",(e)=>{
       if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT") return;
+      if(vid.__adRunning){ e.preventDefault(); return; } // block all shortcuts during ad
       switch(e.key){
         case " ": case "k": e.preventDefault(); togglePlay(); break;
         case "ArrowLeft": vid.currentTime=Math.max(0,vid.currentTime-5); break;
@@ -1221,7 +1222,7 @@ async function load(){
     const autoT=document.getElementById("pcAuto");
     autoT.checked=localStorage.getItem("vv_autonext")!=="0";
     autoT.addEventListener("change",()=>{ try{localStorage.setItem("vv_autonext",autoT.checked?"1":"0");}catch(e){} });
-    document.getElementById("pcNext").addEventListener("click",()=>{ if(_nextVideo) location.href=upNextUrl(_nextVideo); });
+    document.getElementById("pcNext").addEventListener("click",()=>{ if(vid.__adRunning) return; if(_nextVideo) location.href=upNextUrl(_nextVideo); });
     document.getElementById("pcDl").href=`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/stream`;
     // ⬇️ Download the full MP4 to the device so the user can attach it to ChatGPT
     // directly (OpenAI's execution environment refuses to fetch NSFW URLs regardless
@@ -1946,7 +1947,7 @@ load();
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Units stay silent until their id is filled in. If a network requires a referrer,
      re-check <meta name="referrer"> in <head> against its domain-verification rules. -->
-<script src="/ads.js?v=8" defer></script>
+<script src="/ads.js?v=9" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);

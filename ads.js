@@ -375,7 +375,10 @@
     var finished = false, started = false, q = {};
     var skipAt = isFinite(ad.skipAfter) && ad.skipAfter >= 0 ? ad.skipAfter : 10;
     skipAt = Math.max(skipAt, 10);  // 10s minimum: ExoClick counts video_view at 10s (progress beacon)
-    if (ad.duration && skipAt > ad.duration) skipAt = ad.duration; // don't exceed ad length
+    // Clamp to actual media duration once known (declared duration can be wrong)
+    av.addEventListener("loadedmetadata", function () {
+      if (av.duration && av.duration < skipAt) skipAt = av.duration;
+    });
     function finish(ev) {
       if (finished) return; finished = true;
       vid.__adRunning = false;
@@ -418,12 +421,14 @@
     av.addEventListener("error", function () { ad.errors.forEach(function (u) { ping(String(u).replace("[ERRORCODE]", "405")); }); finish(); });
     skip.addEventListener("click", function (e) { e.stopPropagation(); if (!skip.disabled) finish("skip"); });
     unmute.addEventListener("click", function (e) { e.stopPropagation(); av.muted = false; unmute.style.display = "none"; fire(ad, "unmute"); });
-    av.addEventListener("click", function () {
+    av.addEventListener("click", function (e) {
+      e.stopPropagation(); // don't bubble to box handler
       if (av.paused && !av.ended) { av.play().catch(function () {}); return; } // resume after pause
       if (ad.clickThrough) { ad.clicks.forEach(ping); window.open(ad.clickThrough, "_blank", "noopener"); av.pause(); }
     });
     av.addEventListener("pause", function () { if (!finished && !av.ended) { label.textContent = "Ad - tap to resume"; } });
-    box.addEventListener("click", function (e) { if (av.paused && !av.ended) av.play().catch(function () {}); });
+    av.addEventListener("playing", function () { label.textContent = "Ad"; }); // reset after resume
+    box.addEventListener("click", function () { if (av.paused && !av.ended) av.play().catch(function () {}); });
     // Same tap as the viewer's play press, so sound is normally allowed. If the
     // browser refuses, play muted with a "tap for sound" button.
     av.play().catch(function () {
