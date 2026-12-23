@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/watch", "/watch.html", "/api/*", "/testapi/*", "/vid/*", "/v/*", "/mp4/*", "/go", "/go/*", "/clipsrc"],
+  "exclude": []
+}

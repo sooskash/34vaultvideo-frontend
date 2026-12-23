@@ -11,16 +11,16 @@
   var head=document.getElementById("siteHeader");
   if(head){
     head.outerHTML='<header class="site-head"><div class="site-head-in">'+
-      '<button type="button" class="back-link" id="backLink" aria-label="Back">'+ico('<path d="m14.5 5-7 7 7 7"/>')+'</button>'+
-      '<a class="wordmark" href="index.html" aria-label="34Vault video home">34<b>Vault</b><small>video</small></a>'+
+      '<a class="wordmark" href="/" aria-label="34Vault video home">34<b>Vault</b><small>video</small></a>'+
       '<nav class="head-nav" aria-label="Main">'+
-        '<a href="index.html"'+cur(path==="index"&&!saved)+'>Videos</a>'+
+        '<a href="/"'+cur(path==="index"&&!saved)+'>Videos</a>'+
         '<a href="artists.html"'+cur(path==="artists")+'>Artists</a>'+
-        '<a href="index.html?saved=1"'+cur(saved)+'>Saved</a>'+
+        '<a href="/?saved=1"'+cur(saved)+'>Saved</a>'+
         '<a href="request.html"'+cur(path==="request")+'>Requests</a>'+
         '<a href="upload.html"'+cur(path==="upload")+'>Upload</a>'+
         '<a href="https://34vault.com/">Comics</a></nav>'+
-      '<form class="search-wrap" id="searchForm" role="search" action="index.html">'+ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')+
+      '<button type="button" class="search-open" id="searchOpen" aria-label="Search">'+ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')+'</button>'+
+      '<form class="search-wrap" id="searchForm" role="search" action="/"><button type="button" class="search-close" id="searchClose" aria-label="Close search">'+ico('<path d="m14.5 5-7 7 7 7"/>')+'</button>'+ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')+
         '<input class="search-input" id="searchInput" name="q" type="search" enterkeyhint="search" placeholder="Search videos" aria-label="Search videos" autocomplete="off">'+
         '<button class="search-x" id="searchX" type="button" aria-label="Clear search">'+ico('<path d="M5 5l14 14M19 5 5 19"/>')+'</button>'+
         '<div class="sugg" id="sugg"></div></form>'+
@@ -34,10 +34,10 @@
   var bar=document.createElement("nav");
   bar.className="tabbar"; bar.setAttribute("aria-label","Main");
   bar.innerHTML=
-    '<a href="index.html"'+cur(path==="index"&&!saved)+'>'+ico('<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>')+'Home</a>'+
+    '<a href="/"'+cur(path==="index"&&!saved)+'>'+ico('<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>')+'Home</a>'+
     '<a href="artists.html"'+cur(path==="artists")+'>'+ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5a3.5 3.5 0 0 1 0 6.6M18 14.6c2.2.8 3.5 2.8 3.5 5.4"/>')+'Artists</a>'+
     '<button type="button" class="tab-shuffle" data-shuffle>'+DIAL+'Shuffle</button>'+
-    '<a href="index.html?saved=1"'+cur(saved)+'>'+ico('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>')+'Saved</a>'+
+    '<a href="/?saved=1"'+cur(saved)+'>'+ico('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>')+'Saved</a>'+
     '<a href="profile.html" id="tabYou"'+cur(path==="profile"||path==="auth")+'>'+ico('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')+'You</a>';
   document.body.appendChild(bar);
 
@@ -55,10 +55,24 @@
     var ex=""; try{ var bl=JSON.parse(localStorage.getItem("vv_blocked")||"[]"); if(bl.length) ex="&excl="+encodeURIComponent(bl.join(",")); }catch(_){}
     var min=new Promise(function(r){ setTimeout(r,450); });
     Promise.all([fetch(API+"/api/videos?all=1&limit=1&sort=random"+ex+"&_="+Date.now()).then(function(r){ return r.json(); }),min])
-      .then(function(a){ var v=a[0].videos&&a[0].videos[0]; if(!v) throw 0; location.href="watch.html?slug="+encodeURIComponent(v.slug); })
+      .then(function(a){ var v=a[0].videos&&a[0].videos[0]; if(!v) throw 0; location.href="/watch?slug="+encodeURIComponent(v.slug); })
       .catch(function(){ window.siteToast("Shuffle couldn't reach the library. Try again."); })
       .then(function(){ setTimeout(function(){ busy=false; if(d) d.classList.remove("spin"); },1500); });
   });
+
+  // Phone search
+  var so=document.getElementById("searchOpen"), sc=document.getElementById("searchClose"), si=document.getElementById("searchInput");
+  if(so){
+    so.addEventListener("click",function(){ document.body.classList.add("searching"); si.focus(); });
+    sc.addEventListener("click",function(){ document.body.classList.remove("searching"); si.blur(); });
+    si.addEventListener("keydown",function(e){ if(e.key==="Escape") sc.click(); });
+  }
+  // The bar slides away while you scroll down and comes back the moment you scroll up.
+  var last=scrollY, root=document.documentElement;
+  addEventListener("scroll",function(){
+    var y=Math.max(0,scrollY); if(Math.abs(y-last)<8) return;
+    root.classList.toggle("head-up",y>last&&y>120&&!document.body.classList.contains("searching")); last=y;
+  },{passive:true});
 
   // Away from the homepage, the search box sends you there.
   if(path!=="index"){
@@ -70,9 +84,7 @@
     }
   }
 
-  // Back on the watch page: return to the list you came from, or home if you arrived from outside.
-  var bk=document.getElementById("backLink");
-  if(bk) bk.addEventListener("click",function(){ var from=false; try{ from=sessionStorage.getItem("vv_in")==="1"; }catch(e){} if(from&&history.length>1) history.back(); else location.href="index.html"; });
+  window.siteBack=function(){ var from=false; try{ from=sessionStorage.getItem("vv_in")==="1"; }catch(e){} if(from&&history.length>1) history.back(); else location.href="/"; };
   try{ if(path!=="watch") sessionStorage.setItem("vv_in","1"); }catch(e){}
 
   // On phones the You tab opens the account menu (profile, saved, upload, admin, log out).

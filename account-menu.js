@@ -30,7 +30,7 @@
         '<div class="acct-head"><div class="av">' + avHtml + '</div><div><div class="acct-name">' + esc(me.displayName || "You") + '</div><div class="acct-sub">' + (isStaff ? esc(me.role) + ", 34Vault account" : "34Vault account") + '</div></div></div>' +
         '<a class="acct-item" href="profile.html">Profile</a>' +
         '<a class="acct-item" href="upload.html">Upload</a>' +
-        '<a class="acct-item" href="index.html?saved=1">Saved</a>' +
+        '<a class="acct-item" href="/?saved=1">Saved</a>' +
         '<a class="acct-item" href="request.html">Requests</a>' +
         (isStaff ? '<a class="acct-item" href="admin.html">Admin</a>' : '') +
         '<a class="acct-item" href="' + MAIN + '/settings.html">Settings</a>' +

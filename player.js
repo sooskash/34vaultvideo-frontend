@@ -20,7 +20,7 @@ window.VaultPlayer=function(vid,shell,opts){
   function T(s){ s=Math.max(0,Math.floor(s||0)); var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0"); return h?h+":"+String(m).padStart(2,"0")+":"+x:m+":"+x; }
 
   var ui=document.createElement("div"); ui.style.display="contents";
-  ui.innerHTML='<div class="p-tap"></div>'+
+  ui.innerHTML='<div class="p-tap"></div><button type="button" class="p-back" aria-label="Back">'+I('<path d="m14.5 5-7 7 7 7"/>')+'</button>'+
     '<div class="p-hint l"></div><div class="p-hint r"></div>'+
     '<div class="p-wait">'+(window.__DIAL||"").replace('class="dial"','class="dial spin"')+'</div>'+
     '<div class="p-mid"><button type="button" class="p-jump" data-j="-10" aria-label="Back 10 seconds">'+BACK+'</button><button type="button" class="p-go" aria-label="Play">'+PLAY+'</button><button type="button" class="p-jump" data-j="10" aria-label="Forward 10 seconds">'+FWD+'</button></div>'+
@@ -33,7 +33,7 @@ window.VaultPlayer=function(vid,shell,opts){
       '<button type="button" class="p-pip" aria-label="Pop out">'+PIP+'</button>'+
       '<button type="button" class="p-wide" aria-label="Wide view">'+WIDE+'</button>'+
       '<button type="button" class="p-fs" aria-label="Full screen">'+FULL+'</button></div></div>'+
-    '<div class="p-menu"><h4>Speed</h4><div class="p-speeds">'+[0.5,0.75,1,1.25,1.5,2].map(function(s){ return '<button type="button" data-s="'+s+'">'+s+'×</button>'; }).join("")+'</div>'+
+    '<div class="p-menu"><div class="p-qual" hidden><h4>Quality</h4><div class="p-qs"></div></div><h4>Speed</h4><div class="p-speeds">'+[0.5,0.75,1,1.25,1.5,2].map(function(s){ return '<button type="button" data-s="'+s+'">'+s+'×</button>'; }).join("")+'</div>'+
       '<label class="p-sw">Play next video<input type="checkbox" class="p-auto"></label><label class="p-sw">Loop this video<input type="checkbox" class="p-loop"></label>'+
       '<div class="p-keys"><h4>Keyboard</h4><p><b>Space</b> play or pause</p><p><b>← →</b> skip 5 seconds</p><p><b>J L</b> skip 10 seconds</p><p><b>0–9</b> jump to a point</p><p><b>↑ ↓</b> volume</p><p><b>F T M N</b> full screen, wide, mute, next</p></div></div>'+
     '<div class="p-fast">2× speed</div>';
@@ -100,6 +100,7 @@ window.VaultPlayer=function(vid,shell,opts){
   tap.addEventListener("dblclick",function(){ if(!touch&&begun) full(); });
   go.addEventListener("click",toggle); play.addEventListener("click",toggle);
   ui.querySelectorAll(".p-jump").forEach(function(b){ b.addEventListener("click",function(){ jump(+b.dataset.j); show(); }); });
+  q(".p-back").addEventListener("click",function(){ if(opts.back) opts.back(); });
   q(".p-next").addEventListener("click",function(){ if(!vid.__adRunning&&opts.next) opts.next(); });
 
   // ── seek bar ──
@@ -114,6 +115,7 @@ window.VaultPlayer=function(vid,shell,opts){
   function tipAt(p){ var w=seek.clientWidth,h=cv.hidden?26:100; tip.style.left=Math.max(h,Math.min(w-h,p*w))+"px"; tipT.textContent=T(p*dur()); peek(p*dur()); }
   // Preview picture: a second, silent copy of the video that only ever seeks.
   function peek(t){
+    if(tl&&tl.count&&dur()){ small(t); }
     if(pvDead||!begun||!dur()) return; want=t;
     if(!pv){
       if(navigator.connection&&navigator.connection.saveData){ pvDead=true; return; }
@@ -123,6 +125,13 @@ window.VaultPlayer=function(vid,shell,opts){
       pv.addEventListener("seeked",function(){ busy=false; try{ cv.getContext("2d").drawImage(pv,0,0,cv.width,cv.height); cv.hidden=false; }catch(e){ pvDead=true; } step(); });
     }
     step();
+  }
+  var smalls={},smallN=0;
+  function small(t){
+    var n=Math.min(tl.count,Math.max(1,Math.floor(t/tl.every)+1)); if(n===smallN) return; smallN=n; if(!pvDead) return;
+    var im=smalls[n]; if(!im){ im=smalls[n]=new Image(); im.referrerPolicy="no-referrer"; im.src=tl.url+"/"+n+".jpg"; }
+    var draw=function(){ if(smallN!==n||!im.naturalWidth) return; cv.width=im.naturalWidth; cv.height=im.naturalHeight; cv.getContext("2d").drawImage(im,0,0); cv.hidden=false; };
+    if(im.complete) draw(); else im.onload=draw;
   }
   function step(){ if(busy||want<0||!pv||pv.readyState<1) return; var t=want; want=-1; if(Math.abs(pv.currentTime-t)<.4&&!cv.hidden) return; busy=true; pv.currentTime=t; }
   vid.addEventListener("loadstart",function(){ if(pv){ pv.removeAttribute("src"); pv=null; busy=false; cv.hidden=true; } pvDead=ios; });
@@ -148,6 +157,26 @@ window.VaultPlayer=function(vid,shell,opts){
   function closeMenu(){ menu.classList.remove("open"); setB.setAttribute("aria-expanded","false"); show(); }
   setB.addEventListener("click",function(){ var o=menu.classList.toggle("open"); setB.setAttribute("aria-expanded",String(o)); show(); });
   document.addEventListener("click",function(e){ if(menu.classList.contains("open")&&!shell.contains(e.target)) closeMenu(); });
+
+  // ── quality ── "Auto" matches the screen and the connection; a pick is remembered.
+  var quals=[],tl=null,wantQ=+ls("vv_q")||0,nowQ=0;
+  function autoQ(){
+    var c=navigator.connection||{},px=Math.min(screen.width,screen.height)*(window.devicePixelRatio||1),top=px>=760&&screen.width>=900?1080:720;
+    if(c.saveData||/2g|3g/.test(c.effectiveType||"")) top=480; else if(c.downlink&&c.downlink<4) top=Math.min(top,720);
+    return top;
+  }
+  function fits(w){ var a=quals.filter(function(h){ return h<=w; }); return a.length?a[a.length-1]:quals[0]; }
+  function qUI(){
+    q(".p-qual").hidden=quals.length<2;
+    q(".p-qs").innerHTML=[0].concat(quals.slice().reverse()).map(function(h){ return '<button type="button" data-q="'+h+'" class="'+(h===wantQ?"on":"")+'">'+(h?(h>=2160?"4K":h+"p"):"Auto")+(h||wantQ?"":" <small>"+(nowQ>=2160?"4K":nowQ+"p")+"</small>")+'</button>'; }).join("");
+    q(".p-qs").querySelectorAll("button").forEach(function(b){ b.addEventListener("click",function(){ wantQ=+b.dataset.q; ls("vv_q",String(wantQ)); useQ(fits(wantQ||autoQ())); closeMenu(); }); });
+  }
+  function useQ(h){
+    if(h===nowQ){ qUI(); return; } nowQ=h; qUI();
+    var t=vid.currentTime,on=!vid.paused&&!vid.ended,rate=vid.playbackRate; wait(true); vid.src=opts.srcFor(h); vid.load();
+    vid.addEventListener("loadedmetadata",function(){ if(t) vid.currentTime=t; vid.playbackRate=rate; if(on) vid.play().catch(function(){}); },{once:true});
+  }
+  function setQualities(list,timeline){ quals=(list||[]).slice().sort(function(a,b){ return a-b; }); tl=timeline||null; if(quals.length) nowQ=fits(wantQ||autoQ()); qUI(); }
 
   // ── full screen and pop-out ──
   function isFull(){ return document.fullscreenElement||document.webkitFullscreenElement; }
@@ -218,5 +247,5 @@ window.VaultPlayer=function(vid,shell,opts){
   });
 
   volUI(); sync(); paint();
-  return {start:start,toggle:toggle};
+  return {start:start,toggle:toggle,setQualities:setQualities,startQuality:function(){ return wantQ||autoQ(); }};
 };

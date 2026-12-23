@@ -38,12 +38,13 @@
 </script>
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=2" />
-<link rel="stylesheet" href="/ui.css?v=2" />
+<link rel="stylesheet" href="/base.css?v=3" />
+<link rel="stylesheet" href="/ui.css?v=3" />
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/watch*"},"eagerness":"moderate"}]}</script>
 </head>
 <body><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=2"></script>
+<script src="/site.js?v=3"></script>
 
 <!-- Old controls the script still reads; nothing visible. -->
 <div hidden>
@@ -61,6 +62,10 @@
     <button id="fsheetX" type="button" hidden>Close</button>
   </div>
   <div class="fsheet-body">
+    <div class="fsheet-section size-pick">
+      <div class="fsheet-label">Thumbnails</div>
+      <div class="chip-wrap"><button type="button" class="chip" data-size="2">Two across</button><button type="button" class="chip" data-size="1">Large</button></div>
+    </div>
     <div class="fsheet-section">
       <div class="fsheet-label">Length</div>
       <div class="chip-wrap" id="durChips">
@@ -104,23 +109,23 @@
 
 <main class="main">
   <div class="ah" id="artistHead"></div>
-  <div class="lib-head">
-    <div class="lib-titles">
-      <h1 class="lib-title" id="pageTitle">Latest videos</h1>
-      <p class="lib-sub" id="pageSub" hidden></p>
-    </div>
-    <div class="lib-ctl">
-      <div class="sort-tabs" id="sortTabs">
+  <div class="lib-row">
+    <div class="sort" id="sortTabs">
+      <button class="sort-now" id="sortNow" type="button" aria-haspopup="true" aria-expanded="false"><span id="sortLabel">Latest</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="sort-menu" id="sortMenu">
         <button class="sort-tab on" data-sort="new" type="button" onclick="setSort('new')">Latest</button>
         <button class="sort-tab" data-sort="views" type="button" onclick="setSort('views')">Most viewed</button>
         <button class="sort-tab" data-sort="longest" type="button" onclick="setSort('longest')">Longest</button>
         <button class="sort-tab" data-sort="random" type="button" onclick="setSort('random')">Random</button>
       </div>
-      <button class="gv-btn" id="gridViewBtn" type="button" aria-label="Change thumbnail size"></button>
-      <button class="fbtn" id="filtersBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span class="t">Filters</span><span class="filters-badge" id="filtersBadge" style="display:none">0</span></button>
     </div>
+    <div class="cats" id="catsBar"><div class="cats-scroll" id="catsRow"></div></div>
+    <button class="fbtn" id="filtersBtn" type="button" aria-label="Filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span class="t">Filters</span><span class="filters-badge" id="filtersBadge" style="display:none">0</span></button>
   </div>
-  <div class="cats" id="catsBar" style="display:none"><div class="cats-scroll" id="catsRow"></div></div>
+  <div class="lib-titles">
+    <h1 class="lib-title" id="pageTitle">Latest videos</h1>
+    <p class="lib-sub" id="pageSub" hidden></p>
+  </div>
   <div class="grid" id="grid"><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div><div class="sk"><div class="sk-c"></div><div class="sk-l"></div><div class="sk-l s"></div></div></div>
   <div class="pag" id="pagArea"></div>
   <div class="scroll-sentinel" id="scrollSentinel"></div>
@@ -222,7 +227,8 @@ const gridViewBtn = document.getElementById("gridViewBtn"); // null now; guards 
 let gridMode = "2"; try{ if(localStorage.getItem("videoGridMode_v1")==="1") gridMode="1"; }catch(e){}
 const GV_ICON_GRID  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 const GV_ICON_LARGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="14" width="17" height="7" rx="1.5"/></svg>';
-function applyGridMode(){ grid.classList.toggle("g1", gridMode === "1"); if(gridViewBtn) gridViewBtn.innerHTML = (gridMode === "1" ? GV_ICON_GRID : GV_ICON_LARGE); }
+function applyGridMode(){ grid.classList.toggle("g1", gridMode === "1"); document.querySelectorAll("[data-size]").forEach(function(b){ b.classList.toggle("on",b.dataset.size===gridMode); }); if(gridViewBtn) gridViewBtn.innerHTML = (gridMode === "1" ? GV_ICON_GRID : GV_ICON_LARGE); }
+document.querySelectorAll("[data-size]").forEach(function(b){ b.addEventListener("click",function(){ gridMode=b.dataset.size; try{ localStorage.setItem("videoGridMode_v1",gridMode); }catch(e){} applyGridMode(); }); });
 if(gridViewBtn) gridViewBtn.addEventListener("click", function(){ gridMode = (gridMode === "1" ? "2" : "1"); try { localStorage.setItem("videoGridMode_v1", gridMode); } catch(e){} applyGridMode(); });
 applyGridMode();
 const srch       = document.getElementById("searchInput");
@@ -508,16 +514,24 @@ function updateHeaderLabels(){
   const filtering=bits.length>0;
   pt.textContent=favOnly?"Saved videos":filtering?bits.join(", "):({views:"Most viewed",longest:"Longest videos",random:"Random picks"}[sortMode]||"Latest videos");
   document.body.classList.toggle("artist-view",!!activeArtist&&!filtering);
-  document.querySelector(".lib-ctl").style.display=favOnly?"none":"";
+  document.querySelector(".lib-row").style.display=favOnly?"none":"";
+  document.body.classList.toggle("plain",!filtering&&!favOnly&&!activeArtist);   // nothing special to say: no heading, straight to videos
+  document.getElementById("sortLabel").textContent=({views:"Most viewed",longest:"Longest",random:"Random"}[sortMode]||"Latest");
   sub.hidden=!(filtering||favOnly);
   sub.innerHTML="";
   if(!sub.hidden){
     if(!loading) sub.append(total.toLocaleString()+(total===1?" video ":" videos "));
-    if(filtering){ const b=document.createElement("button"); b.type="button"; b.textContent="Clear"; b.onclick=()=>{ if(location.search) location.href="index.html"; else clearAll(); }; sub.append(b); }
+    if(filtering){ const b=document.createElement("button"); b.type="button"; b.textContent="Clear"; b.onclick=()=>{ if(location.search) location.href="/"; else clearAll(); }; sub.append(b); }
   }
   renderArtistHead();
 }
 // Sort tabs (rule34video-style) — set the mode, sync the dropdown, re-render.
+(function(){
+  const b=document.getElementById("sortNow"), m=document.getElementById("sortMenu");
+  const set=o=>{ m.classList.toggle("open",o); b.setAttribute("aria-expanded",String(o)); };
+  b.addEventListener("click",e=>{ e.stopPropagation(); set(!m.classList.contains("open")); });
+  document.addEventListener("click",()=>set(false));
+})();
 function setSort(mode){
   sortMode=mode;
   const sel=document.getElementById("sortSel"); if(sel) sel.value=mode;
@@ -537,7 +551,7 @@ function render(){
   grid.innerHTML="";
   if(!all.length){
     grid.innerHTML=favOnly
-      ? `<div class="state-box"><div class="state-t">Nothing saved yet</div><div class="state-s">Tap the heart under any video and it will be waiting here.</div><a class="btn primary" href="index.html">Find something</a></div>`
+      ? `<div class="state-box"><div class="state-t">Nothing saved yet</div><div class="state-s">Tap the heart under any video and it will be waiting here.</div><a class="btn primary" href="/">Find something</a></div>`
       : `<div class="state-box"><div class="state-t">No videos match</div><div class="state-s">Try a shorter search, or remove a filter.</div><button class="btn primary" onclick="clearAll()">Show everything</button></div>`;
     pagArea.innerHTML=""; scrollSentinel.style.display="none"; return;
   }
@@ -683,7 +697,7 @@ function mkCard(v,favs){
   card.className="card";
   const by=(Array.isArray(v.artists)&&v.artists[0]&&v.artists[0]!=="Unknown Artist")?v.artists[0]:"", bySlug=(v.artistSlugs&&v.artistSlugs[0])||by;
   card.innerHTML=`
-    <a class="card-link" href="watch.html?slug=${encodeURIComponent(slug)}">
+    <a class="card-link" href="/watch?slug=${encodeURIComponent(slug)}">
       <div class="c-cover">
         <img class="c-img" src="${esc(thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"
           onerror="__thumbFall(this,'${esc(String(v.sourceId||""))}')" />
@@ -693,9 +707,9 @@ function mkCard(v,favs){
       </div>
     </a>
     <div style="position:relative">
-      <a class="card-link" href="watch.html?slug=${encodeURIComponent(slug)}" tabindex="-1"><div class="c-title">${esc(title)}</div></a>
+      <a class="card-link" href="/watch?slug=${encodeURIComponent(slug)}" tabindex="-1"><div class="c-title">${esc(title)}</div></a>
       <button type="button" class="c-bk${isFav?" on":""}" data-slug="${esc(slug)}" aria-pressed="${isFav}" aria-label="Save ${esc(title)}"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg></button>
-      <div class="c-sub">${by?`<span class="by"><a href="index.html?artist=${encodeURIComponent(bySlug)}">${esc(by)}</a></span>`:""}${Number(v.views)>0?`<span>${fmtNum(v.views)} view${Number(v.views)===1?"":"s"}</span>`:""}${v.createdAt?`<span>${fmtAgo(v.createdAt)}</span>`:""}</div>
+      <div class="c-sub">${by?`<span class="by"><a href="/?artist=${encodeURIComponent(bySlug)}">${esc(by)}</a></span>`:""}${Number(v.views)>0?`<span>${fmtNum(v.views)} view${Number(v.views)===1?"":"s"}</span>`:""}${v.createdAt?`<span>${fmtAgo(v.createdAt)}</span>`:""}</div>
     </div>
   `;
   card.querySelector(".c-bk").addEventListener("click",e=>{
@@ -712,21 +726,21 @@ function mkCard(v,favs){
   // Scrub frames come from the SOURCE thumb url (.../N.jpg pattern) — never derive
   // from our CDN thumb (thumbs/{id}.jpg also ends in \d+.jpg and would scrub across
   // OTHER videos' thumbnails).
-  const base=frameBase((v.thumbUrl||"").replace(/^https:\/\/rule34video\.com\/contents\/videos_screenshots\//,THUMB_HOST+"/thumb/"));
-  if(base && window.matchMedia("(hover:hover)").matches){
-    const img=card.querySelector(".c-img");
-    let iv=null,i=1;
-    const stop=()=>{ if(iv){clearInterval(iv);iv=null;} img.src=thumb; };
-    card.addEventListener("mouseenter",()=>{
-      if(iv)return; i=1;
-      iv=setInterval(()=>{ i=i%9+1; const p=new Image(); p.onload=()=>{ if(iv) img.src=p.src; }; p.src=base+i+".jpg"; },650);
-    });
-    card.addEventListener("mouseleave",stop);
+  // Preview: flick through small frames of the video. Mouse: on hover. Phone, large thumbnails: whichever card you stop on.
+  const sid=String(v.sourceId||"").replace(/\D/g,"");
+  if(sid&&/rule34video/.test(v.sourceUrl||"")){
+    const img=card.querySelector(".c-img"), base=`https://rule34video.com/contents/videos_screenshots/${Math.floor(sid/1000)*1000}/${sid}/timelines/360p/196x109/`;
+    let iv=0,n=0,lay=null,dead=false;
+    const step=()=>{ const p=new Image(); p.referrerPolicy="no-referrer"; const k=n%9+1; n++;
+      p.onload=()=>{ if(!iv) return; if(!lay){ lay=document.createElement("img"); lay.className="c-peek"; lay.alt=""; lay.referrerPolicy="no-referrer"; card.querySelector(".c-cover").insertBefore(lay,img.nextSibling); } lay.src=p.src; };
+      p.onerror=()=>{ if(k===1){ dead=true; stop(); } else n=0; }; p.src=base+k+".jpg"; };
+    const start=()=>{ if(iv||dead) return; n=1; step(); iv=setInterval(step,600); };
+    const stop=()=>{ clearInterval(iv); iv=0; if(lay){ lay.remove(); lay=null; } };
+    card.__peek={start,stop};
+    if(window.matchMedia("(hover:hover)").matches){ let t; card.addEventListener("mouseenter",()=>{ t=setTimeout(start,180); }); card.addEventListener("mouseleave",()=>{ clearTimeout(t); stop(); }); }
   }
   return card;
 }
-// Derive the frame-screenshot base from a thumb URL (.../320x180/3.jpg -> .../320x180/)
-function frameBase(u){ const m=String(u||"").match(/^(.*\/)\d+\.jpg(\?.*)?$/i); return m?m[1]:null; }
 
 let _hasArtists=false;
 async function loadTopArtists(){
@@ -736,7 +750,7 @@ async function loadTopArtists(){
     const d=await r.json();
     const list=(d.artists||[]).slice(0,20);
     if(!list.length) return;
-    document.getElementById("artistsRow").innerHTML=list.map(a=>`<a class="artist-tile" href="index.html?artist=${encodeURIComponent(a.slug)}" title="${esc(a.name||a.slug)}">
+    document.getElementById("artistsRow").innerHTML=list.map(a=>`<a class="artist-tile" href="/?artist=${encodeURIComponent(a.slug)}" title="${esc(a.name||a.slug)}">
       <div class="artist-av">${esc(String(a.name||a.slug).charAt(0).toUpperCase())}</div>
       <div class="artist-name">${esc(a.name||a.slug)}</div>
       <div class="artist-count">${a.count} vid${a.count===1?"":"s"}</div>
@@ -749,7 +763,7 @@ let _hasCats=false;
 function updateRailVisibility(){
   const isDefault=!activeArtist && !activeCategory && !activeTags.size && !favOnly && !srch.value.trim();
   const rail=document.getElementById("artistsRail"); if(rail) rail.style.display=(_hasArtists && isDefault)?"":"none";
-  const cb=document.getElementById("catsBar"); if(cb) cb.style.display=(_hasCats && (isDefault||activeCategory))?"":"none";
+  const cb=document.getElementById("catsBar"); if(cb) cb.style.visibility=_hasCats?"":"hidden";
 }
 // Categories bar = the top series/parody categories (Genshin Impact, 3D, …) as chips.
 function loadCategories(){
@@ -758,11 +772,11 @@ function loadCategories(){
     const top=_suggCats.slice(0,24);
     if(!top.length) return;
     document.getElementById("catsRow").innerHTML=
-      `<a class="cat-chip${!activeCategory?" on":""}" href="index.html">All</a>`+top.map(c=>
-      `<a class="cat-chip${activeCategory===c.slug?" on":""}" href="index.html?category=${encodeURIComponent(c.slug)}">${esc(c.name)}<span class="cc-n">${fmtNum(c.count)}</span></a>`).join("");
+      `<a class="cat-chip${!activeCategory?" on":""}" href="/">All</a>`+top.map(c=>
+      `<a class="cat-chip${activeCategory===c.slug?" on":""}" href="/?category=${encodeURIComponent(c.slug)}">${esc(c.name)}<span class="cc-n">${fmtNum(c.count)}</span></a>`).join("");
     _hasCats=true;
     updateRailVisibility(); updateHeaderLabels();
-    const on=document.querySelector("#catsRow .on"); if(on&&activeCategory) document.getElementById("catsBar").scrollLeft=on.offsetLeft-40;
+    const on=document.querySelector("#catsRow .on"); const bar=document.getElementById("catsBar"); if(on&&activeCategory) bar.scrollLeft=on.getBoundingClientRect().left-bar.getBoundingClientRect().left-18;
   });
 }
 
@@ -776,7 +790,7 @@ function clearAll(){
   sortSel.value=sortMode;
   syncSortTabs();
   // Re-sync category chips ("All" lights up again) — their .on was baked in at render time
-  document.querySelectorAll("#catsRow .cat-chip").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="index.html"));
+  document.querySelectorAll("#catsRow .cat-chip").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="/"));
   renderFilterChips(); renderSelectedChips(); apply();
 }
 window.clearAll=clearAll;
@@ -835,7 +849,7 @@ function applyUrlParams(){
 // Debounce search so typing doesn't re-filter the whole catalog on every keystroke
 function debounce(fn,ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; }
 const applyDebounced=debounce(apply,350);
-document.getElementById("searchForm").addEventListener("submit",e=>{ e.preventDefault(); srch.blur(); apply(); });
+document.getElementById("searchForm").addEventListener("submit",e=>{ e.preventDefault(); addRecent(srch.value); srch.blur(); document.body.classList.remove("searching"); apply(); });
 
 srch.addEventListener("input",()=>{ srchX.classList.toggle("vis",!!srch.value); buildSuggestions(srch.value); applyDebounced(); });
 srchX.addEventListener("click",()=>{ srch.value=""; srchX.classList.remove("vis"); srch.focus(); apply(); });
@@ -844,17 +858,29 @@ chipFavs.addEventListener("click",()=>{ favOnly=!favOnly; chipFavs.classList.tog
 // ── SEARCH SUGGESTIONS — matches against the cached tag/artist/category lists,
 // rule34video-style: typed prefix ranks first, then by catalog count.
 const suggEl=document.getElementById("sugg");
+const getRecent=()=>{ try{ return JSON.parse(localStorage.getItem("vv_recent")||"[]").slice(0,5); }catch(e){ return []; } };
+const addRecent=q=>{ q=q.trim(); if(q.length<2) return; try{ localStorage.setItem("vv_recent",JSON.stringify([q,...getRecent().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,5))); }catch(e){} };
 function buildSuggestions(q){
   q=String(q||"").trim().toLowerCase();
-  if(q.length<2){ suggEl.classList.remove("open"); suggEl.innerHTML=""; return; }
+  if(q.length<2){
+    const rec=getRecent(), pop=_suggTags.filter(t=>!/^(3d|2d|sound|female|male)$/i.test(t.tag)).slice(0,10);
+    if(q||(!rec.length&&!pop.length)||document.activeElement!==srch){ suggEl.classList.remove("open"); suggEl.innerHTML=""; return; }
+    suggEl.innerHTML=(rec.length?`<div class="sugg-h">Recent<button type="button" id="recClear">Clear</button></div>`+rec.map(r=>`<div class="sugg-row" data-href="/?q=${encodeURIComponent(r)}"><span class="sugg-n">${esc(r)}</span></div>`).join(""):"")+
+      (pop.length?`<div class="sugg-h">Popular tags</div><div class="sugg-pop">${pop.map(t=>`<a href="/?tag=${encodeURIComponent(t.tag)}">${esc(t.tag)}</a>`).join("")}</div>`:"");
+    suggEl.classList.add("open");
+    suggEl.querySelectorAll(".sugg-row").forEach(row=>row.addEventListener("mousedown",e=>{ e.preventDefault(); location.href=row.dataset.href; }));
+    suggEl.querySelectorAll(".sugg-pop a").forEach(x=>x.addEventListener("mousedown",e=>e.preventDefault()));
+    const c=document.getElementById("recClear"); if(c) c.addEventListener("mousedown",e=>{ e.preventDefault(); try{ localStorage.removeItem("vv_recent"); }catch(_){} buildSuggestions(""); });
+    return;
+  }
   const pre=s=>String(s||"").toLowerCase().startsWith(q)?0:1;
   const has=s=>String(s||"").toLowerCase().includes(q);
   const cats=_suggCats.filter(c=>has(c.name)).sort((a,b)=>pre(a.name)-pre(b.name)||b.count-a.count).slice(0,3)
-    .map(c=>({kind:"category",label:c.name,count:c.count,href:"index.html?category="+encodeURIComponent(c.slug)}));
+    .map(c=>({kind:"category",label:c.name,count:c.count,href:"/?category="+encodeURIComponent(c.slug)}));
   const arts=_suggArtists.filter(a=>has(a.name)).sort((a,b)=>pre(a.name)-pre(b.name)||b.count-a.count).slice(0,4)
-    .map(a=>({kind:"artist",label:a.name,count:a.count,href:"index.html?artist="+encodeURIComponent(a.slug)}));
+    .map(a=>({kind:"artist",label:a.name,count:a.count,href:"/?artist="+encodeURIComponent(a.slug)}));
   const tags=_suggTags.filter(t=>has(t.tag)).sort((a,b)=>pre(a.tag)-pre(b.tag)||b.count-a.count).slice(0,5)
-    .map(t=>({kind:"tag",label:t.tag,count:t.count,href:"index.html?tag="+encodeURIComponent(t.tag)}));
+    .map(t=>({kind:"tag",label:t.tag,count:t.count,href:"/?tag="+encodeURIComponent(t.tag)}));
   const rows=[...arts,...cats,...tags].slice(0,9);
   if(!rows.length){ suggEl.classList.remove("open"); suggEl.innerHTML=""; return; }
   suggEl.innerHTML=rows.map(r=>`<div class="sugg-row" data-kind="${r.kind}" data-href="${esc(r.href)}">
@@ -1021,6 +1047,14 @@ window.addEventListener('load', () => {
   } catch {}
 });
 
+// Large thumbnails on a phone: the card in the middle of the screen previews itself when you stop scrolling.
+if(window.matchMedia("(hover:none)").matches&&!window.matchMedia("(prefers-reduced-motion:reduce)").matches){
+  let t=0,cur=null;
+  const settle=()=>{ if(gridMode!=="1") return; const mid=innerHeight/2; let best=null,bd=1e9;
+    grid.querySelectorAll(".card").forEach(c=>{ const r=c.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-mid); if(d<bd){ bd=d; best=c; } });
+    if(best!==cur){ if(cur&&cur.__peek) cur.__peek.stop(); cur=best; if(cur&&cur.__peek) cur.__peek.start(); } };
+  addEventListener("scroll",()=>{ clearTimeout(t); t=setTimeout(settle,260); },{passive:true});
+}
 updFavCt();
 load();
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&fsheet.classList.contains("open")) closeFsheet(); });
@@ -1035,6 +1069,6 @@ window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
 };
 </script>
-<script src="/account-menu.js?v=3"></script>
+<script src="/account-menu.js?v=4"></script>
 </body>
 </html>
