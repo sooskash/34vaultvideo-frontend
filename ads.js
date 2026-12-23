@@ -356,8 +356,8 @@
     shell.appendChild(box);
 
     var finished = false, started = false, q = {};
-    var skipAt = isFinite(ad.skipAfter) && ad.skipAfter >= 0 ? ad.skipAfter : 5;  // never longer than 5 s unskippable
-    skipAt = Math.min(skipAt, 5);
+    var skipAt = isFinite(ad.skipAfter) && ad.skipAfter >= 0 ? ad.skipAfter : 8;
+    skipAt = Math.min(skipAt, 8);  // 8s unskippable: long enough for advertiser value, short enough to keep users
     function finish(ev) {
       if (finished) return; finished = true;
       if (ev) fire(ad, ev);
