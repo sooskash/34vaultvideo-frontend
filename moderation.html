@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=4"></script>
+<script src="/config.js?v=7"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="stylesheet" href="/shared.css" />
-<title>Moderation | 34VaultVideo</title>
+<title>Moderation | 34Vault Video</title>
 <meta name="robots" content="noindex, nofollow" />
 <style>
   *{box-sizing:border-box}
@@ -87,15 +87,14 @@
   a.lnk{color:var(--accent,#ecba58);text-decoration:none}
   @media(max-width:640px){ .item .cov{width:104px} .wrap{padding:16px 12px 70px} }
 </style>
+<link rel="stylesheet" href="/base.css?v=4" />
+<link rel="stylesheet" href="/staff.css?v=1" />
 </head>
-<body>
-<header class="topbar">
-  <div class="brand" onclick="location.href='index.html'">34<i>Vault</i><i>Video</i></div>
-  <span class="tag">MODERATION</span>
-  <div style="flex:1"></div>
-  <a href="admin.html" style="font-size:12.5px;font-weight:800;color:var(--sub,#8891a8);text-decoration:none;padding:6px 12px;border-radius:8px">⚙ Admin</a>
-  <button class="btn ghost sm" onclick="logout()">Lock</button>
-</header>
+<body class="staff staff-moderation">
+<div id="siteHeader"></div>
+<script src="/site.js?v=4"></script>
+<nav id="staffNav"></nav>
+<script src="/staff.js?v=1"></script>
 
 <!-- Key gate -->
 <div class="wrap" id="gate" style="display:none">
@@ -171,7 +170,7 @@ https://rule34video.com/video/4764095/belle-x-jane-x-zhu-p2-full-bz3d/
     <div class="card">
       <h2>Awaiting review <span class="tag" id="qCount" style="margin-left:6px">0</span></h2>
       <div class="bar">
-        <button class="btn ghost sm" onclick="loadQueue()">↻ Refresh</button>
+        <button class="btn ghost sm" onclick="loadQueue()">Refresh</button>
         <span style="flex:1"></span>
         <span class="hint" style="margin:0">Keys: <span class="kbd">A</span> approve · <span class="kbd">H</span> hold · <span class="kbd">R</span> reject · <span class="kbd">B</span> block · <span class="kbd">J</span>/<span class="kbd">K</span> move</span>
       </div>
@@ -272,7 +271,7 @@ https://rule34video.com/video/4764095/belle-x-jane-x-zhu-p2-full-bz3d/
     <div class="card">
       <h2>Blocked content <span class="tag" id="xCount" style="margin-left:6px">0</span></h2>
       <div class="sub" style="margin:0 0 12px">Owner only. These 404 for the public and for admins. Restoring one is a per-item decision that requires a written reason and is permanently recorded.</div>
-      <div class="row"><button class="btn ghost sm" onclick="loadBlocked()">↻ Refresh</button></div>
+      <div class="row"><button class="btn ghost sm" onclick="loadBlocked()">Refresh</button></div>
       <div id="blocked" style="margin-top:10px"></div>
       <div class="msg" id="xMsg"></div>
     </div>
@@ -283,7 +282,7 @@ https://rule34video.com/video/4764095/belle-x-jane-x-zhu-p2-full-bz3d/
     <div class="card">
       <h2>Audit log</h2>
       <div class="sub" style="margin:0 0 12px">Every visibility and review decision, newest first — including the ones made automatically at ingest.</div>
-      <div class="row"><button class="btn ghost sm" onclick="loadLog()">↻ Refresh</button></div>
+      <div class="row"><button class="btn ghost sm" onclick="loadLog()">Refresh</button></div>
       <div id="log" style="margin-top:10px"></div>
     </div>
   </section>
@@ -785,5 +784,6 @@ async function loadLog(){
 api("/api/admin/moderation/stats").then(boot).catch(()=>{ if(KEY) api("/api/admin/moderation/stats").then(boot).catch(gate); else gate(); });
 $("keyInput")&&$("keyInput").addEventListener("keydown",e=>{ if(e.key==="Enter") saveKey(); });
 </script>
+<script src="/account-menu.js?v=5"></script>
 </body>
 </html>

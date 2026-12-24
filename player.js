@@ -30,17 +30,18 @@ window.VaultPlayer=function(vid,shell,opts){
       '<div class="p-vol"><button type="button" class="p-mute" aria-label="Mute">'+VOL+'</button><input type="range" min="0" max="1" step="0.05" aria-label="Volume"></div>'+
       '<span class="p-time">0:00 / 0:00</span><span class="p-sp"></span>'+
       '<button type="button" class="p-set" aria-label="Speed and playback" aria-expanded="false">'+GEAR+'</button>'+
-      '<button type="button" class="p-pip" aria-label="Pop out">'+PIP+'</button>'+
+      '<button type="button" class="p-pip" aria-label="Pop out and keep browsing" title="Pop out and keep browsing">'+PIP+'</button>'+
       '<button type="button" class="p-wide" aria-label="Wide view">'+WIDE+'</button>'+
       '<button type="button" class="p-fs" aria-label="Full screen">'+FULL+'</button></div></div>'+
     '<div class="p-menu"><div class="p-qual" hidden><h4>Quality</h4><div class="p-qs"></div></div><h4>Speed</h4><div class="p-speeds">'+[0.5,0.75,1,1.25,1.5,2].map(function(s){ return '<button type="button" data-s="'+s+'">'+s+'×</button>'; }).join("")+'</div>'+
-      '<label class="p-sw">Play next video<input type="checkbox" class="p-auto"></label><label class="p-sw">Loop this video<input type="checkbox" class="p-loop"></label>'+
+      '<label class="p-sw">Play next video<input type="checkbox" class="p-auto"></label><label class="p-sw">Loop this video<input type="checkbox" class="p-loop"></label><button type="button" class="p-sw p-float">Float over other apps</button>'+
       '<div class="p-keys"><h4>Keyboard</h4><p><b>Space</b> play or pause</p><p><b>← →</b> skip 5 seconds</p><p><b>J L</b> skip 10 seconds</p><p><b>0–9</b> jump to a point</p><p><b>↑ ↓</b> volume</p><p><b>F T M N</b> full screen, wide, mute, next</p></div></div>'+
-    '<div class="p-fast">2× speed</div>';
+    '<div class="p-fast">2× speed</div><div class="p-flash"></div>';
   shell.appendChild(ui);
   function q(s){ return ui.querySelector(s); }
   var tap=q(".p-tap"),go=q(".p-go"),play=q(".p-play"),seek=q(".p-seek"),fill=q(".p-fill"),buf=q(".p-buf"),knob=q(".p-knob"),tip=q(".p-tip"),time=q(".p-time"),
       mute=q(".p-mute"),vol=q(".p-vol input"),menu=q(".p-menu"),setB=q(".p-set"),fsB=q(".p-fs"),pip=q(".p-pip"),hint={l:q(".p-hint.l"),r:q(".p-hint.r")};
+  var flash=q(".p-flash");
   var begun=false,starting=false,drag=false,hideT=0,waitT=0,touch=false;
   function dur(){ return isFinite(vid.duration)?vid.duration:0; }
 
@@ -59,7 +60,8 @@ window.VaultPlayer=function(vid,shell,opts){
   function toggle(){
     if(vid.__adRunning) return;
     if(!begun) return start();
-    if(vid.paused||vid.ended) vid.play().catch(function(){}); else vid.pause();
+    var go_=vid.paused||vid.ended; if(go_) vid.play().catch(function(){}); else vid.pause();
+    flash.innerHTML=go_?PLAY:PAUSE; if(flash.animate) flash.animate([{opacity:.95,transform:"scale(.7)"},{opacity:0,transform:"scale(1.5)"}],{duration:420,easing:"ease-out"});
   }
   function jump(d){ if(vid.__adRunning||!dur()) return; vid.currentTime=Math.max(0,Math.min(dur()-.1,vid.currentTime+d)); paint(); }
 
@@ -86,6 +88,7 @@ window.VaultPlayer=function(vid,shell,opts){
 
   tap.addEventListener("click",function(e){
     if(held) return;
+    if(opts.mini&&opts.mini().isOn()){ if(!opts.mini().dragged) opts.mini().expand(); return; }
     if(menu.classList.contains("open")){ closeMenu(); return; }
     if(!begun||!touch) return toggle();
     var r=shell.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,side=x<.38?"l":x>.62?"r":"",now=Date.now();
@@ -155,7 +158,7 @@ window.VaultPlayer=function(vid,shell,opts){
   var sb=[].slice.call(ui.querySelectorAll("[data-s]")).concat(opts.speeds?[].slice.call(opts.speeds.querySelectorAll("[data-s]")):[]);
   function speed(s){ vid.defaultPlaybackRate=vid.playbackRate=s; sb.forEach(function(b){ b.classList.toggle("on",+b.dataset.s===s); }); }
   sb.forEach(function(b){ b.addEventListener("click",function(){ speed(+b.dataset.s); ls("vv_speed",b.dataset.s); closeMenu(); }); });
-  speed(+ls("vv_speed")||1);
+  speed(+ls("vv_speed")||1);   // default speed also set in Settings
   var auto=q(".p-auto"),loop=q(".p-loop");
   var autos=[auto].concat(opts.auto||[]);
   autos.forEach(function(a){ a.checked=ls("vv_autonext")!=="0"; a.addEventListener("change",function(){ ls("vv_autonext",a.checked?"1":"0"); autos.forEach(function(x){ x.checked=a.checked; }); }); });
@@ -195,8 +198,9 @@ window.VaultPlayer=function(vid,shell,opts){
   }
   fsB.addEventListener("click",full);
   ["fullscreenchange","webkitfullscreenchange"].forEach(function(n){ document.addEventListener(n,function(){ fsB.innerHTML=isFull()?SMALL:FULL; fsB.setAttribute("aria-label",isFull()?"Leave full screen":"Full screen"); }); });
-  if(!document.pictureInPictureEnabled) pip.style.display="none";
-  pip.addEventListener("click",function(){ if(vid.__adRunning) return; (document.pictureInPictureElement?document.exitPictureInPicture():vid.requestPictureInPicture()).catch(function(){}); });
+  pip.addEventListener("click",function(){ if(opts.popOut) opts.popOut(); });
+  var flo=q(".p-float"); if(!document.pictureInPictureEnabled) flo.style.display="none";
+  flo.addEventListener("click",function(){ closeMenu(); if(vid.__adRunning) return; (document.pictureInPictureElement?document.exitPictureInPicture():vid.requestPictureInPicture()).catch(function(){}); });
 
   function wide(on){ document.body.classList.toggle("wide",on); q(".p-wide").setAttribute("aria-pressed",String(on)); ls("vv_wide",on?"1":"0"); }
   wide(ls("vv_wide")==="1");

@@ -22,6 +22,7 @@ html[data-look="cherry"]{--bg:#1a0d11;--surface:#29171d;--surface2:#3a222a;--bor
 @media(max-width:899px){:root{--tabH:calc(58px + env(safe-area-inset-bottom))}}
 
 *,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;font-family:var(--body);background:var(--bg);color:var(--text);min-height:100dvh;font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font-family:inherit}
@@ -134,6 +135,7 @@ button,input,select,textarea{font-family:inherit}
 .btn:hover{background:var(--border2)}
 .btn.primary{background:var(--accent);color:var(--on-accent)}
 .btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.42;pointer-events:none}
 .btn svg{width:20px;height:20px;flex-shrink:0}
 .site-toast{position:fixed;left:50%;bottom:calc(var(--tabH) + 18px);transform:translateX(-50%);z-index:2000;background:var(--text);color:var(--ink);font-weight:600;font-size:14px;padding:11px 16px;border-radius:8px;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .test-panel{position:fixed;left:8px;bottom:calc(var(--tabH) + 8px);z-index:880;background:var(--text);color:#111;border-radius:10px;font-size:13px;font-weight:600;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -154,7 +156,37 @@ body.old{padding-top:var(--topH);background-image:none!important}
 .site-head .search-input{margin:0;height:42px;border-radius:8px;border-color:transparent;background:var(--surface);font-size:16px;padding:0 40px;box-shadow:none}
 .site-head .search-input:focus{border-color:var(--accent);background:var(--ink);box-shadow:none}
 @media(min-width:900px){.test-panel{left:auto;right:16px;bottom:16px}}
-/* Pages melt into each other instead of flashing */
+/* ───────── Motion ─────────
+   Everything opens like the vault: covers slide apart from the middle, panels grow from
+   the button that opened them, markers travel to where you went. */
+:root{--ease:cubic-bezier(.2,.85,.25,1)}
+@keyframes doors{from{clip-path:inset(0 50%)}to{clip-path:inset(0)}}
+@keyframes menu-in{from{opacity:0;transform:scale(.93)}}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,16px)}}
+.acct-menu.open,.bell-panel.open,.sort-menu.open,.sugg.open{animation:menu-in .18s var(--ease)}
+.acct-menu,.bell-panel{transform-origin:calc(100% - 20px) 0}.sort-menu,.sugg{transform-origin:30px 0}
+@media(max-width:899px){.acct-menu{transform-origin:90% 100%}.searching .search-wrap{animation:menu-in .18s var(--ease);transform-origin:100% 50%}}
+.site-toast{animation:toast-in .24s var(--ease)}
+.btn,.cat-chip,.chip,.v-tag,.sugg-pop a,.pg,.c-cover{transition:transform .16s var(--ease),background-color .14s,color .14s}
+.btn:active,.cat-chip:active,.chip:active,.v-tag:active,.pg:active{transform:scale(.95)}
+.tabbar .tab-shuffle .dial{transition:transform .2s var(--ease)}.tabbar .tab-shuffle:active .dial:not(.spin){transform:scale(.9) rotate(-40deg)}
+/* marker over the current tab, and under the current heading link: slides between pages */
+.tabbar a{position:relative}
+.tab-dot{position:absolute;top:0;left:50%;width:26px;height:3px;margin-left:-13px;border-radius:0 0 3px 3px;background:var(--accent)}
+.head-nav a{position:relative}
+.head-nav a[aria-current]::after{content:"";position:absolute;left:11px;right:11px;bottom:3px;height:3px;border-radius:2px;background:var(--accent)}
+.tl{position:absolute;left:0;bottom:0;height:3px;width:1px;border-radius:2px;background:var(--accent);transform-origin:0 50%;transition:transform .28s var(--ease);pointer-events:none}
+
+/* Inside the pop-out player's frame the list starts right away; nothing to repeat */
+.in-mini .test-panel{display:none}
+
+/* Pages open into each other */
 @media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
-.site-head{view-transition-name:head}.tabbar{view-transition-name:tabs}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+::view-transition-group(hero),::view-transition-group(tab-dot),::view-transition-group(nav-line){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.85,.25,1)}
+::view-transition-old(hero),::view-transition-new(hero){height:100%;width:100%;object-fit:cover;overflow:clip}
+[data-open]::view-transition-old(root){animation:none}
+[data-open]::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.site-head{view-transition-name:head}.tabbar{view-transition-name:tabs}
+.tab-dot{view-transition-name:tab-dot}.head-nav a[aria-current]::after{view-transition-name:nav-line}
+.on-watch .player-shell{view-transition-name:hero}}

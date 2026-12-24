@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=4"></script>
+<script src="/config.js?v=7"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="stylesheet" href="/shared.css" />
-<title>Sourcing — Proven content | 34VaultVideo</title>
+<title>Sourcing | 34Vault Video</title>
 <meta name="robots" content="noindex, nofollow" />
 <style>
   *{box-sizing:border-box}
@@ -74,15 +74,14 @@
   .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
   @keyframes sp{to{transform:rotate(360deg)}}
 </style>
+<link rel="stylesheet" href="/base.css?v=4" />
+<link rel="stylesheet" href="/staff.css?v=1" />
 </head>
-<body>
-<header class="topbar">
-  <div class="brand" onclick="location.href='index.html'">34<i>Vault</i><i>Video</i></div>
-  <span class="tag">SOURCING</span>
-  <div style="flex:1"></div>
-  <a class="navlink" href="admin.html">Scrape</a>
-  <button class="btn ghost sm" onclick="logout()">Lock</button>
-</header>
+<body class="staff staff-sourcing">
+<div id="siteHeader"></div>
+<script src="/site.js?v=4"></script>
+<nav id="staffNav"></nav>
+<script src="/staff.js?v=1"></script>
 
 <!-- Key gate -->
 <div class="wrap" id="gate" style="display:none">
@@ -112,7 +111,7 @@
       <button class="btn" id="addBtn" onclick="addPage()">Add</button>
     </div>
     <div class="row" style="margin-top:12px">
-      <button class="btn" id="refreshAllBtn" onclick="refreshAll()">↻ Refresh all pages</button>
+      <button class="btn" id="refreshAllBtn" onclick="refreshAll()">Refresh all pages</button>
       <button class="btn ghost" onclick="load()">Reload feed</button>
     </div>
     <div class="msg" id="pgMsg"></div>
@@ -416,5 +415,6 @@ $("keyInput")&&$("keyInput").addEventListener("keydown",e=>{ if(e.key==="Enter")
 document.getElementById("finder")&&document.getElementById("finder").addEventListener("click",e=>{ if(e.target.id==="finder") closeFinder(); });
 $("uname")&&$("uname").addEventListener("keydown",e=>{ if(e.key==="Enter") addPage(); });
 </script>
+<script src="/account-menu.js?v=5"></script>
 </body>
 </html>

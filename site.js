@@ -38,7 +38,9 @@
     '<a href="artists.html"'+cur(path==="artists")+'>'+ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5a3.5 3.5 0 0 1 0 6.6M18 14.6c2.2.8 3.5 2.8 3.5 5.4"/>')+'Artists</a>'+
     '<button type="button" class="tab-shuffle" data-shuffle>'+DIAL+'Shuffle</button>'+
     '<a href="/?saved=1"'+cur(saved)+'>'+ico('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>')+'Saved</a>'+
-    '<a href="profile.html" id="tabYou"'+cur(path==="profile"||path==="auth")+'>'+ico('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')+'You</a>';
+    '<a href="profile.html" id="tabYou"'+cur(/^(profile|auth|admin|moderation|sourcing|studio|dashboard)$/.test(path))+'>'+ico('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>')+'You</a>';
+  var now=bar.querySelector("[aria-current]"); if(now) now.insertAdjacentHTML("afterbegin",'<i class="tab-dot"></i>');
+  bar.addEventListener("pointerdown",function(e){ var t=e.target.closest("a,button"); if(!t) return; var g=t.querySelector("svg:not(.dial)"); if(g&&g.animate) g.animate([{transform:"scale(1)"},{transform:"scale(.78)"},{transform:"scale(1.12)"},{transform:"scale(1)"}],{duration:320,easing:"ease-out"}); });
   document.body.appendChild(bar);
 
   window.siteToast=function(msg){
@@ -55,10 +57,42 @@
     var ex=""; try{ var bl=JSON.parse(localStorage.getItem("vv_blocked")||"[]"); if(bl.length) ex="&excl="+encodeURIComponent(bl.join(",")); }catch(_){}
     var min=new Promise(function(r){ setTimeout(r,450); });
     Promise.all([fetch(API+"/api/videos?all=1&limit=1&sort=random"+ex+"&_="+Date.now()).then(function(r){ return r.json(); }),min])
-      .then(function(a){ var v=a[0].videos&&a[0].videos[0]; if(!v) throw 0; location.href="/watch?slug="+encodeURIComponent(v.slug); })
+      .then(function(a){ var v=a[0].videos&&a[0].videos[0]; if(!v) throw 0; var r=(d||b).getBoundingClientRect(); try{ sessionStorage.setItem("vv_open",(r.left+r.width/2)+","+(r.top+r.height/2)); sessionStorage.setItem("vv_hero",JSON.stringify({slug:v.slug,thumb:/uploads\/t\//.test(v.thumbUrl||"")?v.thumbUrl:"",title:v.title})); }catch(_){} (window.__inMini?window.top:window).location.href="/watch?slug="+encodeURIComponent(v.slug); })
       .catch(function(){ window.siteToast("Shuffle couldn't reach the library. Try again."); })
       .then(function(){ setTimeout(function(){ busy=false; if(d) d.classList.remove("spin"); },1500); });
   });
+
+  // A marker that travels to the chosen tab. Call again after the choice changes.
+  window.tabLine=function(box){
+    if(!box) return; var on=box.querySelector(".on"),l=box.querySelector(":scope>.tl"),fresh=!l; if(!on) return;
+    if(fresh){ l=document.createElement("i"); l.className="tl"; box.appendChild(l); l.style.transition="none"; }
+    var cs=getComputedStyle(on),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0;
+    l.style.transform="translateX("+(on.offsetLeft+pl)+"px) scaleX("+Math.max(1,on.offsetWidth-pl-pr)+")";
+    if(fresh) requestAnimationFrame(function(){ l.style.transition=""; });
+  };
+
+  // Notifications, on every page that has the header
+  var bell=document.getElementById("bellBtn");
+  if(bell) (function(){
+    var n=document.getElementById("bellN"),panel=document.getElementById("bellPanel"),data,unread=0;
+    function e(s){ return String(s||"").replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+    function safe(u){ u=String(u||""); return /^(https?:\/\/|\/(?!\/)|[\w-]+\.html)/i.test(u)?u:"#"; }
+    fetch(API+"/api/me/notifications",{credentials:"include"}).then(function(r){ return r.ok?r.json():null; }).then(function(d){
+      if(!d) return; data=d; bell.style.display="flex"; unread=Number(d.unread||0);
+      if(unread){ n.textContent=unread>99?"99+":unread; n.style.display="flex"; var g=bell.querySelector("svg"); if(g&&g.animate) g.animate([0,-16,13,-9,6,0].map(function(a){ return {transform:"rotate("+a+"deg)",transformOrigin:"50% 10%"}; }),{duration:800,delay:500}); }
+    }).catch(function(){});
+    function toggle(ev){
+      if(ev.target.closest(".bell-panel")) return; ev.stopPropagation();
+      var o=!panel.classList.contains("open"); panel.classList.toggle("open",o); if(!o) return;
+      var l=(data&&data.notifications)||[];
+      panel.innerHTML=l.length?l.slice(0,15).map(function(x){ return '<a class="bn'+(x.read?"":" un")+'" href="'+e(safe(x.link))+'"><div class="bn-t">'+e(x.title)+'</div><div class="bn-m">'+e(x.message)+'</div></a>'; }).join("")
+        :'<div class="bn-empty">Nothing yet. Follow an artist and new videos will show up here.</div>';
+      if(unread){ fetch(API+"/api/me/notifications/read",{method:"POST",credentials:"include"}).catch(function(){}); unread=0; n.style.display="none"; }
+    }
+    bell.addEventListener("click",toggle);
+    bell.addEventListener("keydown",function(ev){ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); toggle(ev); } if(ev.key==="Escape") panel.classList.remove("open"); });
+    document.addEventListener("click",function(ev){ if(!ev.target.closest("#bellBtn")) panel.classList.remove("open"); });
+  })();
 
   // Phone search
   var so=document.getElementById("searchOpen"), sc=document.getElementById("searchClose"), si=document.getElementById("searchInput");
@@ -68,9 +102,10 @@
     si.addEventListener("keydown",function(e){ if(e.key==="Escape") sc.click(); });
   }
   // The bar slides away while you scroll down and comes back the moment you scroll up.
-  var last=scrollY, root=document.documentElement;
+  var last=scrollY, root=document.documentElement; window.__still=performance.now()+700;
   addEventListener("scroll",function(){
-    var y=Math.max(0,scrollY); if(Math.abs(y-last)<8) return;
+    var y=Math.max(0,scrollY); if(performance.now()<window.__still){ last=y; return; }   // the page is being put back where it was: keep the bar
+    if(Math.abs(y-last)<8) return;
     root.classList.toggle("head-up",y>last&&y>120&&!document.body.classList.contains("searching")); last=y;
   },{passive:true});
 
@@ -85,7 +120,15 @@
   }
 
   window.siteBack=function(){ var from=false; try{ from=sessionStorage.getItem("vv_in")==="1"; }catch(e){} if(from&&history.length>1) history.back(); else location.href="/"; };
-  try{ if(path!=="watch") sessionStorage.setItem("vv_in","1"); }catch(e){}
+  try{ if(path!=="watch"){ sessionStorage.setItem("vv_in","1"); if(path==="index"||path==="artists") sessionStorage.setItem("vv_last",location.pathname+location.search); } }catch(e){}
+
+  // Opening a video: the thumbnail you pressed grows into the player, and its title is there at once.
+  document.addEventListener("click",function(e){
+    var a=e.target.closest&&e.target.closest('a[href*="/watch?slug="]'); if(!a||e.ctrlKey||e.metaKey||e.button) return;
+    var box=a.closest(".card,.r-row")||a,img=box.querySelector(".c-img"),t=box.querySelector(".c-title");
+    try{ if(path==="index") sessionStorage.setItem("vv_y",scrollY); sessionStorage.setItem("vv_hero",JSON.stringify({slug:new URL(a.href,location.href).searchParams.get("slug"),thumb:img?img.currentSrc||img.src:"",title:t?t.textContent:""})); }catch(_){}
+    var c=box.querySelector(".c-cover"); if(c&&img){ var old=document.querySelector(".player-shell"); if(old) old.style.viewTransitionName="none"; c.style.viewTransitionName="hero"; }
+  },true);
 
   // On phones the You tab opens the account menu (profile, saved, upload, admin, log out).
   var you=document.getElementById("tabYou");

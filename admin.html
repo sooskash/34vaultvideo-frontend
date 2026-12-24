@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=4"></script>
+<script src="/config.js?v=7"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="stylesheet" href="/shared.css" />
-<title>Admin — Scrape | 34VaultVideo</title>
+<title>Add videos | 34Vault Video</title>
 <meta name="robots" content="noindex, nofollow" />
 <style>
   *{box-sizing:border-box}
@@ -71,21 +71,19 @@
   .mini{height:30px;padding:0 10px;font-size:11.5px;border-radius:8px}
   select{height:44px;background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);border-radius:10px;color:var(--text);font-size:14px;padding:0 10px}
 </style>
+<link rel="stylesheet" href="/base.css?v=4" />
+<link rel="stylesheet" href="/staff.css?v=1" />
 </head>
-<body>
-<header class="topbar">
-  <div class="brand" onclick="location.href='index.html'">34<i>Vault</i><i>Video</i></div>
-  <span class="tag">ADMIN</span>
-  <div style="flex:1"></div>
-  <a href="moderation.html" style="font-size:12.5px;font-weight:800;color:var(--sub,#8891a8);text-decoration:none;padding:6px 12px;border-radius:8px;margin-right:4px">🛡 Moderation</a>
-  <a href="sourcing.html" style="font-size:12.5px;font-weight:800;color:var(--sub,#8891a8);text-decoration:none;padding:6px 12px;border-radius:8px;margin-right:4px">✦ Sourcing</a>
-  <button class="btn ghost" style="height:34px;padding:0 14px;font-size:12px" onclick="logout()">Lock</button>
-</header>
+<body class="staff staff-admin">
+<div id="siteHeader"></div>
+<script src="/site.js?v=4"></script>
+<nav id="staffNav"></nav>
+<script src="/staff.js?v=1"></script>
 
 <!-- Key gate -->
 <div class="wrap" id="gate" style="display:none">
   <div class="gate">
-    <h1>Admin access</h1>
+    <h1>Owner access</h1>
     <div class="sub">Enter your admin key to continue.</div>
     <div class="card">
       <input type="password" id="keyInput" placeholder="Admin key" />
@@ -97,47 +95,17 @@
 
 <!-- Main -->
 <div class="wrap" id="main" style="display:none">
-  <h1>Scrape &amp; host content</h1>
+  <h1>Add and host videos</h1>
   <div class="sub">Paste a rule34video URL — a single video, an artist, a category, a tag, or a search. It's added to your catalog and hosted in the background.</div>
-  <div class="card" id="trafficCard">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <h2 style="margin:0">📈 Traffic from your links</h2>
-      <div class="seg" id="tDays">
-        <button data-d="1">Today</button><button data-d="7" class="on">7 days</button><button data-d="30">30 days</button>
-      </div>
-    </div>
-    <div class="stats" style="margin-top:14px">
-      <div class="stat"><div class="n" id="tTotal">–</div><div class="l">Visitors from links</div></div>
-      <div class="stat"><div class="n" id="tTop">–</div><div class="l">Top source</div></div>
-      <div class="stat"><div class="n" id="tVids">–</div><div class="l">Videos clicked</div></div>
-    </div>
-    <div class="bars" id="tSources"></div>
-    <div class="days" id="tDaily" title="Clicks per day"></div>
-    <div class="top" id="tVideos"></div>
-    <div class="hint">Counts real people who opened a short link (<code>34vaultvideo.com/v/…</code>). Preview bots from Discord, X, Telegram and so on are not counted.</div>
-  </div>
-
-  <div class="card">
-    <h2>🔗 Make a share link</h2>
-    <div class="row">
-      <div class="f"><label>Video page URL or slug</label><input id="slInput" placeholder="https://34vaultvideo.com/watch.html?slug=…" /></div>
-      <div><label>Where you'll post it</label>
-        <select id="slSrc"><option value="x">X / Twitter</option><option value="ig">Instagram</option><option value="tg">Telegram</option><option value="dc">Discord</option><option value="reddit">Reddit</option><option value="tiktok">TikTok</option><option value="direct">Other</option></select></div>
-      <button class="btn" onclick="makeLink()">Make link</button>
-    </div>
-    <div class="msg" id="slMsg"></div>
-  </div>
-
-
-  <div class="card">
-    <div class="stats" id="stats">
+  <div class="card w2">
+    <div class="stats five" id="stats">
       <div class="stat"><div class="n" id="sTotal">—</div><div class="l">Catalog</div></div>
       <div class="stat"><div class="n" id="sHosted">—</div><div class="l">Hosted</div></div>
       <div class="stat"><div class="n" id="sUnhosted">—</div><div class="l">Queued</div></div>
       <div class="stat"><div class="n" id="sCats">—</div><div class="l">Categories</div></div>
       <div class="stat"><div class="n" id="sArtists">—</div><div class="l">Artists</div></div>
     </div>
-    <div class="stats" style="margin-top:10px">
+    <div class="stats five" style="margin-top:10px">
       <div class="stat"><div class="n" id="sPublic">—</div><div class="l">Public</div></div>
       <div class="stat"><div class="n" id="sRemoved">—</div><div class="l">Removed for users</div></div>
       <div class="stat"><div class="n" id="sReview">—</div><div class="l">In review</div></div>
@@ -145,23 +113,14 @@
       <div class="stat"><div class="n" id="sDone">—</div><div class="l">Reviewed (done)</div></div>
     </div>
     <div class="row" style="margin-top:14px">
-      <button class="btn" id="hostBtn" onclick="host()">▶ Host queued videos</button>
-      <button class="btn ghost" onclick="loadStats()">↻ Refresh</button>
+      <button class="btn" id="hostBtn" onclick="host()">Host queued videos</button>
+      <button class="btn ghost" onclick="loadStats()">Refresh</button>
     </div>
     <div class="msg" id="hostMsg"></div>
     <div class="hint">Hosting downloads the queued videos into R2 (your CDN) so they play in your player. Runs in the background — refresh stats after a couple minutes.</div>
   </div>
 
-  <div class="card">
-    <h2>Deep backfill — grow toward the full ~300k catalog</h2>
-    <div class="row">
-      <button class="btn" id="deepBtn" onclick="deepScrape()">⛏ Run deep backfill now</button>
-      <button class="btn ghost" onclick="loadStats()">↻ Refresh</button>
-    </div>
-    <div class="msg" id="deepMsg"></div>
-    <div class="hint">Estimates where your catalog leaves off in rule34video's listing and crawls ~200 pages forward from there, skipping anything already in your catalog. A cron also runs this automatically every 4 hours.</div>
-  </div>
-
+  <div class="col">
   <div class="card">
     <h2>Add content</h2>
     <label>rule34video URL</label>
@@ -198,8 +157,28 @@
     <div class="hint">Each line is queued one at a time (with a polite delay between requests). Single-video URLs add that exact video with full tags; listing URLs pull their first page.</div>
   </div>
 
-  <!-- Removed-for-users list moved to Moderation page -->
+  <div class="card">
+    <h2>Deep backfill</h2>
+    <div class="row">
+      <button class="btn" id="deepBtn" onclick="deepScrape()">Run deep backfill now</button>
+      <button class="btn ghost" onclick="loadStats()">Refresh</button>
+    </div>
+    <div class="msg" id="deepMsg"></div>
+    <div class="hint">Estimates where your catalog leaves off in rule34video's listing and crawls ~200 pages forward from there, skipping anything already in your catalog. A cron also runs this automatically every 4 hours.</div>
+  </div>
 
+  <div class="card">
+    <h2>Users <span class="tag" id="usCount" style="margin-left:6px">0</span></h2>
+    <div style="display:flex;gap:8px;margin:4px 0 8px">
+      <input id="usQ" placeholder="Search by display name" style="flex:1" />
+      <button class="btn ghost" id="usGo" style="height:44px">Search</button>
+    </div>
+    <div id="users"><div class="hint">Loading…</div></div>
+    <button class="btn ghost" id="usMore" style="display:none;margin-top:10px;height:36px;font-size:12px">Load more</button>
+    <div class="msg" id="usMsg"></div>
+  </div>
+  </div>
+  <div class="col">
   <div class="card">
     <h2>Pending uploads <span class="tag" id="upCount" style="margin-left:6px">0</span></h2>
     <div id="uploads"><div class="hint">Nothing waiting for review.</div></div>
@@ -219,14 +198,33 @@
   </div>
 
   <div class="card">
-    <h2>Users <span class="tag" id="usCount" style="margin-left:6px">0</span></h2>
-    <div style="display:flex;gap:8px;margin:4px 0 8px">
-      <input id="usQ" placeholder="Search by display name" style="flex:1" />
-      <button class="btn ghost" id="usGo" style="height:44px">Search</button>
+    <h2>Make a share link</h2>
+    <div class="row">
+      <div class="f"><label>Video page URL or slug</label><input id="slInput" placeholder="https://34vaultvideo.com/watch.html?slug=…" /></div>
+      <div><label>Where you'll post it</label>
+        <select id="slSrc"><option value="x">X / Twitter</option><option value="ig">Instagram</option><option value="tg">Telegram</option><option value="dc">Discord</option><option value="reddit">Reddit</option><option value="tiktok">TikTok</option><option value="direct">Other</option></select></div>
+      <button class="btn" onclick="makeLink()">Make link</button>
     </div>
-    <div id="users"><div class="hint">Loading…</div></div>
-    <button class="btn ghost" id="usMore" style="display:none;margin-top:10px;height:36px;font-size:12px">Load more</button>
-    <div class="msg" id="usMsg"></div>
+    <div class="msg" id="slMsg"></div>
+  </div>
+
+  <div class="card" id="trafficCard">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">Traffic from your links</h2>
+      <div class="seg" id="tDays">
+        <button data-d="1">Today</button><button data-d="7" class="on">7 days</button><button data-d="30">30 days</button>
+      </div>
+    </div>
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><div class="n" id="tTotal">–</div><div class="l">Visitors from links</div></div>
+      <div class="stat"><div class="n" id="tTop">–</div><div class="l">Top source</div></div>
+      <div class="stat"><div class="n" id="tVids">–</div><div class="l">Videos clicked</div></div>
+    </div>
+    <div class="bars" id="tSources"></div>
+    <div class="days" id="tDaily" title="Clicks per day"></div>
+    <div class="top" id="tVideos"></div>
+    <div class="hint">Counts real people who opened a short link (<code>34vaultvideo.com/v/…</code>). Preview bots from Discord, X, Telegram and so on are not counted.</div>
+  </div>
   </div>
 </div>
 
@@ -391,7 +389,7 @@ async function loadQueues(){
       <div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border,#1e222e)">
         <a href="https://34vaultvideo.com/watch.html?slug=${encodeURIComponent(v.slug)}" target="_blank" rel="noopener"
            style="width:96px;flex-shrink:0;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#0d1018;display:block">
-          <img src="https://cdn.34vault.com/thumbs/${encodeURIComponent(String(v.sourceId||""))}.jpg" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover" alt=""/>
+          <img src="${escq(/^https?:/.test(v.thumbUrl||"")?v.thumbUrl:"https://cdn.34vault.com/thumbs/"+encodeURIComponent(String(v.sourceId||""))+".jpg")}" referrerpolicy="no-referrer" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover" alt=""/>
         </a>
         <div style="flex:1;min-width:0">
           <div style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escq(v.title)}</div>
@@ -500,7 +498,7 @@ async function loadRemoved(){
       <div style="display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border,#1e222e)">
         <a href="https://34vaultvideo.com/watch.html?slug=${encodeURIComponent(v.slug)}" target="_blank" rel="noopener"
            style="width:96px;flex-shrink:0;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#0d1018;display:block">
-          <img src="https://cdn.34vault.com/thumbs/${encodeURIComponent(String(v.sourceId||""))}.jpg" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover" alt=""/>
+          <img src="${escq(/^https?:/.test(v.thumbUrl||"")?v.thumbUrl:"https://cdn.34vault.com/thumbs/"+encodeURIComponent(String(v.sourceId||""))+".jpg")}" referrerpolicy="no-referrer" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover" alt=""/>
         </a>
         <div style="flex:1;min-width:0">
           <div style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escq(v.title)}</div>
@@ -563,5 +561,6 @@ api("/api/admin/stats")
 $("keyInput")&&$("keyInput").addEventListener("keydown",e=>{ if(e.key==="Enter") saveKey(); });
 $("url")&&$("url").addEventListener("keydown",e=>{ if(e.key==="Enter") scrape(); });
 </script>
+<script src="/account-menu.js?v=5"></script>
 </body>
 </html>

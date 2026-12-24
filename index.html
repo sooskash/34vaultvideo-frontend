@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=6"></script>
+<script src="/config.js?v=7"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#0b0c10" />
@@ -38,13 +38,13 @@
 </script>
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=3" />
-<link rel="stylesheet" href="/ui.css?v=3" />
+<link rel="stylesheet" href="/base.css?v=4" />
+<link rel="stylesheet" href="/ui.css?v=4" />
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/watch*"},"eagerness":"moderate"}]}</script>
 </head>
 <body><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=3"></script>
+<script src="/site.js?v=4"></script>
 
 <!-- Old controls the script still reads; nothing visible. -->
 <div hidden>
@@ -224,11 +224,17 @@ const grid       = document.getElementById("grid");
 // Grid-size toggle RETIRED in the premium redesign (one considered layout) — the g1
 // CSS is gone and any stored preference is ignored so everyone sees the same grid.
 const gridViewBtn = document.getElementById("gridViewBtn"); // null now; guards below keep this inert
+let POS={}; try{ POS=JSON.parse(localStorage.getItem("vv_pos")||"{}"); }catch(e){}   // how far you got, per video
 let gridMode = "2"; try{ if(localStorage.getItem("videoGridMode_v1")==="1") gridMode="1"; }catch(e){}
 const GV_ICON_GRID  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 const GV_ICON_LARGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="7" rx="1.5"/><rect x="3.5" y="14" width="17" height="7" rx="1.5"/></svg>';
 function applyGridMode(){ grid.classList.toggle("g1", gridMode === "1"); document.querySelectorAll("[data-size]").forEach(function(b){ b.classList.toggle("on",b.dataset.size===gridMode); }); if(gridViewBtn) gridViewBtn.innerHTML = (gridMode === "1" ? GV_ICON_GRID : GV_ICON_LARGE); }
-document.querySelectorAll("[data-size]").forEach(function(b){ b.addEventListener("click",function(){ gridMode=b.dataset.size; try{ localStorage.setItem("videoGridMode_v1",gridMode); }catch(e){} applyGridMode(); }); });
+document.querySelectorAll("[data-size]").forEach(function(b){ b.addEventListener("click",function(){ gridMode=b.dataset.size; try{ localStorage.setItem("videoGridMode_v1",gridMode); }catch(e){}
+  // the thumbnails grow and shrink into their new places
+  const on=[...grid.querySelectorAll(".c-cover")].filter(c=>{ const r=c.getBoundingClientRect(); return r.bottom>0&&r.top<innerHeight; });
+  if(!document.startViewTransition||matchMedia("(prefers-reduced-motion:reduce)").matches) return applyGridMode();
+  on.forEach((c,i)=>c.style.viewTransitionName="g"+i);
+  document.startViewTransition(applyGridMode).finished.finally(()=>on.forEach(c=>c.style.viewTransitionName="")); }); });
 if(gridViewBtn) gridViewBtn.addEventListener("click", function(){ gridMode = (gridMode === "1" ? "2" : "1"); try { localStorage.setItem("videoGridMode_v1", gridMode); } catch(e){} applyGridMode(); });
 applyGridMode();
 const srch       = document.getElementById("searchInput");
@@ -388,9 +394,10 @@ async function fetchInto(off, mode, token){
       appendCards(vids,getFavs());
       scrollSentinel.style.display=done?"none":"block";
     } else {
+      const same=grid.querySelector(".card")&&all.length===vids.length&&all.every((v,i)=>v.id===vids[i].id);
       all=vids;
       resolveNames(); calcAvgViewsPerDay(); buildFilters();
-      render();
+      if(!same) render();        // the saved copy on screen is already right: leave it alone
       gridCacheSet(url,vids,total);
     }
     loading=false; updateHeaderLabels();
@@ -613,7 +620,7 @@ function appendCards(slice,favs){
         });
       })(adId, slot);
     }
-    grid.appendChild(mkCard(v,favs));
+    const el=mkCard(v,favs); el.style.setProperty("--i",i%4); grid.appendChild(el);
   });
 }
 
@@ -699,11 +706,12 @@ function mkCard(v,favs){
   card.innerHTML=`
     <a class="card-link" href="/watch?slug=${encodeURIComponent(slug)}">
       <div class="c-cover">
-        <img class="c-img" src="${esc(thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"
+        <img class="c-img" src="${esc(thumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('in')"
           onerror="__thumbFall(this,'${esc(String(v.sourceId||""))}')" />
         ${badge?`<span class="c-hot">${badge.text}</span>`:""}
         ${tags.length?`<span class="c-tag">${esc(tags[0])}</span>`:""}
         ${v.duration?`<span class="c-dur">${fmtDur(v.duration)}</span>`:""}
+        ${v.duration&&POS[v.id]?`<i class="c-prog" style="width:${Math.min(100,Math.max(4,POS[v.id][0]/v.duration*100))}%"></i>`:""}
       </div>
     </a>
     <div style="position:relative">
@@ -805,7 +813,9 @@ function save(){
 function restore(){
   try{
     const nav=(performance.getEntriesByType("navigation")[0]||{}).type;
-    if(nav!=="back_forward"&&nav!=="reload") return;
+    if(nav==="back_forward") document.documentElement.classList.add("still");   // coming back: show the list as it was
+    let kept=false; try{ kept=sessionStorage.getItem("vv_restore")==="1"; }catch(e){}
+    if(nav!=="back_forward"&&nav!=="reload"&&!(kept&&!location.search)) return;
     const s=JSON.parse(sessionStorage.getItem(K_FIL)||"{}");
     if(s.q){ srch.value=s.q; srchX.classList.add("vis"); }
     if(Array.isArray(s.tags)) activeTags=new Set(s.tags);
@@ -818,6 +828,7 @@ function restore(){
 // Keep the visible sort tabs (Latest / Most Viewed / Longest) in sync with sortMode.
 function syncSortTabs(){
   document.querySelectorAll(".sort-tab").forEach(t=>t.classList.toggle("on",t.dataset.sort===sortMode));
+  tabLine(document.getElementById("sortMenu"));
 }
 // URL params (?tag=… from watch-page tag chips, ?q=… from the SearchAction schema)
 // override whatever was restored from localStorage.
@@ -968,33 +979,6 @@ async function toggleFollow(){
   }catch{}
 }
 
-// ── NOTIFICATION BELL (shared Notification feed — same bell data as the comic site) ──
-(async function initBell(){
-  const btn=document.getElementById("bellBtn"), nEl=document.getElementById("bellN"), panel=document.getElementById("bellPanel");
-  if(!btn) return;
-  let data=null;
-  try{
-    const r=await fetch(`${API}/api/me/notifications`,{credentials:"include"});
-    if(!r.ok) return;   // logged out — bell stays hidden
-    data=await r.json();
-  }catch{ return; }
-  btn.style.display="flex";
-  let unread=Number(data.unread||0);
-  if(unread){ nEl.textContent=unread>99?"99+":String(unread); nEl.style.display="flex"; }
-  let open=false;
-  btn.addEventListener("click",e=>{
-    if(e.target.closest(".bell-panel")) return;   // let links inside the panel work
-    open=!open; panel.classList.toggle("open",open);
-    if(open){
-      panel.innerHTML=(data.notifications||[]).length
-        ? data.notifications.slice(0,15).map(n=>`<a class="bn${n.read?"":" un"}" href="${esc(n.link||"#")}"><div class="bn-t">${esc(n.title||"")}</div><div class="bn-m">${esc(n.message||"")}</div></a>`).join("")
-        : `<div class="bn-empty">No notifications yet — follow artists to get updates when they post.</div>`;
-      if(unread){ fetch(`${API}/api/me/notifications/read`,{method:"POST",credentials:"include"}).catch(()=>{}); unread=0; nEl.style.display="none"; }
-    }
-  });
-  document.addEventListener("click",e=>{ if(open&&!e.target.closest("#bellBtn")){ open=false; panel.classList.remove("open"); } });
-})();
-
 function openFsheet(){ fsheetBack.classList.add("open"); fsheet.classList.add("open"); lockScroll(); }
 function closeFsheet(){ fsheetBack.classList.remove("open"); fsheet.classList.remove("open"); unlockScroll(); }
 filtersBtn.addEventListener("click",openFsheet);
@@ -1057,6 +1041,10 @@ if(window.matchMedia("(hover:none)").matches&&!window.matchMedia("(prefers-reduc
 }
 updFavCt();
 load();
+// Back from the pop-out player: return to the same spot in the list.
+try{ if(sessionStorage.getItem("vv_restore")==="1"){ const y=+sessionStorage.getItem("vv_y")||0; let n=0;
+  const t=setInterval(()=>{ if(grid.querySelector(".card")){ clearInterval(t); document.documentElement.classList.add("still"); window.__still=performance.now()+300; scrollTo(0,y); } else if(++n>60) clearInterval(t); },50); } }catch(e){}
+setTimeout(()=>{ try{ sessionStorage.removeItem("vv_restore"); }catch(e){} },1500);
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&fsheet.classList.contains("open")) closeFsheet(); });
 </script>
 
@@ -1069,6 +1057,6 @@ window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
 };
 </script>
-<script src="/account-menu.js?v=4"></script>
+<script src="/account-menu.js?v=5"></script>
 </body>
 </html>

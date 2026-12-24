@@ -5,7 +5,6 @@
   var mount = document.getElementById("acctMount");
   if (!mount) return;
   var API = window.__API__ || "https://api.34vault.com";
-  var MAIN = "https://34vault.com"; // Settings/account-security stay on the shared comic-site page
 
   // Styles live in base.css.
   var PERSON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
@@ -27,13 +26,14 @@
       btn.innerHTML = avHtml;
       var isStaff = me.role === "OWNER" || me.role === "ADMIN";
       menu.innerHTML =
-        '<div class="acct-head"><div class="av">' + avHtml + '</div><div><div class="acct-name">' + esc(me.displayName || "You") + '</div><div class="acct-sub">' + (isStaff ? esc(me.role) + ", 34Vault account" : "34Vault account") + '</div></div></div>' +
+        '<div class="acct-head"><div class="av">' + avHtml + '</div><div><div class="acct-name">' + esc(me.displayName || "You") + '</div><div class="acct-sub">' + (isStaff ? (me.role === "OWNER" ? "Owner" : "Admin") + ", 34Vault account" : "34Vault account") + '</div></div></div>' +
         '<a class="acct-item" href="profile.html">Profile</a>' +
-        '<a class="acct-item" href="upload.html">Upload</a>' +
         '<a class="acct-item" href="/?saved=1">Saved</a>' +
+        '<a class="acct-item" href="profile.html#history">History</a>' +
         '<a class="acct-item" href="request.html">Requests</a>' +
+        '<a class="acct-item" href="upload.html">Upload</a>' +
+        '<a class="acct-item" href="profile.html#settings">Settings</a>' +
         (isStaff ? '<a class="acct-item" href="admin.html">Admin</a>' : '') +
-        '<a class="acct-item" href="' + MAIN + '/settings.html">Settings</a>' +
         '<button type="button" class="acct-item danger" id="acctLogout">Log out</button>';
       var lo = document.getElementById("acctLogout");
       if (lo) lo.onclick = function () { if (window.__ssoLogout) return window.__ssoLogout(); if (window.__clearAuthToken) window.__clearAuthToken(); fetch(API + "/api/auth/logout", { method: "POST", credentials: "include" }).catch(function () {}).then(function () { location.reload(); }); };

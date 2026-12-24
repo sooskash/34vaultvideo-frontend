@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=6"></script>
+<script src="/config.js?v=7"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <!-- NO-REFERRER, page-wide: the source CDN 403s the mp4 stream + poster when a foreign
      Referer is sent, but serves fine with none. <video> has no referrerpolicy attribute
@@ -29,18 +29,34 @@
 <link rel="canonical" href="" />
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=3" />
-<link rel="stylesheet" href="/ui.css?v=3" />
+<link rel="stylesheet" href="/base.css?v=4" />
+<link rel="stylesheet" href="/ui.css?v=4" />
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/watch*"},"eagerness":"moderate"}]}</script>
+<script>
+// Arriving from Shuffle: the page opens outward from the dial.
+addEventListener("pagereveal",async e=>{
+  let o=null; try{ o=sessionStorage.getItem("vv_open"); sessionStorage.removeItem("vv_open"); }catch(_){}
+  if(!e.viewTransition||!o) return;
+  const [x,y]=o.split(",").map(Number), R=document.documentElement; R.dataset.open="1";
+  try{ await e.viewTransition.ready; const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+    R.animate({clipPath:[`circle(24px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:560,easing:"cubic-bezier(.35,0,.1,1)",pseudoElement:"::view-transition-new(root)"}); }catch(_){}
+  e.viewTransition.finished.finally(()=>delete R.dataset.open);
+});
+</script>
 </head>
 <body class="on-watch"><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=3"></script>
+<script src="/site.js?v=4"></script>
 
 <main class="watch" id="content">
-  <div class="w-load"><script>document.write((window.__DIAL||"").replace('class="dial"','class="dial spin"'))</script>Opening the vault</div>
+  <div class="w-cols"><div class="w-main"><div class="w-stick"><div class="player-shell wait" id="ghost"></div></div>
+    <div class="w-info"><div class="v-head"><h1 class="v-title" id="ghostT">&nbsp;</h1></div></div></div><aside class="w-side"></aside></div>
+  <script>(function(){ var g=document.getElementById("ghost"),h={}; try{ h=JSON.parse(sessionStorage.getItem("vv_hero")||"{}"); }catch(e){}
+    if(h.slug&&h.slug===new URLSearchParams(location.search).get("slug")){ if(h.thumb) g.style.backgroundImage="url('"+h.thumb.replace(/['\\]/g,"")+"')"; document.getElementById("ghostT").textContent=h.title||"\u00a0"; }
+    g.innerHTML='<div class="p-wait">'+(window.__DIAL||"").replace('class="dial"','class="dial spin"')+'</div>'; })();</script>
 </main>
-<script src="/player.js?v=4"></script>
+<script src="/player.js?v=5"></script>
+<script src="/mini.js?v=1"></script>
 <script>
 window.ADS_ENABLED = true; // ExoClick zones for 34vaultvideo.com are live (site id 1108842) — see AD_CONFIG in ads.js.
 
@@ -116,7 +132,7 @@ setInterval(function(){
 function vcard(x){
   const by=(Array.isArray(x.artists)&&x.artists[0]&&x.artists[0]!=="Unknown Artist")?x.artists[0]:"";
   return `<a class="r-row" href="/watch?slug=${encodeURIComponent(x.slug)}">
-    <div class="c-cover"><img class="c-img" src="${esc(thumbSrc(x))}" alt="" loading="lazy" decoding="async" onerror="__thumbFall(this,'${esc(String(x.sourceId||""))}')" />
+    <div class="c-cover"><img class="c-img" src="${esc(thumbSrc(x))}" alt="" loading="lazy" decoding="async" onload="this.classList.add('in')" onerror="__thumbFall(this,'${esc(String(x.sourceId||""))}')" />
       ${x.duration?`<span class="c-dur">${fmtDur(x.duration)}</span>`:""}</div>
     <div><div class="c-title">${esc(x.title||"Untitled")}</div>
       <div class="c-sub">${by?`<span>${esc(by)}</span>`:""}${Number(x.views)>=10?`<span>${fmtNum(x.views)} views</span>`:""}</div></div>
@@ -133,6 +149,7 @@ function upNextUrl(next){ return "/watch?slug="+encodeURIComponent(next.slug)+"&
 function setupUpNext(vid,next){
   if(!vid||!next||!next.slug) return;
   vid.addEventListener("ended",function(){
+    if(document.documentElement.classList.contains("mini")) return;
     if(localStorage.getItem("vv_autonext")!=="0") showUpNext(next);
   });
 }
@@ -449,9 +466,18 @@ async function load(){
     }
 
     const goNext=()=>{ if(!vid.__adRunning&&_nextVideo) location.href=upNextUrl(_nextVideo); };
-    const player=VaultPlayer(vid,shell,{id:String(v.id),duration:v.duration,preroll:runPreroll,next:goNext,back:()=>window.siteBack(),srcFor:h=>vidUrl(v,h),
+    const lastList=()=>{ try{ return sessionStorage.getItem("vv_last")||"/"; }catch(e){ return "/"; } };
+    let mini;
+    const player=VaultPlayer(vid,shell,{id:String(v.id),duration:v.duration,preroll:runPreroll,next:goNext,mini:()=>mini,popOut:()=>mini.open(lastList(),true),
+      back:()=>{ if(!mini.carry()||!mini.open(lastList(),true)) window.siteBack(); },srcFor:h=>vidUrl(v,h),
       speeds:document.querySelector(".v-speed"),auto:document.getElementById("pcAuto")});
+    document.title=(v.title||"Video")+" | 34Vault Video";
+    mini=VaultMini(vid,shell,{toggle:player.toggle});
     document.getElementById("pcNext").addEventListener("click",goNext);
+    // Watch history stays on this device; Profile > History shows it.
+    vid.addEventListener("playing",function once(){ if(vid.__adRunning) return; vid.removeEventListener("playing",once);
+      try{ if(localStorage.getItem("vv_nohist")==="1") return; const h=JSON.parse(localStorage.getItem("vv_hist")||"[]").filter(x=>x.s!==v.slug);
+        h.unshift({s:v.slug,id:v.id,t:v.title,i:thumbSrc(v),d:v.duration||0,by:(v.artists&&v.artists[0])||"",at:Date.now()}); localStorage.setItem("vv_hist",JSON.stringify(h.slice(0,120))); }catch(e){} });
     // Start straight away at the right size; the list of sizes arrives a moment later.
     if(R34(v)&&/^[a-z0-9_-]+$/i.test(v.slug)){
       vid.src=vidUrl(v,player.startQuality());
@@ -1226,6 +1252,6 @@ window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
 };
 </script>
-<script src="/account-menu.js?v=4"></script>
+<script src="/account-menu.js?v=5"></script>
 </body>
 </html>

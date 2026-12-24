@@ -1,0 +1,90 @@
+/* Owner pages (add videos, moderation, sourcing, reel studio, ad revenue) in the site's look.
+   Loads last, after each page's own styles; the pages' code is untouched. */
+body.staff{padding:calc(var(--topH) + 0px) 0 calc(var(--tabH) + 30px);background:var(--bg);background-image:none;font-family:var(--body);font-size:15px;line-height:1.45;color:var(--text);
+  --panel:var(--surface);--panel2:var(--surface2);--muted:var(--sub);--line:var(--border);--radius:10px;--grad-accent:var(--accent);--font-display:var(--display)}
+.staff-nav{position:sticky;top:0;z-index:700;background:var(--bg);border-bottom:1px solid var(--border)}
+.staff-nav>div{position:relative;display:flex;align-items:center;gap:4px;max-width:1240px;margin:0 auto;padding:0 calc(var(--gut) - 10px);overflow-x:auto;scrollbar-width:none}
+.staff-nav>div::-webkit-scrollbar{display:none}
+.staff-nav a,.staff-nav button{flex-shrink:0;display:flex;align-items:center;height:48px;padding:0 11px;border:0;background:none;color:var(--sub);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer}
+.staff-nav a:hover,.staff-nav a.on{color:var(--text)}
+.staff-nav button{margin-left:auto}
+.staff-nav .tl{view-transition-name:staff-line}
+.staff .wrap{max-width:1240px;padding:24px var(--gut) 60px}
+.staff h1{font-family:var(--display);font-weight:400;font-size:clamp(23px,3vw,32px);line-height:1.15;letter-spacing:0;margin:2px 0 6px}
+.staff #main>.sub,.staff .gate .sub{font-size:15px;color:var(--sub);max-width:74ch;margin-bottom:22px;line-height:1.5}
+.staff #main>.sub b{color:var(--text);font-weight:650}
+.staff .card,.staff .panel{background:var(--surface);border:0;border-radius:10px;padding:18px;overflow:visible}
+.staff .card h2,.staff .panel h2{font-size:17px;font-weight:700;letter-spacing:0;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.staff label{font-size:14px;font-weight:600;color:var(--text)}
+.staff .tag,.staff .pill,.staff .badge,.staff .st-badge{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;border-radius:5px}
+.staff .tag{border:0;background:var(--surface2);color:var(--sub);padding:2px 8px}
+.staff :is(.wrap,.gate) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){background:var(--bg);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:16px;font-family:inherit}
+.staff :is(.wrap,.gate) :is(input,select,textarea):focus{border-color:var(--accent)}
+.staff input[type=checkbox]{accent-color:var(--accent);width:18px!important;height:18px!important}
+.staff .btn,.staff .gate button,.staff .ghost{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:8px;font-family:inherit;font-size:15px;font-weight:650;min-height:44px;background:var(--accent);color:var(--on-accent);transition:transform .16s var(--ease),background-color .14s}
+.staff .btn:hover{transform:none;filter:brightness(1.07)}.staff .btn:active,.staff .ghost:active{transform:scale(.96)}
+.staff .btn.ghost,.staff .ghost{background:var(--surface2);color:var(--text)}
+.staff .btn.ghost:hover,.staff .ghost:hover{background:var(--border2);filter:none}
+.staff .btn.danger{background:rgba(255,125,138,.15);color:var(--red)}.staff .btn.ok{background:rgba(143,227,172,.15);color:#8fe3ac}.staff .btn.hold{background:rgba(160,175,255,.16);color:#b6c1ff}
+.staff .btn.sm,.staff .btn.mini,.staff .rq-tabs .btn{min-height:38px;height:auto;padding:0 12px;font-size:14px}
+.staff .rq-tabs .btn.on{background:var(--text);color:var(--ink)}
+.staff .hint,.staff .panel .hint{font-size:14px;color:var(--sub);line-height:1.5}.staff .hint code{background:var(--surface2);color:var(--text);font-size:13px}
+.staff .msg{font-size:14.5px;font-weight:550;border:0!important;border-radius:8px}
+.staff .stats{gap:8px}
+.staff .stat{background:var(--bg);border:0;border-radius:8px;padding:13px 14px}
+.staff .stat .n{font-family:var(--display);font-weight:400;font-size:23px;line-height:1.2;font-variant-numeric:tabular-nums}
+.staff .stat .l{font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--sub)}
+.staff .stat.alarm{background:rgba(255,125,138,.12)}.staff .stat.alarm .n{color:var(--red)}
+/* choices in a row */
+.staff .seg,.staff .srctabs{background:var(--bg);border:0;border-radius:8px;padding:3px}
+.staff .seg button,.staff .stab{font-size:14px;font-weight:600;min-height:38px;border:0;border-radius:6px;background:none;color:var(--sub)}
+.staff .seg button.on,.staff .stab.on{background:var(--text);color:var(--ink)}
+.staff .tabs{position:relative;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border);margin-bottom:20px}
+.staff .tabs button{flex-shrink:0;height:46px;padding:0 11px;border:0;border-radius:0;background:none;color:var(--sub);font-size:15px;font-weight:600}
+.staff .tabs button:first-child{padding-left:0}
+.staff .tabs button.on{background:none;color:var(--text);box-shadow:inset 0 -3px var(--accent)}
+.staff .chip{font-size:14px;font-weight:550;border:0;border-radius:6px;background:var(--surface2);color:var(--text)}
+.staff .chip.on{background:var(--text);color:var(--ink)}.staff .chip.bad{background:rgba(255,125,138,.18);color:var(--red)}
+.staff .item{gap:14px;padding:14px 0}.staff .item .cov{border-radius:6px;background:var(--ink)}
+.staff .item .t{font-size:15.5px;font-weight:650}.staff .item .m,.staff .logrow,.staff .top .r{font-size:14px}
+.staff .bar .track{background:var(--bg)}.staff .bars .bar{font-size:14.5px;font-weight:600}.staff .days div{background:var(--accent)}
+.staff .card .bar:not(.bars .bar){background:var(--bg);border:0;border-radius:8px}
+.staff .kbd{font-size:13px;font-weight:600}
+.staff .spin{width:15px;height:15px}
+@media(max-width:899px){.staff .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.staff .card,.staff .panel{padding:16px 14px;margin-left:-4px;margin-right:-4px}.staff .item{flex-wrap:wrap}}
+
+/* Add videos: numbers across the top, then two columns */
+@media(min-width:1000px){
+  .staff-admin #main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}
+  .staff-admin #main>:is(h1,.sub,.w2){grid-column:1/-1}
+  .staff-admin .col{min-width:0}
+}
+.staff-admin #main[style*="display: none"],.staff-admin #main[style*="display:none"]{display:none!important}
+.staff-admin .stats.five{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+
+/* Reel studio and sourcing */
+.staff .step{font-size:14px;font-weight:700;width:26px;height:26px;background:var(--accent);color:var(--on-accent)}
+.staff .reel,.staff .pg,.staff .rescard,.staff .rrow,.staff .trim,.staff .lib .item{border:0;border-radius:8px;background:var(--surface)}
+.staff .card :is(.pg,.rescard,.rrow,.trim){background:var(--surface2)}.staff .lib .item{background:var(--surface2);display:block;padding:0}
+.staff .reel .src,.staff .pg .u,.staff .sr .t{font-size:15px;font-weight:650}.staff .reel .meta,.staff .pg .lb,.staff .lib .meta,.staff .rescard .cap{font-size:14px}
+.staff .rescard .sub,.staff .trkscale,.staff .trrow .trk,.staff .tile .dur{font-size:13px}
+
+/* Ad revenue */
+.staff-dash #app .top{position:static;background:none;backdrop-filter:none;border:0;max-width:1240px;margin:0 auto;padding:22px var(--gut) 0}
+.staff-dash #app .top h1{margin:0}
+.staff-dash .wrap{padding-top:14px}
+.staff-dash .cards{gap:8px}.staff-dash .card .k{font-size:14px;font-weight:500;letter-spacing:0;text-transform:none}.staff-dash .card .v{font-family:var(--display);font-weight:400;font-size:26px;letter-spacing:0}
+.staff-dash .card .sub,.staff-dash .meta,.staff-dash .netsub,.staff-dash .daterange,.staff-dash .wlegend .wl{font-size:14px;color:var(--sub)}
+.staff-dash .daterange input{height:42px}.staff-dash .netname,.staff-dash .netmoney{font-size:15.5px;font-weight:650}
+.staff-dash .tblwrap{border:0;background:var(--surface);border-radius:10px}.staff-dash table{font-size:14.5px}
+.staff-dash thead th{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none}
+.staff-dash .gate{background:var(--surface);border:0;border-radius:12px;margin-left:auto;margin-right:auto}
+@media(max-width:899px){.staff-dash .gate{margin:40px var(--gut)}.staff-dash .spacer{display:none}.staff-dash .cards{grid-template-columns:1fr 1fr}.staff-dash #app .top{gap:10px}.staff-dash #app .top h1{width:100%}.staff-dash .daterange{flex-wrap:wrap;width:100%}.staff-dash .daterange input{flex:1;min-width:130px;width:auto;padding:0 8px;font-size:15px}.staff-dash .daterange span{display:none}}
+/* Phones: picture and title on one line, the buttons underneath */
+@media(max-width:899px){
+  .staff-admin :is(#uploads,#requests)>div{flex-wrap:wrap;gap:10px!important}
+  .staff-admin :is(#uploads,#requests)>div>div:not(:first-child){min-width:52%!important}
+  .staff-admin #requests>div>:first-child{flex:1 1 100%!important}
+  .staff-admin :is(#uploads,#requests)>div .btn{flex:1}
+}
+.staff .st-badge{border:0;background:var(--surface2)}

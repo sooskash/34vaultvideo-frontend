@@ -1,3 +1,14 @@
+// Inside the pop-out player's frame? Then video, sign-in and outside links open in the full window.
+window.__inMini = (function () { try { return window.top !== window && !!window.top.__mini; } catch (e) { return false; } })();
+if (window.__inMini) {
+  if (/^\/(watch|auth)/.test(location.pathname)) { document.documentElement.style.visibility = "hidden"; window.top.location.href = location.href; }
+  document.documentElement.classList.add("in-mini");
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target || e.defaultPrevented || e.ctrlKey || e.metaKey) return;
+    var u = new URL(a.href, location.href);
+    if (/^https?:$/.test(u.protocol) && (u.origin !== location.origin || /^\/(watch|auth)/.test(u.pathname))) { e.preventDefault(); window.top.location.href = u.href; }
+  });
+}
 // Test deployments (*.pages.dev) use a same-origin pass-through, because the API only
 // accepts browser calls from the real domain. Ads are off there too (see ads.js).
 window.__PREVIEW__ = /\.pages\.dev$/.test(location.hostname) || location.hostname === "localhost";
@@ -47,6 +58,7 @@ window.__API__ = window.__PREVIEW__ ? location.origin + "/testapi" : "https://ap
   window.__ssoLogout = function () {
     var tok = getTok();
     window.__clearAuthToken(); markHop(true);
+    if (window.__inMini) { window.top.location.href = "/"; }
     if (window.__PREVIEW__) { location.reload(); return; }
     var back = function () { location.replace(API + "/api/auth/logout-go?return=" + encodeURIComponent(here())); };
     fetch(API + "/api/auth/logout", { method: "POST", credentials: "include", headers: tok ? { Authorization: "Bearer " + tok } : {} })
@@ -66,7 +78,7 @@ window.__API__ = window.__PREVIEW__ ? location.origin + "/testapi" : "https://ap
     }).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { if (d && d.token) { window.__setAuthToken(d.token); location.reload(); } })
       .catch(function () {});
-  } else if (!window.__PREVIEW__ && !/[#&]sso=0/.test(h) && !hopDone() && !/\/(auth|admin|moderation|sourcing|studio)\.html$/.test(location.pathname)) {
+  } else if (!window.__PREVIEW__ && !window.__inMini && !/[#&]sso=0/.test(h) && !hopDone() && !/\/(auth|admin|moderation|sourcing|studio)\.html$/.test(location.pathname)) {
     var tok = getTok();
     if (!tok) {
       // not signed in here yet — ask 34vault once per tab (signed in there → signed in here)
@@ -160,6 +172,7 @@ window.__API__ = window.__PREVIEW__ ? location.origin + "/testapi" : "https://ap
     return styles;
   }
 
+  window.__applyAccent = function (c) { applyAccent(c || "#ecba58"); };
   // Apply an accent color LIVE — updates the CSS vars on <html> in place, no reload.
   function applyAccent(accent) {
     document.documentElement.setAttribute('style', buildStyles(accent));
