@@ -135,9 +135,12 @@
     }, 7000);
   }
   // Six-digit Sub IDs, so ExoClick's report shows what each spot on the site earns (group by "Sub ID").
-  function subOf(elId) {
-    var n = +(/(\d+)$/.exec(elId) || [0, 0])[1];
-    return /^watchAdSlot/.test(elId) ? 200000 : /^relatedAdSlot/.test(elId) ? 210000 + n : /^artistsAd/.test(elId) ? 300000 + n : 100000 + Math.min(n, 99);
+  function subOf(el) {
+    var id = el.id, n = +(/(\d+)$/.exec(id) || [0, 0])[1];
+    if (/^watchAdSlot/.test(id)) return 200000;
+    if (/^relatedAdSlot/.test(id)) return 210000 + n;
+    if (/^artistsAd/.test(id)) return 300000 + n;
+    return 100000 + Math.min(99, Math.max(0, [].indexOf.call(document.querySelectorAll(".grid > .ad-row"), el)));  // home: 1st, 2nd, 3rd spot on the page
   }
   function exoIns(elId, fmt, keywords) {
     var z = exoZone(fmt);
@@ -147,7 +150,7 @@
     var ins = document.createElement("ins");
     ins.className = z.cls;
     ins.dataset.zoneid = z.id;
-    ins.dataset.sub = String(subOf(elId));
+    ins.dataset.sub = String(subOf(el));
     // No data-block-ad-types here on purpose: "0" means "block nothing", which would
     // override the zone's own filters (High CTR Elements is blocked there) and let
     // deceptive creatives back in. Let the panel settings govern.
