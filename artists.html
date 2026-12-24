@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=7"></script>
+<script src="/config.js?v=8"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#0a0b0e" />
@@ -44,12 +44,12 @@
   .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--border,#1e222e);border-top-color:var(--accent);margin:0 auto 14px;animation:sp 1s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
 </style>
-<link rel="stylesheet" href="/base.css?v=4" />
-<link rel="stylesheet" href="/old.css?v=3" />
+<link rel="stylesheet" href="/base.css?v=5" />
+<link rel="stylesheet" href="/old.css?v=4" />
 </head>
 <body class="old">
 <div id="siteHeader"></div>
-<script src="/site.js?v=4"></script>
+<script src="/site.js?v=5"></script>
 
 
 <div class="wrap">
@@ -62,6 +62,8 @@
 
 <script>
 const API=window.__API__||"https://api.34vault.com";
+window.ADS_ENABLED=true; window.__adsCbs=window.__adsCbs||[]; window.onAdsReady=window.onAdsReady||function(fn){ window.__adsReady?fn():window.__adsCbs.push(fn); };
+let adsDone=false;
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let _all=[];
 function renderArtists(term){
@@ -75,6 +77,10 @@ function renderArtists(term){
       <div class="aname">${esc(a.name||a.slug)}</div>
       <div class="acount">${a.count} vid${a.count===1?"":"s"}</div>
     </a>`).join("")+`</div>`;
+  if(term||adsDone) return; adsDone=true;           // once per visit, never while someone is searching
+  const c=out.querySelectorAll(".acard");
+  [12,72].forEach((n,i)=>{ if(!c[n]) return; const d=document.createElement("div"); d.className="ad-row"; d.style.gridColumn="1/-1"; d.innerHTML=`<div id="artistsAd${i}"></div>`; c[n].before(d);
+    onAdsReady(()=>{ const f=i?window.injectRecommendationWidget:window.injectMultiformat; if(f) f("artistsAd"+i,"artists",""); }); });
 }
 (async function(){
   try{
@@ -91,6 +97,7 @@ function renderArtists(term){
   }
 })();
 </script>
+<script src="/ads.js?v=12" defer></script>
 <script src="/account-menu.js?v=5"></script>
 </body>
 </html>

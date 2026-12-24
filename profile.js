@@ -202,5 +202,5 @@ api("/api/me").then(function(m){ ME=m; $("main").hidden=false; drawMe();
   if(ME.role==="OWNER"||ME.role==="ADMIN") $("tabAdmin").hidden=false;
   openTab(location.hash.slice(1)||"uploads"); tabLine($("tabs"));
   Promise.all([loadUploads(),loadFollows(),loadRequests()]).then(function(){ tabLine($("tabs")); });
-}).catch(function(e){ $("gate").hidden=false; if(e.status!==401){ $("gate").querySelector("h1").textContent="Your profile didn't load"; $("gate").querySelector("p").textContent=e.message; var a=$("gate").querySelector("a"); a.textContent="Try again"; a.href="profile.html"; } });
+}).catch(function(e){ $("gate").hidden=false; if(window.__PREVIEW__&&window.__sampleStart){ $("trySample").hidden=false; $("trySample").onclick=function(){ window.__sampleStart("/profile.html"); }; } if(e.status!==401){ $("gate").querySelector("h1").textContent="Your profile didn't load"; $("gate").querySelector("p").textContent=e.message; var a=$("gate").querySelector("a"); a.textContent="Try again"; a.href="profile.html"; } });
 })();

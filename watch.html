@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=7"></script>
+<script src="/config.js?v=8"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <!-- NO-REFERRER, page-wide: the source CDN 403s the mp4 stream + poster when a foreign
      Referer is sent, but serves fine with none. <video> has no referrerpolicy attribute
@@ -29,8 +29,8 @@
 <link rel="canonical" href="" />
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=4" />
-<link rel="stylesheet" href="/ui.css?v=4" />
+<link rel="stylesheet" href="/base.css?v=5" />
+<link rel="stylesheet" href="/ui.css?v=5" />
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/watch*"},"eagerness":"moderate"}]}</script>
 <script>
 // Arriving from Shuffle: the page opens outward from the dial.
@@ -40,13 +40,13 @@ addEventListener("pagereveal",async e=>{
   const [x,y]=o.split(",").map(Number), R=document.documentElement; R.dataset.open="1";
   try{ await e.viewTransition.ready; const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
     R.animate({clipPath:[`circle(24px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:560,easing:"cubic-bezier(.35,0,.1,1)",pseudoElement:"::view-transition-new(root)"}); }catch(_){}
-  e.viewTransition.finished.finally(()=>delete R.dataset.open);
+  const done=()=>delete R.dataset.open; e.viewTransition.finished.then(done,done);
 });
 </script>
 </head>
 <body class="on-watch"><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=4"></script>
+<script src="/site.js?v=5"></script>
 
 <main class="watch" id="content">
   <div class="w-cols"><div class="w-main"><div class="w-stick"><div class="player-shell wait" id="ghost"></div></div>
@@ -55,8 +55,8 @@ addEventListener("pagereveal",async e=>{
     if(h.slug&&h.slug===new URLSearchParams(location.search).get("slug")){ if(h.thumb) g.style.backgroundImage="url('"+h.thumb.replace(/['\\]/g,"")+"')"; document.getElementById("ghostT").textContent=h.title||"\u00a0"; }
     g.innerHTML='<div class="p-wait">'+(window.__DIAL||"").replace('class="dial"','class="dial spin"')+'</div>'; })();</script>
 </main>
-<script src="/player.js?v=5"></script>
-<script src="/mini.js?v=1"></script>
+<script src="/player.js?v=6"></script>
+<script src="/mini.js?v=2"></script>
 <script>
 window.ADS_ENABLED = true; // ExoClick zones for 34vaultvideo.com are live (site id 1108842) — see AD_CONFIG in ads.js.
 
@@ -129,6 +129,41 @@ setInterval(function(){
   });
 },2000);
 
+function artistRow(v){
+  const l=(Array.isArray(v.artists)?v.artists:[]).map((n,i)=>({n,s:(v.artistSlugs&&v.artistSlugs[i])||n})).filter(a=>a.n&&a.n!=="Unknown Artist"); if(!l.length) return "";
+  const url=a=>`/?artist=${encodeURIComponent(a.s)}`;
+  return `<div class="v-ch"><a class="v-chav" href="${url(l[0])}" tabindex="-1" aria-hidden="true">${esc(l[0].n.charAt(0).toUpperCase())}</a><div class="v-by">${l.map(a=>`<a class="v-artist" href="${url(a)}">${esc(a.n)}</a>`).join("")}</div>
+    <button type="button" class="ah-follow" id="vFollow" data-slug="${esc(l[0].s)}" data-name="${esc(l[0].n)}">Follow</button></div>`;
+}
+function wireFollow(){
+  const b=document.getElementById("vFollow"); if(!b) return;
+  const set=on=>{ b.classList.toggle("on",on); b.textContent=on?"Following":"Follow"; };
+  fetch(`${API}/api/video-follows`,{credentials:"include"}).then(r=>r.ok?r.json():null).then(d=>{ if(d&&(d.follows||[]).some(f=>f.artistSlug===b.dataset.slug)) set(true); }).catch(()=>{});
+  b.addEventListener("click",async()=>{ b.disabled=true; try{
+    const r=await fetch(`${API}/api/video-follows`,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({artistSlug:b.dataset.slug,artistName:b.dataset.name})});
+    if(r.status===401){ location.href="/auth.html?next="+encodeURIComponent("watch?slug="+slug); return; }
+    if(!r.ok) throw 0; const d=await r.json(); set(!!d.following); siteToast(d.following?"You'll be told when "+b.dataset.name+" has a new video":"Unfollowed");
+  }catch(e){ siteToast("That didn't work. Try again."); } b.disabled=false; });
+}
+// Report a problem with this video. Signed in: goes to the request list. Signed out: opens an email.
+function wireReport(v){
+  const b=document.getElementById("vReport"); if(!b) return;
+  b.addEventListener("click",()=>{
+    let d=document.getElementById("rep"); if(d) d.remove();
+    d=document.createElement("dialog"); d.id="rep"; d.className="rep";
+    d.innerHTML=`<form method="dialog"><h2>Report this video</h2>${[["broken","It won't play"],["wrong","Wrong title, artist or tags"],["remove","It should be taken down"],["other","Something else"]].map((r,i)=>`<label><input type="radio" name="why" value="${r[0]}"${i?"":" checked"}> ${r[1]}</label>`).join("")}
+      <textarea id="repMore" maxlength="1500" placeholder="Anything that helps us check it"></textarea><div class="rep-a"><button class="btn" value="no" formnovalidate>Cancel</button><button class="btn primary" id="repGo" type="button">Send report</button></div></form>`;
+    document.body.appendChild(d); d.showModal();
+    d.querySelector("#repGo").addEventListener("click",async e=>{
+      const why=d.querySelector("input:checked"),label=why.parentElement.textContent.trim(),more=d.querySelector("#repMore").value.trim(),url="https://34vaultvideo.com/watch.html?slug="+encodeURIComponent(v.slug);
+      e.target.disabled=true;
+      try{ const r=await fetch(`${API}/api/requests`,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"FIX",title:("Report: "+label+": "+(v.title||v.slug)).slice(0,200),sourceUrl:url,notes:more||null})});
+        if(r.status===401){ location.href="mailto:admin@34vault.com?subject="+encodeURIComponent("Report: "+label)+"&body="+encodeURIComponent(url+"\n\n"+more); d.close(); return; }
+        if(!r.ok) throw 0; d.close(); siteToast("Report sent. Thank you.");
+      }catch(x){ e.target.disabled=false; siteToast("That didn't send. Try again."); }
+    });
+  });
+}
 function vcard(x){
   const by=(Array.isArray(x.artists)&&x.artists[0]&&x.artists[0]!=="Unknown Artist")?x.artists[0]:"";
   return `<a class="r-row" href="/watch?slug=${encodeURIComponent(x.slug)}">
@@ -283,19 +318,20 @@ async function load(){
         <button class="v-edit-btn" id="vEditBtn" type="button" style="display:none">Edit</button>
       </div>
       <div class="v-line"><span>${fmtNum(v.views)} view${Number(v.views)===1?"":"s"}</span>${v.duration?`<span>${fmtDur(v.duration)}</span>`:""}${v.createdAt?`<span>Added ${new Date(v.createdAt).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span>`:""}</div>
-      <div id="vBy">${(Array.isArray(v.artists)&&v.artists.length)?`<div class="v-by">${v.artists.map((n,i)=>`<a class="v-artist" href="/?artist=${encodeURIComponent((v.artistSlugs&&v.artistSlugs[i])||n)}">${esc(n)}</a>`).join("")}</div>`:""}</div>
-      <div class="v-acts">
+      <div id="vBy">${artistRow(v)}</div>
+      <div class="v-bar"><div class="v-acts">
         <button class="btn" id="vSave" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg><span>Save</span></button>
         <button class="btn" id="pcShare" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>Share</button>
         <a class="btn" id="pcDl" href="#" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11.5l4 4 4-4M5 20h14"/></svg>Download</a>
+        <button class="btn" id="vReport" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4.5c5-2.5 8 2.5 14 0v9c-6 2.5-9-2.5-14 0"/></svg>Report</button>
       </div>
-      <div class="v-acts" id="shareRow" style="display:none"></div>
       <div class="v-play">
         <div class="v-speed" role="group" aria-label="Speed"><button type="button" data-s="1">1×</button><button type="button" data-s="1.25">1.25×</button><button type="button" data-s="1.5">1.5×</button><button type="button" data-s="2">2×</button></div>
         <label class="p-sw"><input type="checkbox" id="pcAuto"> Autoplay next</label>
         <button class="btn" id="pcNext" type="button">Next video</button>
         <button class="btn" id="pcMp4" type="button" style="display:none">Download for ChatGPT</button>
-      </div>
+      </div></div>
+      <div class="v-acts" id="shareRow" style="display:none"></div>
       <div class="v-staff" id="vStaff"></div>
       <div class="v-edit-form" id="vEditForm">
         <div><label>Title</label><input type="text" id="veTitle" maxlength="200" /></div>
@@ -472,8 +508,8 @@ async function load(){
       back:()=>{ if(!mini.carry()||!mini.open(lastList(),true)) window.siteBack(); },srcFor:h=>vidUrl(v,h),
       speeds:document.querySelector(".v-speed"),auto:document.getElementById("pcAuto")});
     document.title=(v.title||"Video")+" | 34Vault Video";
-    mini=VaultMini(vid,shell,{toggle:player.toggle});
-    document.getElementById("pcNext").addEventListener("click",goNext);
+    mini=VaultMini(vid,shell,{toggle:player.toggle,full:player.full,list:lastList});
+    document.getElementById("pcNext").addEventListener("click",goNext); wireFollow(); wireReport(v);
     // Watch history stays on this device; Profile > History shows it.
     vid.addEventListener("playing",function once(){ if(vid.__adRunning) return; vid.removeEventListener("playing",once);
       try{ if(localStorage.getItem("vv_nohist")==="1") return; const h=JSON.parse(localStorage.getItem("vv_hist")||"[]").filter(x=>x.s!==v.slug);
@@ -1172,7 +1208,7 @@ async function load(){
           document.getElementById("vTitle").textContent=d.video.title;
           document.title=`${d.video.title} | 34VaultVideo`;
           if(Array.isArray(d.video.artists)&&d.video.artists.length){
-            document.getElementById("vBy").innerHTML=`<div class="v-by">${d.video.artists.map((n,i)=>`<a class="v-artist" href="/?artist=${encodeURIComponent((d.video.artistSlugs&&d.video.artistSlugs[i])||n)}">${esc(n)}</a>`).join("")}</div>`;
+            { document.getElementById("vBy").innerHTML=artistRow(d.video); wireFollow(); }
           }
           Object.assign(v,d.video);
           pendingThumbB64=null;
@@ -1212,21 +1248,22 @@ async function load(){
 
     // Related videos (shared artist / category / tags) — powers the grid + the
     // autoplay "Up next" overlay. Backend backfills with popular so it's never empty.
-    fetch(`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/related?limit=20`).then(r=>r.json()).then(md=>{
-      const list=(Array.isArray(md.videos)?md.videos:[]).filter(x=>x.slug!==v.slug).slice(0,20);
+    fetch(`${API}/api/videos/slug/${encodeURIComponent(v.slug)}/related?limit=48`).then(r=>r.json()).then(md=>{
+      let hide=[]; try{ hide=JSON.parse(localStorage.getItem("vv_blocked")||"[]"); }catch(e){}
+      const list=(Array.isArray(md.videos)?md.videos:[]).filter(x=>x.slug!==v.slug&&!normTags(x.tags).some(t=>hide.includes(t.toLowerCase())));
       const g=document.getElementById("moreGrid");
       if(!list.length){ g.parentElement.style.display="none"; return; }
-      // Insert a native ad card after the 4th related video
-      var cards=list.map(vcard);
-      if(window.ADS_ENABLED && cards.length>=4){
-        cards.splice(4,0,'<div class="ad-row" style="grid-column:1/-1"><div id="relatedAdSlot"></div></div>');
-      }
-      g.innerHTML=cards.join("");
-      if(window.ADS_ENABLED && document.getElementById("relatedAdSlot")){
-        window.onAdsReady(function(){
-          if(window.injectRecommendationWidget) injectRecommendationWidget("relatedAdSlot","related_native",window.AD_KEYWORDS);
-        });
-      }
+      // Ten at a time as you scroll. An ad after the 4th, then one with every further ten.
+      let at=0,n=0;
+      const more=()=>{
+        const part=list.slice(at,at+(at?10:12)).map(vcard); if(!part.length) return false; at+=part.length;
+        const id=n?"relatedAdSlot"+n:"relatedAdSlot", ad=window.ADS_ENABLED&&part.length>=4;
+        if(ad) part.splice(4,0,`<div class="ad-row" style="grid-column:1/-1"><div id="${id}"></div></div>`);
+        g.insertAdjacentHTML("beforeend",part.join(""));
+        if(ad){ const wide=n%2; window.onAdsReady(()=>{ const f=wide?window.injectMultiformat:window.injectRecommendationWidget; if(f) f(id,wide?"related_mf":"related_native",window.AD_KEYWORDS); }); }
+        n++; return at<list.length;
+      };
+      if(more()&&window.IntersectionObserver){ const end=document.createElement("div"); g.after(end); const io=new IntersectionObserver(e=>{ if(e[0].isIntersecting&&!more()){ io.disconnect(); end.innerHTML='<a class="btn" href="/" style="margin-top:22px;width:100%">Browse everything</a>'; } },{rootMargin:"300px"}); io.observe(end); }
       _nextVideo=list[0];
       setupUpNext(vid,list[0]);
       // Preload the up-next thumbnail through the API proxy NOW — by the time the
@@ -1246,7 +1283,7 @@ load();
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Units stay silent until their id is filled in. If a network requires a referrer,
      re-check <meta name="referrer"> in <head> against its domain-verification rules. -->
-<script src="/ads.js?v=11" defer></script>
+<script src="/ads.js?v=12" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=7"></script>
+<script src="/config.js?v=8"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#0a0b0e" />
@@ -49,12 +49,12 @@
   .hint{font-size:11.5px;color:var(--sub,#8b93a7);text-align:center;margin-top:16px}
   .hint a{color:var(--accent);font-weight:700;text-decoration:none;cursor:pointer}
 </style>
-<link rel="stylesheet" href="/base.css?v=4" />
-<link rel="stylesheet" href="/old.css?v=3" />
+<link rel="stylesheet" href="/base.css?v=5" />
+<link rel="stylesheet" href="/old.css?v=4" />
 </head>
 <body class="old">
 <div id="siteHeader"></div>
-<script src="/site.js?v=4"></script>
+<script src="/site.js?v=5"></script>
 
 
 <div class="card">
@@ -143,7 +143,10 @@ $("form").addEventListener("submit",async e=>{
 });
 
 // Google OAuth (shared backend). Pass where to return so the callback can send you back here.
-$("googleBtn").addEventListener("click",()=>{
+// Test site: Google can only send people back to the real sites, so say so and offer another way in.
+if(window.__PREVIEW__){ const g=$("googleBtn"),n=document.createElement("div"); n.className="hint"; n.style.margin="0 0 12px"; n.textContent="Google sign-in only works on the live site. Here you can use your email and password, or a sample account where nothing is real.";
+  const b=document.createElement("button"); b.type="button"; b.className="btn"; b.textContent="Look around with a sample account"; b.onclick=()=>window.__sampleStart("/profile.html"); g.before(n); g.replaceWith(b); }
+else $("googleBtn").addEventListener("click",()=>{
   location.href=API+"/api/auth/google?return="+encodeURIComponent(location.origin+"/"+next);
 });
 

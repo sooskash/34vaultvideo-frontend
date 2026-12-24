@@ -122,6 +122,9 @@
   window.siteBack=function(){ var from=false; try{ from=sessionStorage.getItem("vv_in")==="1"; }catch(e){} if(from&&history.length>1) history.back(); else location.href="/"; };
   try{ if(path!=="watch"){ sessionStorage.setItem("vv_in","1"); if(path==="index"||path==="artists") sessionStorage.setItem("vv_last",location.pathname+location.search); } }catch(e){}
 
+  // A page animation the browser gives up on (screen turned, tab hidden) is not an error.
+  addEventListener("pagereveal",function(e){ var t=e.viewTransition; if(t){ t.ready.catch(function(){}); t.finished.catch(function(){}); } });
+
   // Opening a video: the thumbnail you pressed grows into the player, and its title is there at once.
   document.addEventListener("click",function(e){
     var a=e.target.closest&&e.target.closest('a[href*="/watch?slug="]'); if(!a||e.ctrlKey||e.metaKey||e.button) return;
@@ -140,10 +143,10 @@
   if(window.__PREVIEW__){
     var looks=[["","Black and gold","#0b0c10","#ecba58"],["plum","Plum","#21162a","#ecba58"],["midnight","Midnight blue","#0f1a2b","#ecba58"],["cherry","Cherry","#1a0d11","#ff6480"]];
     var d=document.createElement("details"); d.className="test-panel";
-    d.innerHTML='<summary>Test site: colours</summary>'+looks.map(function(l){ return '<button type="button" data-look="'+l[0]+'"><i style="background:linear-gradient(90deg,'+l[2]+' 50%,'+l[3]+' 50%)"></i>'+l[1]+'</button>'; }).join("")+
+    d.innerHTML='<summary>Test site</summary><button type="button" class="tp-s">'+(window.__sample?"Leave the sample account":"See profile and admin (no login)")+'</button>'+looks.map(function(l){ return '<button type="button" data-look="'+l[0]+'"><i style="background:linear-gradient(90deg,'+l[2]+' 50%,'+l[3]+' 50%)"></i>'+l[1]+'</button>'; }).join("")+
       '<a href="https://34vaultvideo.com/'+location.pathname.replace(/^\//,"")+location.search+'">Same page on the live site</a>';
-    var mark=function(){ var c=document.documentElement.getAttribute("data-look")||""; d.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed",String(b.dataset.look===c)); }); };
-    d.addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; var l=b.dataset.look;
+    var mark=function(){ var c=document.documentElement.getAttribute("data-look")||""; d.querySelectorAll("[data-look]").forEach(function(b){ b.setAttribute("aria-pressed",String(b.dataset.look===c)); }); };
+    d.addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; if(b.className==="tp-s"){ window.__sample?window.__sampleStop():window.__sampleStart(); return; } var l=b.dataset.look;
       if(l) document.documentElement.setAttribute("data-look",l); else document.documentElement.removeAttribute("data-look");
       try{ localStorage.setItem("vv_look",l); }catch(_){} mark(); });
     mark(); document.body.appendChild(d);

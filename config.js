@@ -190,7 +190,7 @@ window.__API__ = window.__PREVIEW__ ? location.origin + "/testapi" : "https://ap
   // Sync accent color from the server (cross-device). Apply it LIVE instead of doing a
   // full location.reload() — the old reload was what made the homepage flash a set of
   // comics, then blank them and reload, on the first visit for anyone with a custom accent.
-  if (!localStorage.getItem('accentColor')) {
+  if (!localStorage.getItem('accentColor') && !(window.__PREVIEW__ && localStorage.getItem('vv_sample') === '1')) {
     fetch(window.__API__ + '/api/me', { credentials: 'include' })
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(u) {
@@ -201,3 +201,6 @@ window.__API__ = window.__PREVIEW__ ? location.origin + "/testapi" : "https://ap
       }).catch(function() {});
   }
 })();
+
+// Test site: the optional sample account (see sample.js). Must be in place before any page asks who you are.
+if (window.__PREVIEW__ && document.readyState === "loading") document.write('<script src="/sample.js?v=1"><\/script>');

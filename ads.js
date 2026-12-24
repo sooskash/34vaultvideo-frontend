@@ -132,6 +132,8 @@
     if (fmt === "native") ins.setAttribute("data-ad_tags", kw(keywords));
     el.appendChild(ins);
     el.style.display = "block"; el.style.width = "100%"; el.style.maxWidth = el.style.maxWidth || "540px"; el.style.margin = "16px auto";
+    // Hold the space while it loads, so the page doesn't jump under someone's finger; give it back if nothing comes.
+    if (fmt !== "interstitial") { el.style.minHeight = "250px"; setTimeout(function () { el.style.minHeight = ""; if (!el.querySelector("iframe,video,img") && el.getBoundingClientRect().height < 60) el.style.display = "none"; }, 7000); }
     exoServe(); return true;
   }
 
@@ -258,6 +260,8 @@
   // ─────────── boot ───────────
   function boot() {
     if (!window.ADS_ENABLED) return;
+    // Opened under a video that is still being pulled down: nobody sees this page yet, so ask for no ads until it stays.
+    try { if (window.__inMini && window.top.__peek) { setTimeout(boot, 120); return; } } catch (e) {}
     loadWeights();
     ["multiformat", "native", "outstream", "interstitial"].forEach(function (f) {
       var z = exo.enabled && exoZone(f); if (z) exoProvider(z.host);   // warm each host in use

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=7"></script>
+<script src="/config.js?v=8"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#0b0c10" />
@@ -38,13 +38,13 @@
 </script>
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=4" />
-<link rel="stylesheet" href="/ui.css?v=4" />
+<link rel="stylesheet" href="/base.css?v=5" />
+<link rel="stylesheet" href="/ui.css?v=5" />
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/watch*"},"eagerness":"moderate"}]}</script>
 </head>
 <body><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=4"></script>
+<script src="/site.js?v=5"></script>
 
 <!-- Old controls the script still reads; nothing visible. -->
 <div hidden>
@@ -566,6 +566,7 @@ function render(){
   if(pageMode==="pages" && !favOnly){
     scrollSentinel.style.display="none";
     appendCards(all,favs);   // `all` already holds exactly this page (server-sliced)
+    shelf();
     const totalPages=Math.max(1,Math.ceil(total/PAGE));
     page=Math.min(Math.max(1,page),totalPages);
     pagArea.innerHTML=totalPages>1?buildPag(page,totalPages):"";
@@ -586,10 +587,23 @@ function render(){
   } else {
     // scroll mode (and the Saved view): draw the loaded window; the sentinel loads more
     pagArea.innerHTML="";
-    appendCards(all,favs);
+    appendCards(all,favs); shelf();
     scrollSentinel.style.display=(!favOnly && !done)?"block":"none";
   }
 }
+
+// Videos you started and didn't finish, tucked in after the first rows of the front page.
+function shelf(){
+  const old=grid.querySelector(".cw"); if(old) old.remove();
+  if(favOnly||activeArtist||activeCategory||activeTags.size||srch.value.trim()||durBucket||sinceDays||page>1) return;
+  let h=[]; try{ h=JSON.parse(localStorage.getItem("vv_hist")||"[]"); POS=JSON.parse(localStorage.getItem("vv_pos")||"{}"); }catch(e){}
+  h=h.filter(x=>{ const p=x.d&&POS[x.id]?POS[x.id][0]/x.d:0; return p>.03&&p<.93; }).slice(0,12); if(!h.length) return;
+  const c=grid.querySelectorAll(".card"), cols=getComputedStyle(grid).gridTemplateColumns.split(" ").length, at=c[cols<3?4:cols]; if(!at) return;
+  const el=document.createElement("section"); el.className="cw"; el.setAttribute("aria-label","Continue watching");
+  el.innerHTML=`<div class="cw-h"><h2>Continue watching</h2><a href="/profile.html#history">History</a></div><div class="cw-r">${h.map(x=>`<a href="/watch?slug=${encodeURIComponent(x.s)}"><span class="c-cover"><img src="${esc(x.i)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="c-dur">${fmtDur(Math.max(0,x.d-POS[x.id][0]))} left</span><i class="c-prog" style="width:${Math.max(5,POS[x.id][0]/x.d*100)}%"></i></span><b>${esc(x.t)}</b></a>`).join("")}</div>`;
+  grid.insertBefore(el,at);
+}
+addEventListener("pageshow",e=>{ if(e.persisted) shelf(); });
 
 function appendCards(slice,favs){
   slice.forEach((v,i)=>{
@@ -598,7 +612,7 @@ function appendCards(slice,favs){
     // Ad slot after the 3rd card (visible without scrolling far), then every AD_N
     // cards after that: 3, 9, 15, … counted across pages, not per loaded slice.
     const nCards=grid.querySelectorAll(".card").length;
-    if(window.ADS_ENABLED && nCards>0 && nCards%AD_N===6 && typeof window.injectMultiformat==="function"){
+    if(window.ADS_ENABLED && nCards>0 && nCards%AD_N===6){   // place the slot even if ads.js is still loading: onAdsReady fills it later
       const adId="gridAd_"+(_adSeq++);   // unique id per slot
       const slot=grid.querySelectorAll(".ad-row").length;  // rotation position = slots already in the grid
       const adDiv=document.createElement("div");
@@ -951,7 +965,7 @@ async function loadFollows(){
 function renderArtistHead(){
   const el=document.getElementById("artistHead"); if(!el) return;
   if(!activeArtist){ el.className="ah"; el.innerHTML=""; return; }
-  const name=activeArtistName||activeArtist;
+  const name=activeArtistName||activeArtist.replace(/-/g," ").replace(/\b[a-z]/g,m=>m.toUpperCase());
   const following=(_followSet instanceof Set)&&_followSet.has(activeArtist);
   el.className="ah on";
   el.innerHTML=`
@@ -1051,7 +1065,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&fsheet.classList.c
 <!-- ═══ ADS ═══ Multi-network engine (see ads.js). To go live: paste zone/spot IDs
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Every unit stays silent until its id is filled in, so this is safe to ship now. -->
-<script src="/ads.js?v=11" defer></script>
+<script src="/ads.js?v=12" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);

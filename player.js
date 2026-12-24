@@ -35,7 +35,7 @@ window.VaultPlayer=function(vid,shell,opts){
       '<button type="button" class="p-fs" aria-label="Full screen">'+FULL+'</button></div></div>'+
     '<div class="p-menu"><div class="p-qual" hidden><h4>Quality</h4><div class="p-qs"></div></div><h4>Speed</h4><div class="p-speeds">'+[0.5,0.75,1,1.25,1.5,2].map(function(s){ return '<button type="button" data-s="'+s+'">'+s+'×</button>'; }).join("")+'</div>'+
       '<label class="p-sw">Play next video<input type="checkbox" class="p-auto"></label><label class="p-sw">Loop this video<input type="checkbox" class="p-loop"></label><button type="button" class="p-sw p-float">Float over other apps</button>'+
-      '<div class="p-keys"><h4>Keyboard</h4><p><b>Space</b> play or pause</p><p><b>← →</b> skip 5 seconds</p><p><b>J L</b> skip 10 seconds</p><p><b>0–9</b> jump to a point</p><p><b>↑ ↓</b> volume</p><p><b>F T M N</b> full screen, wide, mute, next</p></div></div>'+
+      '<div class="p-keys"><h4>Keyboard</h4><p><b>Space</b> play or pause</p><p><b>← →</b> skip 5 seconds</p><p><b>J L</b> skip 10 seconds</p><p><b>0–9</b> jump to a point</p><p><b>↑ ↓</b> volume</p><p><b>F T I</b> full screen, wide, pop out</p><p><b>M N</b> mute, next video</p></div></div>'+
     '<div class="p-fast">2× speed</div><div class="p-flash"></div>';
   shell.appendChild(ui);
   function q(s){ return ui.querySelector(s); }
@@ -88,7 +88,8 @@ window.VaultPlayer=function(vid,shell,opts){
 
   tap.addEventListener("click",function(e){
     if(held) return;
-    if(opts.mini&&opts.mini().isOn()){ if(!opts.mini().dragged) opts.mini().expand(); return; }
+    var mn=opts.mini&&opts.mini(); if(mn&&mn.dragged) return;
+    if(mn&&mn.isOn()){ mn.expand(); return; }
     if(menu.classList.contains("open")){ closeMenu(); return; }
     if(!begun||!touch) return toggle();
     var r=shell.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,side=x<.38?"l":x>.62?"r":"",now=Date.now();
@@ -101,8 +102,9 @@ window.VaultPlayer=function(vid,shell,opts){
     lastT=now; lastSide=side;
   });
   tap.addEventListener("dblclick",function(){ if(!touch&&begun) full(); });
-  go.addEventListener("click",toggle); play.addEventListener("click",toggle);
-  ui.querySelectorAll(".p-jump").forEach(function(b){ b.addEventListener("click",function(){ jump(+b.dataset.j); show(); }); });
+  function clean(fn){ return function(){ var mn=opts.mini&&opts.mini(); if(!(mn&&mn.dragged)) fn(); }; }   // a drag that began on a button is not a press
+  go.addEventListener("click",clean(toggle)); play.addEventListener("click",toggle);
+  ui.querySelectorAll(".p-jump").forEach(function(b){ b.addEventListener("click",clean(function(){ jump(+b.dataset.j); show(); })); });
   q(".p-back").addEventListener("click",function(){ if(opts.back) opts.back(); });
   q(".p-next").addEventListener("click",function(){ if(!vid.__adRunning&&opts.next) opts.next(); });
 
@@ -249,6 +251,7 @@ window.VaultPlayer=function(vid,shell,opts){
         e.preventDefault(); vid.muted=false; vid.volume=Math.max(0,Math.min(1,Math.round((vid.volume+(e.key==="ArrowUp"?.1:-.1))*10)/10)); ls("vv_vol",String(vid.volume||.1)); show(); break;
       case "t": q(".p-wide").click(); break;
       case "f": full(); break;
+      case "i": if(opts.popOut) opts.popOut(); break;
       case "m": mute.click(); show(); break;
       case "n": if(opts.next) opts.next(); break;
       case "Escape": closeMenu(); break;
@@ -257,5 +260,5 @@ window.VaultPlayer=function(vid,shell,opts){
   });
 
   volUI(); sync(); paint();
-  return {start:start,toggle:toggle,setQualities:setQualities,startQuality:function(){ return wantQ||autoQ(); }};
+  return {start:start,toggle:toggle,full:full,setQualities:setQualities,startQuality:function(){ return wantQ||autoQ(); }};
 };

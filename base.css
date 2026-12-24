@@ -190,3 +190,7 @@ body.old{padding-top:var(--topH);background-image:none!important}
 .site-head{view-transition-name:head}.tabbar{view-transition-name:tabs}
 .tab-dot{view-transition-name:tab-dot}.head-nav a[aria-current]::after{view-transition-name:nav-line}
 .on-watch .player-shell{view-transition-name:hero}}
+.sample-bar{position:fixed;right:8px;bottom:calc(var(--tabH) + 8px);z-index:879;display:flex;align-items:center;gap:8px;height:40px;padding:0 5px 0 12px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:650;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.sample-bar button{border:0;border-radius:7px;height:30px;padding:0 10px;background:rgba(0,0,0,.8);color:#fff;font:inherit;cursor:pointer}
+@media(min-width:900px){.sample-bar{right:auto;left:16px;bottom:16px}}
+.tp-s{font-weight:700!important;border-bottom:1px solid rgba(0,0,0,.18)!important}
