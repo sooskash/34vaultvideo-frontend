@@ -1,5 +1,5 @@
 // Inside the pop-out player's frame? Then video, sign-in and outside links open in the full window.
-window.__inMini = (function () { try { return window.top !== window && !!window.top.__mini; } catch (e) { return false; } })();
+window.__inMini = (function () { try { return window.top !== window && !!window.frameElement && window.frameElement.classList.contains("mini-browse"); } catch (e) { return false; } })();
 if (window.__inMini) {
   if (/^\/(watch|auth)/.test(location.pathname)) { document.documentElement.style.visibility = "hidden"; window.top.location.href = location.href; }
   document.documentElement.classList.add("in-mini");
@@ -71,6 +71,7 @@ window.__API__ = window.__PREVIEW__ ? location.origin + "/testapi" : "https://ap
     try { history.replaceState(null, "", here()); } catch (e) {}
   }
   if (m) {
+    window.__authing = true;   // this load is only a stop on the way in; the page reloads signed in
     // came back from Google sign-in / the shared-login hop: swap the one-time code for a token
     fetch(API + "/api/auth/exchange", {
       method: "POST", credentials: "include",

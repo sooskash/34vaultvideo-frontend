@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=8"></script>
+<script src="/config.js?v=9"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <!-- NO-REFERRER, page-wide: the source CDN 403s the mp4 stream + poster when a foreign
      Referer is sent, but serves fine with none. <video> has no referrerpolicy attribute
@@ -29,8 +29,8 @@
 <link rel="canonical" href="" />
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=5" />
-<link rel="stylesheet" href="/ui.css?v=5" />
+<link rel="stylesheet" href="/base.css?v=6" />
+<link rel="stylesheet" href="/ui.css?v=6" />
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/watch*"},"eagerness":"moderate"}]}</script>
 <script>
 // Arriving from Shuffle: the page opens outward from the dial.
@@ -46,7 +46,7 @@ addEventListener("pagereveal",async e=>{
 </head>
 <body class="on-watch"><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=5"></script>
+<script src="/site.js?v=6"></script>
 
 <main class="watch" id="content">
   <div class="w-cols"><div class="w-main"><div class="w-stick"><div class="player-shell wait" id="ghost"></div></div>
@@ -56,7 +56,7 @@ addEventListener("pagereveal",async e=>{
     g.innerHTML='<div class="p-wait">'+(window.__DIAL||"").replace('class="dial"','class="dial spin"')+'</div>'; })();</script>
 </main>
 <script src="/player.js?v=6"></script>
-<script src="/mini.js?v=2"></script>
+<script src="/mini.js?v=3"></script>
 <script>
 window.ADS_ENABLED = true; // ExoClick zones for 34vaultvideo.com are live (site id 1108842) — see AD_CONFIG in ads.js.
 
@@ -141,7 +141,7 @@ function wireFollow(){
   fetch(`${API}/api/video-follows`,{credentials:"include"}).then(r=>r.ok?r.json():null).then(d=>{ if(d&&(d.follows||[]).some(f=>f.artistSlug===b.dataset.slug)) set(true); }).catch(()=>{});
   b.addEventListener("click",async()=>{ b.disabled=true; try{
     const r=await fetch(`${API}/api/video-follows`,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({artistSlug:b.dataset.slug,artistName:b.dataset.name})});
-    if(r.status===401){ location.href="/auth.html?next="+encodeURIComponent("watch?slug="+slug); return; }
+    if(r.status===401){ b.disabled=false; vaultLogin({why:"Log in to follow "+b.dataset.name+" and hear about new videos.",follow:{slug:b.dataset.slug,name:b.dataset.name}}); return; }
     if(!r.ok) throw 0; const d=await r.json(); set(!!d.following); siteToast(d.following?"You'll be told when "+b.dataset.name+" has a new video":"Unfollowed");
   }catch(e){ siteToast("That didn't work. Try again."); } b.disabled=false; });
 }
@@ -1283,12 +1283,12 @@ load();
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Units stay silent until their id is filled in. If a network requires a referrer,
      re-check <meta name="referrer"> in <head> against its domain-verification rules. -->
-<script src="/ads.js?v=12" defer></script>
+<script src="/ads.js?v=13" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
 };
 </script>
-<script src="/account-menu.js?v=5"></script>
+<script src="/account-menu.js?v=6"></script>
 </body>
 </html>

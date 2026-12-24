@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=8"></script>
+<script src="/config.js?v=9"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#0b0c10" />
@@ -38,13 +38,13 @@
 </script>
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=5" />
-<link rel="stylesheet" href="/ui.css?v=5" />
+<link rel="stylesheet" href="/base.css?v=6" />
+<link rel="stylesheet" href="/ui.css?v=6" />
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/watch*"},"eagerness":"moderate"}]}</script>
 </head>
 <body><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=5"></script>
+<script src="/site.js?v=6"></script>
 
 <!-- Old controls the script still reads; nothing visible. -->
 <div hidden>
@@ -984,7 +984,7 @@ async function toggleFollow(){
     const r=await fetch(`${API}/api/video-follows`,{method:"POST",credentials:"include",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({artistSlug:activeArtist,artistName:activeArtistName||activeArtist})});
-    if(r.status===401){ location.href="auth.html"; return; }
+    if(r.status===401){ const name=activeArtistName||activeArtist.replace(/-/g," "); vaultLogin({why:"Log in to follow "+name+" and hear about new videos.",follow:{slug:activeArtist,name}}); return; }
     if(!r.ok) return;
     const d=await r.json();
     if(!(_followSet instanceof Set)) _followSet=new Set();
@@ -993,7 +993,7 @@ async function toggleFollow(){
   }catch{}
 }
 
-function openFsheet(){ fsheetBack.classList.add("open"); fsheet.classList.add("open"); lockScroll(); }
+function openFsheet(){ try{ if(window.__inMini) window.top.__miniUp(); }catch(e){} fsheetBack.classList.add("open"); fsheet.classList.add("open"); lockScroll(); }
 function closeFsheet(){ fsheetBack.classList.remove("open"); fsheet.classList.remove("open"); unlockScroll(); }
 filtersBtn.addEventListener("click",openFsheet);
 fsheetBack.addEventListener("click",closeFsheet);
@@ -1048,7 +1048,7 @@ window.addEventListener('load', () => {
 // Large thumbnails on a phone: the card in the middle of the screen previews itself when you stop scrolling.
 if(window.matchMedia("(hover:none)").matches&&!window.matchMedia("(prefers-reduced-motion:reduce)").matches){
   let t=0,cur=null;
-  const settle=()=>{ if(gridMode!=="1") return; const mid=innerHeight/2; let best=null,bd=1e9;
+  const settle=()=>{ if(gridMode!=="1") return; try{ if(window.__inMini&&top.__peek) return; }catch(e){} const mid=innerHeight/2; let best=null,bd=1e9;
     grid.querySelectorAll(".card").forEach(c=>{ const r=c.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-mid); if(d<bd){ bd=d; best=c; } });
     if(best!==cur){ if(cur&&cur.__peek) cur.__peek.stop(); cur=best; if(cur&&cur.__peek) cur.__peek.start(); } };
   addEventListener("scroll",()=>{ clearTimeout(t); t=setTimeout(settle,260); },{passive:true});
@@ -1065,12 +1065,12 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&fsheet.classList.c
 <!-- ═══ ADS ═══ Multi-network engine (see ads.js). To go live: paste zone/spot IDs
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Every unit stays silent until its id is filled in, so this is safe to ship now. -->
-<script src="/ads.js?v=12" defer></script>
+<script src="/ads.js?v=13" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
 };
 </script>
-<script src="/account-menu.js?v=5"></script>
+<script src="/account-menu.js?v=6"></script>
 </body>
 </html>

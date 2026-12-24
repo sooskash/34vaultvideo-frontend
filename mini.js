@@ -29,12 +29,24 @@ window.VaultMini=function(vid,shell,o){
     if(vid.__adRunning){ if(window.siteToast) siteToast("You can pop the video out once the ad ends"); return false; }
     enter(path||"/",keep,true); return true;
   }
+  // While a video plays, the list is opened quietly underneath so that popping out has nothing left to load.
+  // It asks for no ads until it is really shown (window.__peek), and is skipped on data-saver and slow connections.
+  var warmPath="",warmT=0;
+  function warmSoon(ms){ clearTimeout(warmT); warmT=setTimeout(function(){ (window.requestIdleCallback||setTimeout)(warm,{timeout:1500}); },ms); }
+  function warm(){
+    var c=navigator.connection||{}; if(on||pull||frame||vid.paused||vid.__adRunning||c.saveData||/2g|3g/.test(c.effectiveType||"")) return;
+    hide(sheet(o.list(),true));
+  }
+  function hide(f){ window.__peek=true; warmPath=f.getAttribute("src"); frame=f; f.classList.add("warm"); f.inert=true; f.setAttribute("aria-hidden","true"); if(!f.parentNode) document.body.appendChild(f); }
+  function reveal(){ window.__peek=false; frame.classList.remove("warm"); frame.inert=false; frame.removeAttribute("aria-hidden"); frame.style.opacity=""; try{ var go=frame.contentWindow.__go; if(go) go(); }catch(e){} }
+  vid.addEventListener("playing",function(){ if(!frame) warmSoon(2200); });
   function enter(path,keep,move){
-    on=true; depth=-1; scroll=scrollY; window.__mini=true; window.__peek=false;
-    var had=frame; if(!frame) frame=sheet(path,keep);
+    on=true; depth=-1; scroll=scrollY; clearTimeout(warmT);
+    if(frame&&warmPath!==path){ frame.remove(); frame=null; }      // going somewhere else than the list we had ready
+    var had=frame; if(!frame){ window.__peek=false; frame=sheet(path,keep); }
     if(document.fullscreenElement) document.exitFullscreen().catch(function(){});
     history.pushState({mini:1},"",path);
-    var go=function(){ undockNow(); if(!had) document.body.appendChild(frame); root.classList.add("mini"); shell.classList.remove("ui"); };
+    var go=function(){ undockNow(); if(had) reveal(); else document.body.appendChild(frame); root.classList.add("mini"); shell.classList.remove("ui"); };
     if(move) glide(go); else go();
     if(had) follow();
   }
@@ -45,7 +57,7 @@ window.VaultMini=function(vid,shell,o){
       var st=w.history.state; if(st&&st.vvd!=null) depth=st.vvd; else { depth++; w.history.replaceState(Object.assign({},st,{vvd:depth}),""); }
       history.replaceState({mini:1},"",l.pathname+l.search+l.hash); document.title=frame.contentDocument.title; }catch(e){}
   }
-  function leave(){ on=false; window.__mini=false; if(frame){ frame.remove(); frame=null; } root.classList.remove("mini"); shell.style.transform=""; document.title=watchTitle; scrollTo(0,scroll); }
+  function leave(){ on=false; warmSoon(4000); if(frame){ frame.remove(); frame=null; } root.classList.remove("mini"); shell.style.transform=""; document.title=watchTitle; scrollTo(0,scroll); }
   function expand(){           // step back to this page's own place in the history; popstate does the rest
     if(docked) return scrollTo({top:0,behavior:"smooth"});
     if(!on) return; if(depth<0){ history.back(); } else history.go(-(depth+1));
@@ -87,23 +99,27 @@ window.VaultMini=function(vid,shell,o){
   if(f) f.addEventListener("submit",function(e){ var t=f.q.value.trim(); if(e.defaultPrevented||!t||!carry()) return; e.preventDefault(); open("/?q="+encodeURIComponent(t)); });
 
   // ── Pull the video down to pop it out, push it up for full screen (touch) ──
-  function setP(p){ pull.p=p; var k=Math.pow(p,1.15),r=pull.r,t=pull.t;
-    shell.style.transform="translate("+(t.x-r.left)*k+"px,"+(t.y-r.top)*p+"px) scale("+(1+(t.w/r.width-1)*k)+")"; shell.style.borderRadius=p>.02?10*r.width/t.w*k+"px":""; root.style.setProperty("--p",p); }
+  var fade=[],due=0;
+  function setP(p){ pull.p=p; if(due) return; due=requestAnimationFrame(function(){ due=0; if(pull) paint(pull.p); }); }
+  function paint(p){ var k=Math.pow(p,1.15),r=pull.r,t=pull.t;
+    shell.style.transform="translate3d("+(t.x-r.left)*k+"px,"+(t.y-r.top)*p+"px,0) scale("+(1+(t.w/r.width-1)*k)+")";
+    var gone=Math.max(0,1-p*2.2); fade.forEach(function(e){ e.style.opacity=gone; }); frame.style.opacity=Math.min(1,p*1.7); }
   function startPull(){
     var r=shell.getBoundingClientRect(),tall=shell.classList.contains("tall"),cs=getComputedStyle(root),tab=parseFloat(getComputedStyle(document.querySelector(".tabbar")||root).height)||0;
     var w=tall?Math.min(innerWidth*.38,230):Math.min(innerWidth*.62,420),h=tall?w*14/9:w*9/16;
     corner="br"; root.removeAttribute("data-corner");
     pull={r:r,t:{w:w,x:innerWidth-w-10,y:innerHeight-tab-h-10},p:0};
     stick.style.height=r.height+"px"; root.classList.add("pull"); shell.classList.remove("ui");
-    shell.style.cssText+=";position:fixed;margin:0;left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;max-height:none;aspect-ratio:auto;transform-origin:0 0;z-index:1100";
-    window.__mini=true; window.__peek=true; pull.path=o.list(); frame=sheet(pull.path,true); frame.style.animation="none"; document.body.appendChild(frame);
+    shell.style.cssText+=";position:fixed;margin:0;left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;max-height:none;aspect-ratio:auto;transform-origin:0 0;z-index:1100;border-radius:14px;will-change:transform";
+    fade=[].slice.call(document.querySelectorAll(".w-info,.w-side")); fade.forEach(function(e){ e.style.willChange="opacity"; });
+    if(!frame) hide(sheet(o.list(),true)); pull.path=warmPath;
   }
-  function endPull(){ root.classList.remove("pull"); root.style.removeProperty("--p"); stick.style.height="";
-    ["position","margin","left","top","width","height","max-height","aspect-ratio","transform","transform-origin","z-index","border-radius"].forEach(function(k){ shell.style.removeProperty(k); }); }
+  function endPull(){ root.classList.remove("pull"); stick.style.height=""; fade.forEach(function(e){ e.style.opacity=e.style.willChange=""; });
+    ["position","margin","left","top","width","height","max-height","aspect-ratio","transform","transform-origin","z-index","border-radius","will-change"].forEach(function(k){ shell.style.removeProperty(k); }); }
   function settle(to){ var from=pull.p,t0=0,ms=Math.max(120,260*Math.abs(to-from)); pull.busy=true;
-    requestAnimationFrame(function f(t){ t0=t0||t; var k=Math.min(1,(t-t0)/ms); k=1-Math.pow(1-k,3); setP(from+(to-from)*k); if(k<1) return requestAnimationFrame(f);
+    requestAnimationFrame(function f(t){ t0=t0||t; var k=Math.min(1,(t-t0)/ms); k=1-Math.pow(1-k,3); pull.p=from+(to-from)*k; paint(pull.p); if(k<1) return requestAnimationFrame(f);
       var path=pull.path; pull=null;
-      if(to){ endPull(); enter(path,true,false); } else { endPull(); frame.remove(); frame=null; window.__mini=window.__peek=false; try{ sessionStorage.removeItem("vv_restore"); }catch(e){} } }); }
+      if(to){ endPull(); enter(path,true,false); } else { endPull(); frame.style.opacity=""; } }); }
   var g=null;                    // starts anywhere on the picture, the big buttons included, but not on the bar or menus
   shell.addEventListener("pointerdown",function(e){ if(e.pointerType==="mouse"||e.target.closest(".p-controls,.p-menu,.p-back,.p-note,.m-ctl,.upnext,.err-card,.prep")||on||docked||pull||g||vid.__adRunning||!shell.classList.contains("begun")) return; g={id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp,ly:e.clientY,lt:e.timeStamp,v:0}; });
   shell.addEventListener("pointermove",function(e){ if(!g||e.pointerId!==g.id) return; var dx=e.clientX-g.x,dy=e.clientY-g.y;
@@ -127,6 +143,8 @@ window.VaultMini=function(vid,shell,o){
     stick.style.height=stick.offsetHeight+"px"; glide(function(){ docked=true; root.classList.add("docked"); shell.classList.remove("ui"); });
   },{threshold:[0,.1,.25,.4]}).observe(stick);
 
+  // Panels opened in the page behind ask the video to get out of the way.
+  window.__miniUp=function(){ if(on&&corner.charAt(0)!=="t") glide(function(){ corner="tr"; root.setAttribute("data-corner",corner); },260); };
   var api={open:open,expand:expand,carry:carry,dragged:false,isOn:function(){ return on||docked; }};
   return api;
 };

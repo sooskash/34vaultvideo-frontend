@@ -144,7 +144,7 @@ $("cropYes").addEventListener("click",function(){ var btn=this,W=kind==="banner"
 var COL=[["#ecba58","34Vault gold"],["#f97316","Orange"],["#ef4444","Red"],["#ec4899","Pink"],["#a78bfa","Purple"],["#60a5fa","Blue"],["#22d3ee","Cyan"],["#4ade80","Green"],["#fde047","Yellow"],["#ffffff","White"]],colT;
 function drawCols(){ var now=(get("accentColor")||COL[0][0]).toLowerCase(),known=COL.some(function(x){ return x[0]===now; });
   $("cols").innerHTML=COL.map(function(x){ return '<button type="button" style="--c:'+x[0]+'" data-c="'+x[0]+'" class="'+(x[0]===now?"on":"")+'" aria-label="'+x[1]+'" aria-pressed="'+(x[0]===now)+'"></button>'; }).join("")+'<label class="'+(known?"":"on")+'"><b>+</b><input type="color" value="'+(/^#[0-9a-f]{6}$/.test(now)?now:"#ecba58")+'" aria-label="Pick any colour"></label>'; }
-function setCol(v,quiet){ var d=v===COL[0][0]; set("accentColor",d?null:v); window.__applyAccent(v); if(!quiet) drawCols(); clearTimeout(colT); colT=setTimeout(function(){ api("/api/profile",{method:"PUT",body:{accentColor:d?null:v}}).then(function(){ toast("Colour saved"); }).catch(function(x){ toast(x.message); }); },quiet?600:0); }
+function setCol(v,quiet){ var d=v===COL[0][0]; set("accentColor",d?null:v); window.__applyAccent(v); if(!quiet) drawCols(); clearTimeout(colT); if(!ME.id) return; colT=setTimeout(function(){ api("/api/profile",{method:"PUT",body:{accentColor:d?null:v}}).then(function(){ toast("Colour saved"); }).catch(function(x){ toast(x.message); }); },quiet?600:0); }
 $("cols").addEventListener("click",function(e){ var b=e.target.closest("[data-c]"); if(b) setCol(b.dataset.c); });
 $("cols").addEventListener("input",function(e){ if(e.target.type==="color") setCol(e.target.value.toLowerCase(),true); });
 $("cols").addEventListener("change",function(e){ if(e.target.type==="color") drawCols(); });
@@ -202,5 +202,16 @@ api("/api/me").then(function(m){ ME=m; $("main").hidden=false; drawMe();
   if(ME.role==="OWNER"||ME.role==="ADMIN") $("tabAdmin").hidden=false;
   openTab(location.hash.slice(1)||"uploads"); tabLine($("tabs"));
   Promise.all([loadUploads(),loadFollows(),loadRequests()]).then(function(){ tabLine($("tabs")); });
-}).catch(function(e){ $("gate").hidden=false; if(window.__PREVIEW__&&window.__sampleStart){ $("trySample").hidden=false; $("trySample").onclick=function(){ window.__sampleStart("/profile.html"); }; } if(e.status!==401){ $("gate").querySelector("h1").textContent="Your profile didn't load"; $("gate").querySelector("p").textContent=e.message; var a=$("gate").querySelector("a"); a.textContent="Try again"; a.href="profile.html"; } });
+}).catch(function(e){
+  if(e.status!==401){ $("gate").hidden=false; $("gate").querySelector("p").textContent=e.message; return; }
+  // Not logged in: history and everything saved on this device still work.
+  ME={}; $("main").hidden=false; $("guestBar").hidden=false; $("pfBanner").innerHTML=window.__DIAL||"";
+  $("pfName").textContent="Not logged in"; $("pfSince").textContent="Log in to follow artists, upload videos and send requests.";
+  $("pfAv").innerHTML='<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>'.replace(/(\.\d)00/g,"$1"); $("pfAv").disabled=true;
+  ["uploads","following","requests"].forEach(function(t){ document.querySelector('#tabs [data-tab="'+t+'"]').hidden=true; });
+  document.querySelectorAll("[data-acct]").forEach(function(x){ x.hidden=true; });
+  $("guestIn").onclick=function(){ window.vaultLogin({}); };
+  if(window.__PREVIEW__&&window.__sampleStart){ $("trySample").hidden=false; $("trySample").onclick=function(){ window.__sampleStart("/profile.html"); }; }
+  drawCols(); drawTags(); var h=location.hash.slice(1); openTab(h==="settings"?h:"history");
+});
 })();

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=8"></script>
+<script src="/config.js?v=9"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="robots" content="noindex" />
@@ -10,19 +10,19 @@
 <title>Your profile | 34Vault Video</title>
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=5" />
-<link rel="stylesheet" href="/ui.css?v=5" />
+<link rel="stylesheet" href="/base.css?v=6" />
+<link rel="stylesheet" href="/ui.css?v=6" />
 <link rel="stylesheet" href="/profile.css?v=1" />
 </head>
 <body><noscript><p style="padding:90px 20px">34Vault Video needs JavaScript to show your profile.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=5"></script>
+<script src="/site.js?v=6"></script>
 
 <main class="pf">
   <div id="gate" hidden style="padding-top:40px">
-    <h1 class="pf-name">Log in to see your profile</h1>
-    <p class="empty" style="margin-top:10px">Your account from the comics site works here too.</p>
-    <div class="acts"><a class="btn primary" href="auth.html?next=profile.html">Log in or sign up</a><button type="button" class="btn" id="trySample" hidden>Test site: use a sample account</button></div>
+    <h1 class="pf-name">Your profile didn't load</h1>
+    <p class="empty" style="margin-top:10px"></p>
+    <a class="btn primary" href="profile.html">Try again</a>
   </div>
 
   <div id="main" hidden>
@@ -31,6 +31,7 @@
       <button type="button" class="pf-av" id="pfAv" aria-label="Change your picture"></button>
       <div class="pf-names"><h1 class="pf-name" id="pfName"></h1><div class="pf-since" id="pfSince"></div></div>
     </div>
+    <div class="acts" id="guestBar" hidden style="margin-top:16px"><button type="button" class="btn primary" id="guestIn">Log in or join</button><button type="button" class="btn" id="trySample" hidden>Test site: use a sample account</button></div>
     <p class="pf-bio" id="pfBio" hidden></p>
     <div class="pf-rank" id="pfRank" hidden></div>
 
@@ -64,7 +65,7 @@
     </section>
 
     <section class="pane" id="pane-settings">
-      <div class="st">
+      <div class="st" data-acct>
         <div class="st-h"><h2>Profile</h2><p>Shown on both 34Vault sites.</p></div>
         <div class="st-b">
           <div class="pics">
@@ -111,7 +112,7 @@
         </div>
       </div>
 
-      <div class="st">
+      <div class="st" data-acct>
         <div class="st-h"><h2>Password</h2><p>Signed up with Google? <a href="https://34vault.com/forgot-password.html" style="color:var(--accent)">Set a password by email</a> first.</p></div>
         <form class="st-b" id="pwForm">
           <div class="fld"><label for="pw0">Current password</label><input id="pw0" type="password" autocomplete="current-password" required></div>
@@ -121,7 +122,7 @@
         </form>
       </div>
 
-      <div class="st">
+      <div class="st" data-acct>
         <div class="st-h"><h2>Report a problem</h2><p>Something broken or missing? It goes straight to the people running the site.</p></div>
         <form class="st-b" id="bugForm">
           <div class="fld"><label for="bT">What went wrong</label><input id="bT" maxlength="180" required></div>
@@ -130,7 +131,7 @@
         </form>
       </div>
 
-      <div class="st">
+      <div class="st" data-acct>
         <div class="st-h"><h2>Account</h2><p id="acctMail"></p></div>
         <div class="st-b">
           <div class="acts">
@@ -172,7 +173,7 @@
   <div class="fld"><label for="deactIn">Type your display name to confirm</label><input id="deactIn" autocomplete="off"><div class="note bad" id="nDe"></div></div>
   <div class="acts"><button type="button" class="btn primary" id="deactNo">Keep my account</button><button type="button" class="btn warn" id="deactYes" disabled>Deactivate</button></div></dialog>
 
-<script src="/profile.js?v=2"></script>
-<script src="/account-menu.js?v=5"></script>
+<script src="/profile.js?v=3"></script>
+<script src="/account-menu.js?v=6"></script>
 </body>
 </html>

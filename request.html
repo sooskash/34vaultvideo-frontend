@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=8"></script>
+<script src="/config.js?v=9"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="preconnect" href="https://api.34vault.com" />
@@ -64,19 +64,19 @@ input:focus,textarea:focus{border-color:var(--accent)}
   background:linear-gradient(90deg,transparent,rgba(245,158,11,.55) 22%,rgba(245,158,11,.55) 78%,transparent);
 }
 </style>
-<link rel="stylesheet" href="/base.css?v=5" />
+<link rel="stylesheet" href="/base.css?v=6" />
 <link rel="stylesheet" href="/old.css?v=4" />
 </head>
 <body class="old">
 <div id="siteHeader"></div>
-<script src="/site.js?v=5"></script>
+<script src="/site.js?v=6"></script>
 
 
 <div class="page">
   <div class="gate" id="gate" style="display:none">
     <h1>Log in to request</h1>
     <div class="sub">Requests are tied to your account so you can track their status.</div>
-    <button class="btn" onclick="location.href='auth.html?next=request.html'">Log in / Sign up</button>
+    <button class="btn" onclick="vaultLogin({why:'Log in to ask for a video and see when it is added.'})">Log in or join</button>
   </div>
 
   <div id="main" style="display:none">
@@ -144,6 +144,6 @@ async function loadMine(){
   }catch(e){}
 }
 </script>
-<script src="/account-menu.js?v=5"></script>
+<script src="/account-menu.js?v=6"></script>
 </body>
 </html>

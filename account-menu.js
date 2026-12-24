@@ -19,8 +19,26 @@
   document.addEventListener("click", function () { toggle(false); });
   menu.addEventListener("click", function (e) { e.stopPropagation(); });
 
+  function guest() {
+    var b = document.createElement("button"); b.type = "button"; b.className = "login-btn"; b.textContent = "Log in";
+    b.onclick = function () { window.vaultLogin(); }; btn.style.display = "none"; mount.insertBefore(b, btn);
+    menu.innerHTML = '<a class="acct-item" href="auth.html"><b>Log in or join</b></a><a class="acct-item" href="/?saved=1">Saved</a><a class="acct-item" href="profile.html#history">History</a><a class="acct-item" href="profile.html#settings">Settings</a>';
+  }
+  // Just logged in: say so, and finish the follow they were in the middle of.
+  function welcome(me) {
+    if (window.__authing) return;
+    var w, f; try { w = sessionStorage.getItem("vv_welcome"); f = JSON.parse(sessionStorage.getItem("vv_follow") || "null"); sessionStorage.removeItem("vv_welcome"); sessionStorage.removeItem("vv_follow"); } catch (e) {}
+    if (!w || !window.siteToast) return;
+    if (!f) return window.siteToast("You're in, " + (me.displayName || "welcome"));
+    fetch(API + "/api/video-follows", { credentials: "include" }).then(function (r) { return r.json(); }).then(function (d) {
+      if ((d.follows || []).some(function (x) { return x.artistSlug === f.slug; })) return true;
+      return fetch(API + "/api/video-follows", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ artistSlug: f.slug, artistName: f.name }) }).then(function (r) { return r.ok; });
+    }).then(function (ok) { if (!ok) return; window.siteToast("You're in, and following " + f.name); var b = document.querySelector("#vFollow,#ahFollow"); if (b) { b.classList.add("on"); b.textContent = "Following"; } }).catch(function () {});
+  }
+
   fetch(API + "/api/me", { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (me) {
     if (me) {
+      welcome(me);
       var initial = (me.displayName || "V").charAt(0).toUpperCase();
       var avHtml = me.avatarUrl ? '<img src="' + esc(me.avatarUrl) + '" alt="">' : initial;
       btn.innerHTML = avHtml;
@@ -38,13 +56,10 @@
       var lo = document.getElementById("acctLogout");
       if (lo) lo.onclick = function () { if (window.__ssoLogout) return window.__ssoLogout(); if (window.__clearAuthToken) window.__clearAuthToken(); fetch(API + "/api/auth/logout", { method: "POST", credentials: "include" }).catch(function () {}).then(function () { location.reload(); }); };
     } else {
-      btn.innerHTML = PERSON;
-      menu.innerHTML =
-        '<a class="acct-item" href="auth.html">Log in</a>' +
-        '<a class="acct-item" href="auth.html">Sign up</a>';
+      if (!window.__authing) try { sessionStorage.removeItem("vv_welcome"); sessionStorage.removeItem("vv_follow"); } catch (e) {}
+      guest();
     }
   }).catch(function () {
-    btn.innerHTML = PERSON;
-    menu.innerHTML = '<a class="acct-item" href="auth.html">Log in</a>';
+    guest();
   });
 })();

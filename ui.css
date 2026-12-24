@@ -351,9 +351,7 @@ html.mini{overflow:hidden}
 /* Pulling the video down by hand: the page fades away and the list shows through */
 @media(hover:none){.player-shell.begun :is(.p-tap,.p-mid button){touch-action:none}}
 .pull{overflow:hidden}
-.pull :is(.w-info,.w-side){opacity:calc(1 - var(--p)*2.2)}
-.pull .mini-browse{opacity:calc(var(--p)*1.7);pointer-events:none}
-.pull .player-shell{overflow:hidden;box-shadow:0 16px 44px rgba(0,0,0,.6)}
+.mini-browse.warm{opacity:0;pointer-events:none;animation:none;will-change:opacity}
 .docked .player-shell{animation:none}
 
 /* Continue watching */
@@ -379,4 +377,13 @@ html.mini{overflow:hidden}
   .v-tags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:12px calc(var(--gut)*-1) 0;padding:0 var(--gut)}.v-tags::-webkit-scrollbar{display:none}
   .v-tag{flex-shrink:0;min-height:34px;font-size:14px;padding:0 11px}.v-tags .xtra{display:inline-flex!important}.v-tag.more{display:none}
   .v-head{margin-top:12px}.v-line{margin-top:4px;font-size:14px}.w-info .ad-slot{margin-top:16px}
+}
+
+/* Big monitors: use the width */
+@media(min-width:1680px){
+  .grid,.grid.g1{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .watch{max-width:var(--maxW)}
+  .w-cols,.wide .w-cols{grid-template-columns:minmax(0,1fr) 440px;gap:34px}
+  .r-row{grid-template-columns:204px minmax(0,1fr)}.r-row .c-title{font-size:15.5px}
+  .cw-r a{flex-basis:236px}
 }

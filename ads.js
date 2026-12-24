@@ -260,8 +260,8 @@
   // ─────────── boot ───────────
   function boot() {
     if (!window.ADS_ENABLED) return;
-    // Opened under a video that is still being pulled down: nobody sees this page yet, so ask for no ads until it stays.
-    try { if (window.__inMini && window.top.__peek) { setTimeout(boot, 120); return; } } catch (e) {}
+    // Waiting unseen under a playing video (see mini.js): ask for no ads until someone is really looking at this page.
+    try { if (window.__inMini && window.top.__peek) { window.__go = function () { window.__go = null; boot(); }; return; } } catch (e) {}
     loadWeights();
     ["multiformat", "native", "outstream", "interstitial"].forEach(function (f) {
       var z = exo.enabled && exoZone(f); if (z) exoProvider(z.host);   // warm each host in use

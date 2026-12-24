@@ -71,6 +71,18 @@
     if(fresh) requestAnimationFrame(function(){ l.style.transition=""; });
   };
 
+  // Log in without leaving the page. The panel's code is fetched the first time it's needed.
+  if(!window.vaultLogin) window.vaultLogin=function(o){
+    var me=window.vaultLogin,c=document.createElement("script"); c.src="/login.js?v=1";
+    c.onload=function(){ if(window.vaultLogin!==me) window.vaultLogin(o); }; c.onerror=function(){ location.href="/auth.html?next="+encodeURIComponent((o&&o.next)||location.pathname+location.search); };
+    document.head.appendChild(c);
+  };
+  document.addEventListener("click",function(e){
+    var a=e.target.closest&&e.target.closest('a[href*="auth.html"]'); if(!a||e.ctrlKey||e.metaKey||e.button||path==="auth") return;
+    e.preventDefault(); var m=document.getElementById("acctMenu"); if(m) m.classList.remove("open");
+    var u=new URL(a.href,location.href); window.vaultLogin({next:u.searchParams.get("next")?new URL(u.searchParams.get("next"),location.origin+"/").href:"",mode:u.searchParams.get("mode")==="signup"?"join":"login",why:a.dataset.why||""});
+  },true);   // before menus stop the click
+
   // Notifications, on every page that has the header
   var bell=document.getElementById("bellBtn");
   if(bell) (function(){
@@ -137,7 +149,7 @@
   var you=document.getElementById("tabYou");
   you.addEventListener("click",function(e){
     var m=document.getElementById("acctMenu"); if(!m||!m.children.length) return;
-    e.preventDefault(); e.stopPropagation(); m.classList.toggle("open");
+    e.preventDefault(); e.stopPropagation(); m.classList.toggle("open"); try{ if(window.__inMini&&m.classList.contains("open")) window.top.__miniUp(); }catch(_){}
   });
 
   if(window.__PREVIEW__){

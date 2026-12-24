@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=8"></script>
+<script src="/config.js?v=9"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="preconnect" href="https://api.34vault.com" />
@@ -83,19 +83,19 @@ input[type=text]:focus{border-color:var(--accent)}
   background:linear-gradient(90deg,transparent,rgba(245,158,11,.55) 22%,rgba(245,158,11,.55) 78%,transparent);
 }
 </style>
-<link rel="stylesheet" href="/base.css?v=5" />
+<link rel="stylesheet" href="/base.css?v=6" />
 <link rel="stylesheet" href="/old.css?v=4" />
 </head>
 <body class="old">
 <div id="siteHeader"></div>
-<script src="/site.js?v=5"></script>
+<script src="/site.js?v=6"></script>
 
 
 <div class="page" id="page">
   <div class="gate" id="gate" style="display:none">
     <h1>Log in to upload</h1>
     <div class="sub">Uploads are tied to your account — your 34Vault comic-site login works here too.</div>
-    <button class="btn" onclick="location.href='auth.html?next=upload.html'">Log in / Sign up</button>
+    <button class="btn" onclick="vaultLogin({why:'Log in to upload a video.'})">Log in or join</button>
   </div>
 
   <div id="main" style="display:none">
@@ -334,6 +334,6 @@ async function loadMine(){
   }catch(e){}
 }
 </script>
-<script src="/account-menu.js?v=5"></script>
+<script src="/account-menu.js?v=6"></script>
 </body>
 </html>
