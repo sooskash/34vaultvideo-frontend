@@ -55,7 +55,7 @@ addEventListener("pagereveal",async e=>{
     if(h.slug&&h.slug===new URLSearchParams(location.search).get("slug")){ if(h.thumb) g.style.backgroundImage="url('"+h.thumb.replace(/['\\]/g,"")+"')"; document.getElementById("ghostT").textContent=h.title||"\u00a0"; }
     g.innerHTML='<div class="p-wait">'+(window.__DIAL||"").replace('class="dial"','class="dial spin"')+'</div>'; })();</script>
 </main>
-<script src="/player.js?v=6"></script>
+<script src="/player.js?v=7"></script>
 <script src="/mini.js?v=3"></script>
 <script>
 window.ADS_ENABLED = true; // ExoClick zones for 34vaultvideo.com are live (site id 1108842) — see AD_CONFIG in ads.js.
@@ -481,24 +481,17 @@ async function load(){
     // Pre-roll is handled by ads.js setupPreroll() — it fires ExoClick tracking
     // beacons correctly (impression on "playing", quartile events on timeupdate).
     // The old custom VAST player here fired on "loadedmetadata" which ExoClick didn't count.
+    // The 2-minute gap between ads is kept in ads.js too.
     let prerollShown = false;
-    const PREROLL_CAP_MS = 2*60*1000;
-    function prerollRecent(){ try{ return Date.now()-(+sessionStorage.getItem("_prAt")||0) < PREROLL_CAP_MS; }catch(e){ return false; } }
-    function markPreroll(){ try{ sessionStorage.setItem("_prAt", String(Date.now())); }catch(e){} }
-    // Pre-roll is handled entirely by ads.js setupPreroll().
-    // This wrapper bridges the existing togglePlay/autoplay code.
-    // ads.js sets vid.__adRunning=true while the ad overlay is up.
+    // Bridges the player's first play to ads.js: vid.__adRunning is true while the
+    // ad is up, or while its answer is still on the way.
     async function runPreroll(){
-      if (prerollShown || prerollRecent()) return false;
+      if (prerollShown || !window.setupPreroll) return false;
       prerollShown = true;
-      if (!window.setupPreroll) return false;
       // Trigger the play event so ads.js's onPlay listener can intercept
       vid.play().catch(()=>{});
-      // Give ads.js a moment to pause the video and show the ad overlay
       await new Promise(r => setTimeout(r, 150));
-      // ads.js sets vid.__adRunning while the ad is playing
-      if (vid.__adRunning) { markPreroll(); return true; }
-      return false;
+      return !!vid.__adRunning;
     }
 
     const goNext=()=>{ if(!vid.__adRunning&&_nextVideo) location.href=upNextUrl(_nextVideo); };
@@ -1234,7 +1227,7 @@ async function load(){
 
     // Pre-roll (VAST) before the film; see setupPreroll in ads.js.
     // After hooking, trigger autoplay — wait for VAST to load so onPlay has the ad.
-    if(window.ADS_ENABLED) (function wait(n){ if(window.setupPreroll){ setupPreroll(document.getElementById("vid")); if(window.__autoplayRequested) (vid.__prerollReady||Promise.resolve(false)).then(player.start,player.start); } else if(n<100) setTimeout(function(){ wait(n+1); },100); })(0);
+    if(window.ADS_ENABLED) (function wait(n){ if(window.setupPreroll){ setupPreroll(document.getElementById("vid")); if(window.__autoplayRequested) Promise.race([vid.__prerollReady||Promise.resolve(false),new Promise(r=>setTimeout(r,2000))]).then(player.start,player.start); } else if(n<100) setTimeout(function(){ wait(n+1); },100); })(0);
     else if(window.__autoplayRequested) player.start();
 
     // One ad slot above the related grid
@@ -1260,7 +1253,7 @@ async function load(){
         const id=n?"relatedAdSlot"+n:"relatedAdSlot", ad=window.ADS_ENABLED&&part.length>=4;
         if(ad) part.splice(4,0,`<div class="ad-row" style="grid-column:1/-1"><div id="${id}"></div></div>`);
         g.insertAdjacentHTML("beforeend",part.join(""));
-        if(ad){ const wide=n%2; window.onAdsReady(()=>{ const f=wide?window.injectMultiformat:window.injectRecommendationWidget; if(f) f(id,wide?"related_mf":"related_native",window.AD_KEYWORDS); }); }
+        if(ad) window.onAdsReady(()=>{ if(window.injectMultiformat) injectMultiformat(id,"related_mf",window.AD_KEYWORDS); });   // ExoClick picks the best payer: banner or native
         n++; return at<list.length;
       };
       if(more()&&window.IntersectionObserver){ const end=document.createElement("div"); g.after(end); const io=new IntersectionObserver(e=>{ if(e[0].isIntersecting&&!more()){ io.disconnect(); end.innerHTML='<a class="btn" href="/" style="margin-top:22px;width:100%">Browse everything</a>'; } },{rootMargin:"300px"}); io.observe(end); }
@@ -1283,7 +1276,7 @@ load();
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Units stay silent until their id is filled in. If a network requires a referrer,
      re-check <meta name="referrer"> in <head> against its domain-verification rules. -->
-<script src="/ads.js?v=14" defer></script>
+<script src="/ads.js?v=15" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);

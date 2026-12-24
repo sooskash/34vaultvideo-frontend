@@ -117,6 +117,11 @@
     var s = document.createElement("script"); s.async = true; s.src = "https://" + host + "/ad-provider.js"; document.head.appendChild(s);
   }
   function exoServe() { (window.AdProvider = window.AdProvider || []).push({ serve: {} }); }
+  // Six-digit Sub IDs, so ExoClick's report shows what each spot on the site earns (group by "Sub ID").
+  function subOf(elId) {
+    var n = +(/(\d+)$/.exec(elId) || [0, 0])[1];
+    return /^watchAdSlot/.test(elId) ? 200000 : /^relatedAdSlot/.test(elId) ? 210000 + n : /^artistsAd/.test(elId) ? 300000 + n : 100000 + Math.min(n, 99);
+  }
   function exoIns(elId, fmt, keywords) {
     var z = exoZone(fmt);
     if (!exo.enabled || !z) return false;
@@ -125,6 +130,7 @@
     var ins = document.createElement("ins");
     ins.className = z.cls;
     ins.dataset.zoneid = z.id;
+    ins.dataset.sub = String(subOf(elId));
     // No data-block-ad-types here on purpose: "0" means "block nothing", which would
     // override the zone's own filters (High CTR Elements is blocked there) and let
     // deceptive creatives back in. Let the panel settings govern.
@@ -345,18 +351,36 @@
     if (window.__PREVIEW__ && !window.__TEST_PREROLL__) return;
     if (!window.ADS_ENABLED || !vid || vid.__preroll) return;
     vid.__preroll = true;
-    var ad = null, done = false;
-    // Expose a promise so autoplay can wait for the VAST to load
-    vid.__prerollReady = loadVast(VAST_URL, 0).then(function (a) { ad = a; return !!a; }).catch(function () { return false; });
+    var ad = null, done = false, answered = false, asked = null;
+    function capped() { try { return Date.now() - (+sessionStorage.getItem("_prAt") || 0) < 2 * 60 * 1000; } catch (e) { return false; } }
+    function ask() {
+      return asked || (asked = loadVast(VAST_URL, 0).then(function (a) { ad = a; answered = true; return !!a; }).catch(function () { answered = true; return false; }));
+    }
+    // One ad per 2 minutes: no point asking for one that can't be shown yet.
+    // The promise lets autoplay wait for the answer.
+    vid.__prerollReady = capped() ? Promise.resolve(false) : ask();
     function onPlay() {
       if (done) return;
-      // Respect frequency cap set by watch.html
-      try { var cap = 2*60*1000; if (Date.now()-(+sessionStorage.getItem("_prAt")||0) < cap) { done = true; vid.removeEventListener("play", onPlay, true); return; } } catch(e) {}
       done = true;
       vid.removeEventListener("play", onPlay, true);
-      if (!ad || !ad.media) return;               // no fill: the film just plays
-      vid.pause();
-      runAd(vid, ad);
+      if (capped()) return;
+      if (answered) {
+        if (!ad || !ad.media) return;             // no fill: the film just plays
+        vid.pause(); runAd(vid, ad); return;
+      }
+      // Play was pressed before the ad's answer came back. Hold the film for a moment
+      // rather than lose the ad for this video; after 1.5 s the film starts regardless.
+      var shell = vid.parentElement, over = false;
+      function hold() { if (!over) vid.pause(); }
+      vid.__adRunning = true; vid.pause(); vid.addEventListener("play", hold, true);
+      var spin = setTimeout(function () { shell.classList.add("wait"); }, 60), late = setTimeout(go, 1500);
+      function go() {
+        if (over) return; over = true;
+        clearTimeout(late); clearTimeout(spin); shell.classList.remove("wait");
+        vid.removeEventListener("play", hold, true); vid.__adRunning = false;
+        if (ad && ad.media) runAd(vid, ad); else vid.play().catch(function () {});
+      }
+      ask().then(go);
     }
     vid.addEventListener("play", onPlay, true);
   };
@@ -382,7 +406,6 @@
     box.appendChild(av); box.appendChild(label); box.appendChild(skip); box.appendChild(unmute);
     shell.appendChild(box);
     vid.__adRunning = true; // flag for watch.html's runPreroll wrapper
-    try { sessionStorage.setItem("_prAt", String(Date.now())); } catch(e) {} // frequency cap
     // Block any film play() during the ad (source fallbacks, keyboard, media keys)
     function blockFilm() { if (!finished) { vid.pause(); } }
     vid.addEventListener("play", blockFilm, true);
@@ -413,6 +436,7 @@
     updateSkip();
     av.addEventListener("playing", function () {
       if (started) return; started = true; clearTimeout(stall);
+      try { sessionStorage.setItem("_prAt", String(Date.now())); } catch (e) {} // the 2-minute gap counts from an ad that really played
       ad.impressions.forEach(ping); fire(ad, "creativeView"); fire(ad, "start");
     });
     av.addEventListener("timeupdate", function () {

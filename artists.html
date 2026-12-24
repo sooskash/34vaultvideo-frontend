@@ -80,7 +80,7 @@ function renderArtists(term){
   if(term||adsDone) return; adsDone=true;           // once per visit, never while someone is searching
   const c=out.querySelectorAll(".acard");
   [12,72].forEach((n,i)=>{ if(!c[n]) return; const d=document.createElement("div"); d.className="ad-row"; d.style.gridColumn="1/-1"; d.innerHTML=`<div id="artistsAd${i}"></div>`; c[n].before(d);
-    onAdsReady(()=>{ const f=i?window.injectRecommendationWidget:window.injectMultiformat; if(f) f("artistsAd"+i,"artists",""); }); });
+    onAdsReady(()=>{ if(window.injectMultiformat) injectMultiformat("artistsAd"+i,"artists",""); }); });
 }
 (async function(){
   try{
@@ -97,7 +97,7 @@ function renderArtists(term){
   }
 })();
 </script>
-<script src="/ads.js?v=14" defer></script>
+<script src="/ads.js?v=15" defer></script>
 <script src="/account-menu.js?v=7"></script>
 </body>
 </html>

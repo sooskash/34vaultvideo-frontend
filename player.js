@@ -54,7 +54,9 @@ window.VaultPlayer=function(vid,shell,opts){
   }
   function start(){          // very first play: give the pre-roll its chance
     if(begun||starting) return; starting=true;
-    var done=function(ad){ starting=false; begun=true; shell.classList.add("begun"); if(!ad) vid.play().catch(function(){ sync(); }); show(); };
+    var done=function(ad){ starting=false; begun=true; shell.classList.add("begun"); 
+      // Autoplay refused: go back to "not started", so one tap anywhere on the picture starts it (and its ad).
+      if(!ad) vid.play().catch(function(e){ if(e&&e.name==="NotAllowedError"){ begun=false; shell.classList.remove("begun"); } sync(); }); show(); };
     (opts.preroll?opts.preroll():Promise.resolve(false)).then(done,function(){ done(false); });
   }
   function toggle(){
