@@ -30,7 +30,7 @@
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css?v=7" />
-<link rel="stylesheet" href="/ui.css?v=6" />
+<link rel="stylesheet" href="/ui.css?v=7" />
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/watch*"},"eagerness":"moderate"}]}</script>
 <script>
 // Arriving from Shuffle: the page opens outward from the dial.
@@ -1253,7 +1253,8 @@ async function load(){
         const id=n?"relatedAdSlot"+n:"relatedAdSlot", ad=window.ADS_ENABLED&&part.length>=4;
         if(ad) part.splice(4,0,`<div class="ad-row" style="grid-column:1/-1"><div id="${id}"></div></div>`);
         g.insertAdjacentHTML("beforeend",part.join(""));
-        if(ad) window.onAdsReady(()=>{ if(window.injectMultiformat) injectMultiformat(id,"related_mf",window.AD_KEYWORDS); });   // ExoClick picks the best payer: banner or native
+        // Phones: banner and native compete (banner pays about double there). Wide screens: every other one is native, which pays best there.
+        if(ad){ const both=n%2||innerWidth<700; window.onAdsReady(()=>{ const f=both?window.injectMultiformat:window.injectRecommendationWidget; if(f) f(id,both?"related_mf":"related_native",window.AD_KEYWORDS); }); }
         n++; return at<list.length;
       };
       if(more()&&window.IntersectionObserver){ const end=document.createElement("div"); g.after(end); const io=new IntersectionObserver(e=>{ if(e[0].isIntersecting&&!more()){ io.disconnect(); end.innerHTML='<a class="btn" href="/" style="margin-top:22px;width:100%">Browse everything</a>'; } },{rootMargin:"300px"}); io.observe(end); }

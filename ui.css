@@ -75,6 +75,8 @@
 .ad-row ins,.ad-row iframe,.ad-row>div{max-width:100%!important}
 .ad-row:empty,.ad-slot:empty{display:none!important}
 @media(max-width:699px){.ad-row{grid-column:1/-1}}
+/* columns narrower than a 300px banner: give the ad two, so none of it is cut off */
+@media(min-width:700px) and (max-width:1019px),(min-width:1180px) and (max-width:1339px){.grid{grid-auto-flow:row dense}.grid>.ad-row{grid-column:span 2}}
 .ad-slot{margin:22px 0 0;text-align:center}
 .ad-slot>*{margin:0 auto}
 

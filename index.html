@@ -39,7 +39,7 @@
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css?v=7" />
-<link rel="stylesheet" href="/ui.css?v=6" />
+<link rel="stylesheet" href="/ui.css?v=7" />
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/watch*"},"eagerness":"moderate"}]}</script>
 </head>
 <body><noscript><p style="padding:40px 20px">34Vault Video needs JavaScript. Turn it on in your browser settings to watch.</p></noscript>
@@ -626,11 +626,6 @@ function appendCards(slice,favs){
           // from ExoClick's 34vaultvideo multi-format zone. Native widget is reserved
           // for the standalone "Recommended" rail below the grid where it has room.
           if(window.injectMultiformat) injectMultiformat(id,"grid_mf",kw);
-          setTimeout(function(){
-            var e=document.getElementById(id); if(!e) return;
-            var filled=e.querySelector("iframe,video,img") || e.getBoundingClientRect().height>90;
-            if(!filled) e.style.display="none";
-          },6000);
         });
       })(adId, slot);
     }

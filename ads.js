@@ -117,6 +117,23 @@
     var s = document.createElement("script"); s.async = true; s.src = "https://" + host + "/ad-provider.js"; document.head.appendChild(s);
   }
   function exoServe() { (window.AdProvider = window.AdProvider || []).push({ serve: {} }); }
+  // Keep 250px free while an ad loads and give it back after 7 s if nothing came. If the ad turns up
+  // later than that (slow phone connection) show it: it is already counted, so it must be visible.
+  function holdSpace(el) {
+    function filled() { return !!el.querySelector("iframe,video,img") || el.getBoundingClientRect().height >= 60; }
+    el.style.minHeight = "250px";
+    setTimeout(function () {
+      el.style.minHeight = "";
+      if (filled()) return;
+      el.style.display = "none";
+      if (!window.MutationObserver) return;
+      var mo = new MutationObserver(function () {
+        el.style.display = "block";
+        if (filled()) mo.disconnect(); else el.style.display = "none";
+      });
+      mo.observe(el, { childList: true, subtree: true });
+    }, 7000);
+  }
   // Six-digit Sub IDs, so ExoClick's report shows what each spot on the site earns (group by "Sub ID").
   function subOf(elId) {
     var n = +(/(\d+)$/.exec(elId) || [0, 0])[1];
@@ -139,7 +156,7 @@
     el.appendChild(ins);
     el.style.display = "block"; el.style.width = "100%"; el.style.maxWidth = el.style.maxWidth || "540px"; el.style.margin = "16px auto";
     // Hold the space while it loads, so the page doesn't jump under someone's finger; give it back if nothing comes.
-    if (fmt !== "interstitial") { el.style.minHeight = "250px"; setTimeout(function () { el.style.minHeight = ""; if (!el.querySelector("iframe,video,img") && el.getBoundingClientRect().height < 60) el.style.display = "none"; }, 7000); }
+    if (fmt !== "interstitial") holdSpace(el);
     exoServe(); return true;
   }
 
