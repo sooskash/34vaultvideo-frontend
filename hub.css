@@ -1,0 +1,31 @@
+/* Menu on one side, one thing at a time on the other. On phones: the menu first, then the thing you tapped. */
+.hub{max-width:1180px;margin:0 auto;padding:calc(var(--topH) + 26px) var(--gut) 60px;display:grid;grid-template-columns:304px minmax(0,1fr);gap:44px;align-items:start}
+.hub-menu{display:grid;gap:22px;min-width:0}
+.hm-g h2{font-size:15px;font-weight:650;color:var(--sub);margin:0 0 6px;padding:0 12px}
+.hm{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:7px 12px;border:0;border-radius:9px;background:none;color:var(--text);font:inherit;font-size:16px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer;touch-action:manipulation;transition:background-color .14s}
+.hm:hover{background:var(--surface)}.hm.on{background:var(--surface2)}
+.hm svg{width:22px;height:22px;flex-shrink:0;color:var(--accent)}
+.hm span{flex:1;min-width:0}.hm small{display:none;color:var(--sub);font-weight:450;font-size:14px}
+.hm em{font-style:normal;font-size:14px;font-weight:550;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hm em.hot{background:var(--accent);color:var(--on-accent);font-weight:700;border-radius:6px;padding:2px 8px}
+.hm.warn,.hm.warn svg{color:var(--red)}
+.hub-pane{min-width:0}.hp-h{display:flex;align-items:center;gap:6px;margin-bottom:18px;min-height:44px}
+.hp-h h1{font-family:var(--display);font-weight:400;font-size:clamp(23px,3vw,30px);line-height:1.15;margin:0}
+.hp-b{display:none;width:44px;height:44px;margin-left:-12px;border:0;background:none;color:var(--text);cursor:pointer;place-items:center;flex-shrink:0;text-decoration:none}.hp-b svg{width:26px;height:26px}
+/* who you are */
+.me{position:relative;border-radius:14px;background:var(--surface);overflow:hidden;padding:64px 18px 18px}
+.me-ban{position:absolute;inset:0 0 auto;height:104px;background:var(--surface2) center/cover}.me-ban .dial{position:absolute;right:-30px;top:-46px;font-size:190px;color:var(--border2);opacity:.55}.me-ban.pic .dial{display:none}
+.me-av{position:relative;width:84px;height:84px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-family:var(--display);font-size:32px;cursor:pointer;box-shadow:0 0 0 4px var(--surface),0 0 0 7px var(--accent),0 0 26px 6px var(--accent-45)}
+.me-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.me h1{font-family:var(--display);font-weight:400;font-size:22px;line-height:1.15;margin:18px 0 2px;overflow-wrap:anywhere}
+.me p{margin:0;color:var(--sub);font-size:14.5px}.me .btn{margin-top:14px;width:100%}
+@media(max-width:899px){
+  .hub{display:block;padding-top:calc(var(--topH) + 8px)}
+  .hub:not([data-open]) .hub-pane,.hub[data-open] .hub-menu{display:none}
+  .hub[data-open] .hub-pane{animation:pane-in .24s var(--ease)}@keyframes pane-in{from{opacity:0;transform:translateX(26px)}}
+  .hub[data-back] .hub-menu{animation:pane-back .24s var(--ease)}@keyframes pane-back{from{opacity:0;transform:translateX(-26px)}}
+  .hm-g{background:var(--surface);border-radius:14px;padding:12px 4px 6px}.hm-g h2{padding:2px 14px 4px;font-size:16px;color:var(--text);font-weight:700}
+  .hm{min-height:58px;padding:8px 14px}.hm small{display:block}.hm:hover{background:none}.hm:active,.hm.on:active{background:var(--surface2)}.hm.on{background:none}
+  .hp-b{display:grid}.hp-h{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 calc(var(--gut)*-1) 10px;padding:4px var(--gut)}
+  html:not(.head-up) .hp-h{top:var(--topH)}
+}

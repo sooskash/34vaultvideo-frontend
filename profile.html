@@ -10,64 +10,61 @@
 <title>Your profile | 34Vault Video</title>
 <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/dela-gothic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/base.css?v=6" />
+<link rel="stylesheet" href="/base.css?v=7" />
 <link rel="stylesheet" href="/ui.css?v=6" />
-<link rel="stylesheet" href="/profile.css?v=1" />
+<link rel="stylesheet" href="/profile.css?v=2" />
+<link rel="stylesheet" href="/hub.css?v=1" />
 </head>
 <body><noscript><p style="padding:90px 20px">34Vault Video needs JavaScript to show your profile.</p></noscript>
 <div id="siteHeader"></div>
-<script src="/site.js?v=6"></script>
+<script src="/site.js?v=7"></script>
 
-<main class="pf">
-  <div id="gate" hidden style="padding-top:40px">
-    <h1 class="pf-name">Your profile didn't load</h1>
-    <p class="empty" style="margin-top:10px"></p>
-    <a class="btn primary" href="profile.html">Try again</a>
+<main class="hub" id="hub" hidden>
+  <div class="hub-menu" id="hubMenu">
+    <div class="me"><div class="me-ban" id="pfBanner"></div>
+      <button type="button" class="me-av" id="pfAv" aria-label="Edit your profile"></button>
+      <h1 id="pfName"></h1><p id="pfSince"></p>
+      <button type="button" class="btn primary" id="guestIn" hidden>Log in or join</button><button type="button" class="btn" id="trySample" hidden>Test site: use a sample account</button>
+    </div>
+    <nav class="hm-g" id="gOwner" aria-label="Run the site" hidden><h2>Run the site</h2><div id="ownerRows"></div></nav>
+    <nav class="hm-g" aria-label="Your videos"><h2>Your videos</h2>
+      <button type="button" class="hm" data-tab="history" data-i="hist"><span>History</span><em></em></button>
+      <a class="hm" href="/?saved=1" data-i="heart"><span>Saved</span><em id="nSaved"></em></a>
+      <button type="button" class="hm acct" data-tab="following" data-i="users"><span>Artists you follow</span><em id="nFollows"></em></button>
+      <button type="button" class="hm acct" data-tab="uploads" data-i="uploads"><span>Your uploads</span><em id="nUploads"></em></button>
+      <button type="button" class="hm acct" data-tab="requests" data-i="requests"><span>Your requests</span><em id="nRequests"></em></button>
+    </nav>
+    <nav class="hm-g" aria-label="Settings"><h2>Settings</h2>
+      <button type="button" class="hm acct" data-tab="edit" data-i="person"><span>Edit profile<small>Picture, banner, name, bio</small></span></button>
+      <button type="button" class="hm" data-tab="colour" data-i="drop"><span>Colour</span></button>
+      <button type="button" class="hm" data-tab="watching" data-i="play"><span>Watching<small>Autoplay, quality, speed</small></span></button>
+      <button type="button" class="hm" data-tab="tags" data-i="eye"><span>Hidden tags</span><em id="nTags"></em></button>
+      <button type="button" class="hm acct" data-tab="password" data-i="lock"><span>Password</span></button>
+      <button type="button" class="hm acct" data-tab="report" data-i="flag"><span>Report a problem</span></button>
+    </nav>
+    <nav class="hm-g acct" aria-label="Account"><h2>Account</h2>
+      <a class="hm" href="https://34vault.com/profile.html" data-i="chat"><span>Friends and messages<small>On the comics site</small></span></a>
+      <a class="hm" href="https://34vault.com/plus.html" data-i="star"><span id="plusBtn">34Vault Plus</span></a>
+      <button type="button" class="hm" data-tab="account" data-i="off"><span>Deactivate account</span></button>
+      <button type="button" class="hm warn" id="logoutBtn" data-i="out"><span>Log out</span></button>
+    </nav>
   </div>
-
-  <div id="main" hidden>
-    <div class="pf-banner" id="pfBanner"></div>
-    <div class="pf-id">
-      <button type="button" class="pf-av" id="pfAv" aria-label="Change your picture"></button>
-      <div class="pf-names"><h1 class="pf-name" id="pfName"></h1><div class="pf-since" id="pfSince"></div></div>
-    </div>
-    <div class="acts" id="guestBar" hidden style="margin-top:16px"><button type="button" class="btn primary" id="guestIn">Log in or join</button><button type="button" class="btn" id="trySample" hidden>Test site: use a sample account</button></div>
-    <p class="pf-bio" id="pfBio" hidden></p>
-    <div class="pf-rank" id="pfRank" hidden></div>
-
-    <div class="pf-tabs" id="tabs" role="tablist">
-      <button type="button" role="tab" data-tab="uploads" class="on">Uploads<small id="nUploads"></small></button>
-      <button type="button" role="tab" data-tab="following">Following<small id="nFollows"></small></button>
-      <button type="button" role="tab" data-tab="history">History</button>
-      <button type="button" role="tab" data-tab="requests">Requests<small id="nRequests"></small></button>
-      <button type="button" role="tab" data-tab="settings">Settings</button>
-      <button type="button" role="tab" data-tab="admin" id="tabAdmin" hidden>Admin</button>
-    </div>
-
-    <section class="pane on" id="pane-uploads">
-      <div class="p-head"><p>New uploads go live once they've been checked.</p><a class="btn primary sm" href="upload.html">Upload a video</a></div>
-      <div id="uploadsList"></div>
+  <div class="hub-pane">
+    <div class="hp-h"><button type="button" class="hp-b" id="hubBack" aria-label="Back to your profile"></button><h1 id="hubTitle"></h1></div>
+    <section class="pane" data-pane="history" data-title="History">
+      <p class="lead">What you've watched on this device. Nobody else can see it.</p><div id="histList"></div><button type="button" class="btn sm" id="histClear" style="margin-top:20px">Clear history</button>
     </section>
-
-    <section class="pane" id="pane-following">
-      <div class="p-head"><p>You get a notification when one of them has a new video.</p><a class="btn sm" href="artists.html">Find artists</a></div>
-      <div class="rows" id="followsList"></div>
+    <section class="pane" data-pane="following" data-title="Artists you follow">
+      <p class="lead">You're told when one of them has a new video.</p><div class="rows" id="followsList"></div><a class="btn sm" href="artists.html" style="margin-top:16px">Find more artists</a>
     </section>
-
-    <section class="pane" id="pane-history">
-      <div class="p-head"><p>What you've watched on this device. Nobody else can see it.</p><button type="button" class="btn sm" id="histClear">Clear all</button></div>
-      <div id="histList"></div>
+    <section class="pane" data-pane="uploads" data-title="Your uploads">
+      <p class="lead">New uploads go live once they've been checked.</p><div id="uploadsList"></div><a class="btn primary" href="upload.html" style="margin-top:20px">Upload a video</a>
     </section>
-
-    <section class="pane" id="pane-requests">
-      <div class="p-head"><p>Videos you've asked us to find.</p><a class="btn primary sm" href="request.html">Request a video</a></div>
-      <div class="rows" id="requestsList"></div>
+    <section class="pane" data-pane="requests" data-title="Your requests">
+      <p class="lead">Videos you've asked us to find.</p><div class="rows" id="requestsList"></div><a class="btn primary" href="request.html" style="margin-top:20px">Request a video</a>
     </section>
-
-    <section class="pane" id="pane-settings">
-      <div class="st" data-acct>
-        <div class="st-h"><h2>Profile</h2><p>Shown on both 34Vault sites.</p></div>
-        <div class="st-b">
+    <section class="pane" data-pane="edit" data-title="Edit profile">
+      <p class="lead">Shown on both 34Vault sites.</p><div class="st-b">
           <div class="pics">
             <div class="pv" id="pvAv"></div>
             <div class="acts"><button type="button" class="btn sm" data-pick="avatar">Change picture</button><button type="button" class="btn sm" data-drop="avatar">Remove</button></div>
@@ -79,19 +76,15 @@
           <div class="acts"><button type="button" class="btn primary" id="saveProfile" disabled>Save changes</button></div>
           <label class="sw"><span>Private profile<small>Only friends can see your bio and stats.</small></span><input type="checkbox" id="sPrivate"></label>
         </div>
-      </div>
-
-      <div class="st">
-        <div class="st-h"><h2>Your colour</h2><p>Used for buttons, links and the player. It follows your account to the comics site.</p></div>
-        <div class="st-b">
+    </section>
+    <section class="pane" data-pane="colour" data-title="Colour">
+      <p class="lead">Used for buttons, links and the player. It follows your account to the comics site.</p><div class="st-b">
           <div class="cols" id="cols"></div>
           <div class="acts"><button type="button" class="btn sm" id="colReset">Back to 34Vault gold</button></div>
         </div>
-      </div>
-
-      <div class="st">
-        <div class="st-h"><h2>Watching</h2><p>Saved on this device.</p></div>
-        <div class="st-b">
+    </section>
+    <section class="pane" data-pane="watching" data-title="Watching">
+      <p class="lead">Saved on this device.</p><div class="st-b">
           <label class="sw"><span>Play the next video automatically</span><input type="checkbox" data-flag="vv_autonext"></label>
           <label class="sw"><span>Keep playing in the corner<small>When you leave a video that's still running, it pops out and carries on.</small></span><input type="checkbox" data-flag="vv_keep"></label>
           <div class="two">
@@ -102,68 +95,34 @@
           </div>
           <label class="sw"><span>Remember what I watch<small>Fills your History tab.</small></span><input type="checkbox" id="sHist"></label>
         </div>
-      </div>
-
-      <div class="st">
-        <div class="st-h"><h2>Hidden tags</h2><p>Videos with these tags never show up in lists or Shuffle.</p></div>
-        <div class="st-b">
+    </section>
+    <section class="pane" data-pane="tags" data-title="Hidden tags">
+      <p class="lead">Videos with these tags never show up in lists or Shuffle.</p><div class="st-b">
           <div class="tagbox" id="tagbox"></div>
           <form class="fld inl" id="tagForm"><input id="tagIn" placeholder="Tag to hide" aria-label="Tag to hide" autocapitalize="none" list="tagList"><datalist id="tagList"></datalist><button class="btn">Hide it</button></form>
         </div>
-      </div>
-
-      <div class="st" data-acct>
-        <div class="st-h"><h2>Password</h2><p>Signed up with Google? <a href="https://34vault.com/forgot-password.html" style="color:var(--accent)">Set a password by email</a> first.</p></div>
-        <form class="st-b" id="pwForm">
+    </section>
+    <section class="pane" data-pane="password" data-title="Password">
+      <p class="lead">Signed up with Google? <a href="https://34vault.com/forgot-password.html">Set a password by email</a> first.</p><form class="st-b" id="pwForm">
           <div class="fld"><label for="pw0">Current password</label><input id="pw0" type="password" autocomplete="current-password" required></div>
           <div class="fld"><label for="pw1">New password</label><input id="pw1" type="password" autocomplete="new-password" minlength="8" required><div class="note">At least 8 characters.</div></div>
           <div class="fld"><label for="pw2">New password again</label><input id="pw2" type="password" autocomplete="new-password" required><div class="note" id="nPw"></div></div>
           <div class="acts"><button class="btn primary">Change password</button></div>
         </form>
-      </div>
-
-      <div class="st" data-acct>
-        <div class="st-h"><h2>Report a problem</h2><p>Something broken or missing? It goes straight to the people running the site.</p></div>
-        <form class="st-b" id="bugForm">
+    </section>
+    <section class="pane" data-pane="report" data-title="Report a problem">
+      <p class="lead">Something broken or missing? It goes straight to the people running the site.</p><form class="st-b" id="bugForm">
           <div class="fld"><label for="bT">What went wrong</label><input id="bT" maxlength="180" required></div>
           <div class="fld"><label for="bD">Details</label><textarea id="bD" maxlength="1800" placeholder="What you did, and what happened instead" required></textarea><div class="note" id="nBug"></div></div>
           <div class="acts"><button class="btn">Send report</button></div>
         </form>
-      </div>
-
-      <div class="st" data-acct>
-        <div class="st-h"><h2>Account</h2><p id="acctMail"></p></div>
-        <div class="st-b">
-          <div class="acts">
-            <a class="btn" href="https://34vault.com/profile.html">Friends and messages</a>
-            <a class="btn" href="https://34vault.com/plus.html" id="plusBtn">34Vault Plus</a>
-            <button type="button" class="btn" id="logoutBtn">Log out</button>
-            <button type="button" class="btn warn" id="deactBtn">Deactivate account</button>
-          </div>
-        </div>
-      </div>
     </section>
-
-    <section class="pane" id="pane-admin">
-      <div class="tools">
-        <a class="tool" href="admin.html">Add and host videos<small>Import, queue, share links, users</small></a>
-        <a class="tool" href="moderation.html">Moderation<small>Review queue, blocked, audit log</small></a>
-        <a class="tool" href="sourcing.html">Sourcing<small>Find what works on Instagram</small></a>
-        <a class="tool" href="studio.html">Reel studio<small>Cut clips into reels</small></a>
-        <a class="tool" href="dashboard.html">Ad revenue<small>Earnings by network and zone</small></a>
-      </div>
-      <div class="nums" id="adminStats"><div><b>–</b>videos</div><div><b>–</b>hosted by us</div><div><b>–</b>categories</div><div><b>–</b>artists</div></div>
-
-      <div class="blk"><h3>Pending uploads <small id="upCount"></small></h3><div class="rows" id="modUploads"><p class="empty">Nothing waiting for review.</p></div></div>
-      <div class="blk"><h3>Open video requests <small id="rqCount"></small></h3><div class="rows" id="modRequests"><p class="empty">No open requests.</p></div></div>
-      <div class="blk"><h3>Deep backfill</h3><p>Picks up where your catalogue leaves off in rule34video's listing and goes about 200 pages further, skipping what you already have. It also runs by itself every 4 hours.</p>
-        <button type="button" class="btn" id="btnDeepScrape">Run deep backfill now</button><div class="msg" id="adminMsg"></div></div>
-      <div class="blk"><h3>Promo channels</h3><p>New videos post by themselves every 2 hours. This also fills each Discord channel with its most viewed videos, which is worth doing once when a server launches.</p>
-        <button type="button" class="btn" id="btnPromoBackfill">Fill Discord channels now</button><div class="msg" id="promoMsg"></div></div>
-      <div class="blk"><h3>Recent promo clips <small id="clipCount"></small></h3><div class="rows" id="clipsList"><p class="empty">No clips yet.</p></div></div>
+    <section class="pane" data-pane="account" data-title="Deactivate account">
+      <div class="st-b"><p id="acctMail" style="margin:0;color:var(--sub)"></p><p style="margin:0;color:var(--sub);font-size:14.5px;max-width:56ch">Deactivating logs you out of both 34Vault sites and hides your profile. Nothing is erased, and it can be brought back if you ask.</p><div class="acts"><button type="button" class="btn warn" id="deactBtn">Deactivate account</button></div></div>
     </section>
   </div>
 </main>
+<div id="gate" hidden style="padding:calc(var(--topH) + 40px) var(--gut)"><div class="state-t">Your profile didn't load</div><p class="empty"></p><a class="btn primary" href="profile.html">Try again</a></div>
 
 <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
 <dialog class="crop" id="crop" aria-labelledby="cropT"><h2 id="cropT"></h2><div class="fr" id="cropF"><img id="cropI" alt=""></div>
@@ -173,7 +132,8 @@
   <div class="fld"><label for="deactIn">Type your display name to confirm</label><input id="deactIn" autocomplete="off"><div class="note bad" id="nDe"></div></div>
   <div class="acts"><button type="button" class="btn primary" id="deactNo">Keep my account</button><button type="button" class="btn warn" id="deactYes" disabled>Deactivate</button></div></dialog>
 
-<script src="/profile.js?v=3"></script>
-<script src="/account-menu.js?v=6"></script>
+<script src="/hub.js?v=1"></script>
+<script src="/profile.js?v=4"></script>
+<script src="/account-menu.js?v=7"></script>
 </body>
 </html>

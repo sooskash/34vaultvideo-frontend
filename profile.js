@@ -26,39 +26,34 @@ function toast(t){ window.siteToast(t); }
 /* ── who you are ── */
 function face(el,label){ el.innerHTML=(ME.avatarUrl?'<img src="'+esc(ME.avatarUrl)+'" alt="">':esc((ME.displayName||"V").charAt(0).toUpperCase()))+(label?'<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19.5 8.5a2.8 2.8 0 0 0-4-4L4 16z"/></svg></span>':""); }
 function drawMe(){
-  face($("pfAv"),true); face($("pvAv"));
+  face($("pfAv")); face($("pvAv"));
   var b=ME.bannerUrl?'url("'+ME.bannerUrl.replace(/["\\]/g,"")+'")':"";
   $("pfBanner").style.backgroundImage=b; $("pfBanner").classList.toggle("pic",!!b); $("pfBanner").innerHTML=window.__DIAL||"";
-  $("pvBan").style.backgroundImage=b;
-  document.querySelector('[data-drop=avatar]').hidden=!ME.avatarUrl; document.querySelector('[data-drop=banner]').hidden=!ME.bannerUrl; $("pvBan").hidden=!b;
+  $("pvBan").style.backgroundImage=b; $("pvBan").hidden=!b;
+  document.querySelector('[data-drop=avatar]').hidden=!ME.avatarUrl; document.querySelector('[data-drop=banner]').hidden=!b;
   document.querySelector('[data-pick=avatar]').textContent=ME.avatarUrl?"Change picture":"Add a picture"; document.querySelector('[data-pick=banner]').textContent=b?"Change banner":"Add a banner";
   $("pfName").textContent=ME.displayName||"You";
   var bits=[]; if(ME.role==="OWNER"||ME.role==="ADMIN") bits.push(ME.role==="OWNER"?"Owner":"Admin");
-  if(ME.memberNumber) bits.push("member "+Number(ME.memberNumber).toLocaleString());
-  if(ME.createdAt) bits.push("here since "+new Date(ME.createdAt).toLocaleDateString(undefined,{month:"long",year:"numeric"}));
+  if(ME.rank&&ME.rank.name) bits.push(ME.rank.name+" rank"); if(ME.memberNumber) bits.push("member "+Number(ME.memberNumber).toLocaleString());
   var line=bits.join(", "); $("pfSince").textContent=line.charAt(0).toUpperCase()+line.slice(1);
-  $("pfBio").textContent=ME.bio||""; $("pfBio").hidden=!ME.bio;
-  var r=ME.rank; if(r&&r.name){ var e=Number(ME.exp||0),p=$("pfRank"); p.hidden=false;
-    p.style.setProperty("--p",r.nextRankExp?Math.max(2,Math.min(100,(e-r.minExp)/(r.nextRankExp-r.minExp)*100)):100);
-    p.innerHTML="<b>"+esc(r.name)+" rank</b>, "+plural(e,"point")+(r.nextRank?". "+(r.nextRankExp-e).toLocaleString()+" more for "+esc(r.nextRank):"")+"<i></i>"; }
 }
 
-/* ── tabs, with an address each (#settings) ── */
-var order=[].map.call(document.querySelectorAll("#tabs [data-tab]"),function(b){ return b.dataset.tab; }),at="uploads";
-function openTab(t,push){
-  var b=document.querySelector('#tabs [data-tab="'+t+'"]'); if(!b||b.hidden) return;
-  document.querySelector(".pf").style.setProperty("--dir",order.indexOf(t)<order.indexOf(at)?-1:1); at=t;
-  document.querySelectorAll("#tabs [data-tab]").forEach(function(x){ x.classList.toggle("on",x===b); x.setAttribute("aria-selected",String(x===b)); });
-  document.querySelectorAll(".pane").forEach(function(p){ p.classList.toggle("on",p.id==="pane-"+t); });
-  tabLine($("tabs")); requestAnimationFrame(function(){ tabLine($("tabs")); }); var box=$("tabs"); box.scrollTo({left:b.offsetLeft-(box.clientWidth-b.offsetWidth)/2,behavior:push?"smooth":"auto"});
-  if(push) history.replaceState(history.state,"","#"+t);
-  if(t==="history") drawHistory();
-  if(t==="admin") loadAdmin();
+/* ── one thing at a time: the menu, then what you tapped (#history, #edit …) ── */
+var ICO={hist:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',heart:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',drop:'<path d="M12 3.5s6.5 6.8 6.5 11a6.5 6.5 0 0 1-13 0c0-4.2 6.5-11 6.5-11z"/>',play:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10.5 9.5v5l4-2.5z"/>',eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM4 4l16 16"/>',lock:'<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',flag:'<path d="M5 21V4M5 4.5c5-2.5 8 2.5 14 0v9c-6 2.5-9-2.5-14 0"/>',chat:'<path d="M20.5 12a8 8 0 0 1-8 8H4l1.7-3A8 8 0 1 1 20.5 12z"/>',star:'<path d="m12 4 2.5 5.2 5.5.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.5-.8z"/>',off:'<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/>',out:'<path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h9"/>'};
+document.querySelectorAll("#hubMenu [data-i]").forEach(function(r){ var i=ICO[r.dataset.i]; r.insertAdjacentHTML("afterbegin",window.hubIcon(i||r.dataset.i)); });
+$("hubBack").innerHTML=window.hubIcon('<path d="m14.5 5-7 7 7 7"/>');
+var hub=$("hub"),wide=matchMedia("(min-width:900px)"),OLD={settings:"edit",uploads:"uploads"},first=true;
+function pane(){ var h=location.hash.slice(1); if(h==="settings") h=ME.id?"edit":"watching"; if(h==="admin"){ location.replace("admin.html"); return ""; }
+  var p=document.querySelector('.pane[data-pane="'+h+'"]'),row=document.querySelector('#hubMenu [data-tab="'+h+'"]'); return p&&row&&row.offsetParent!==undefined&&!(row.classList.contains("acct")&&!ME.id)?h:""; }
+function route(){
+  var h=pane(),t=h||(wide.matches?"history":""); hub.toggleAttribute("data-open",!!h); hub.toggleAttribute("data-back",!h&&!first); first=false;
+  document.querySelectorAll(".pane").forEach(function(p){ p.classList.toggle("on",p.dataset.pane===t); if(p.dataset.pane===t) $("hubTitle").textContent=p.dataset.title; });
+  document.querySelectorAll("#hubMenu [data-tab]").forEach(function(b){ var on=b.dataset.tab===t; b.classList.toggle("on",on); if(on) b.setAttribute("aria-current","true"); else b.removeAttribute("aria-current"); });
+  if(t==="history") drawHistory(); if(!wide.matches) scrollTo(0,h?0:+hub.dataset.y||0);
 }
-$("tabs").addEventListener("click",function(e){ var b=e.target.closest("[data-tab]"); if(b) openTab(b.dataset.tab,true); });
-$("tabs").addEventListener("keydown",function(e){ var d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0; if(!d) return; var v=[].filter.call(document.querySelectorAll("#tabs [data-tab]"),function(b){ return !b.hidden; }),n=v[v.findIndex(function(b){ return b.dataset.tab===at; })+d]; if(n){ openTab(n.dataset.tab,true); n.focus(); } });
-addEventListener("hashchange",function(){ openTab(location.hash.slice(1)); });
-document.fonts&&document.fonts.ready.then(function(){ tabLine($("tabs")); }); addEventListener("resize",function(){ tabLine($("tabs")); });
+$("hubMenu").addEventListener("click",function(e){ var b=e.target.closest("[data-tab]"); if(!b) return; hub.dataset.y=scrollY; if(wide.matches) history.replaceState(history.state,"","#"+b.dataset.tab); else { history.pushState({hub:1},"","#"+b.dataset.tab); } route(); });
+$("hubBack").addEventListener("click",function(){ if(history.state&&history.state.hub) history.back(); else { history.replaceState(null,"",location.pathname); route(); } });
+addEventListener("popstate",route); addEventListener("hashchange",route); wide.addEventListener("change",route);
 
 /* ── lists ── */
 function cover(v){ return '<div class="c-cover"><img class="c-img" src="'+esc(v.thumbUrl&&!/^data:/.test(v.thumbUrl)?v.thumbUrl:"https://cdn.34vault.com/thumbs/"+encodeURIComponent(v.sourceId||"")+".jpg")+'" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add(\'in\')" onerror="this.style.visibility=\'hidden\'">'; }
@@ -117,7 +112,7 @@ var file=$("file"),kind="avatar",dlg=$("crop"),fr=$("cropF"),im=$("cropI"),zr=$(
 function pick(k){ kind=k; file.value=""; file.click(); }
 document.addEventListener("click",function(e){ var p=e.target.closest("[data-pick]"),d=e.target.closest("[data-drop]"); if(p) pick(p.dataset.pick);
   if(d){ var k=d.dataset.drop+"Url",b={}; b[k]=null; d.disabled=true; api("/api/profile",{method:"PUT",body:b}).then(function(){ ME[k]=null; drawMe(); toast(d.dataset.drop==="avatar"?"Picture removed":"Banner removed"); }).catch(function(x){ toast(x.message); }).then(function(){ d.disabled=false; }); } });
-$("pfAv").addEventListener("click",function(){ pick("avatar"); });
+$("pfAv").addEventListener("click",function(){ if(!ME.id) return window.vaultLogin({}); document.querySelector('#hubMenu [data-tab="edit"]').click(); });
 function place(){ c.s=c.min*c.z; c.x=Math.min(0,Math.max(c.w-im.naturalWidth*c.s,c.x)); c.y=Math.min(0,Math.max(c.h-im.naturalHeight*c.s,c.y)); im.style.transform="translate("+c.x+"px,"+c.y+"px) scale("+c.s+")"; }
 function zoom(z,px,py){ z=Math.min(4,Math.max(1,z)); var k=z/c.z; c.x=px-(px-c.x)*k; c.y=py-(py-c.y)*k; c.z=z; zr.value=z; place(); }
 file.addEventListener("change",function(){ var f=file.files[0]; if(!f) return; if(!/^image\/(jpeg|png|webp)$/.test(f.type)) return toast("Use a JPG, PNG or WebP picture");
@@ -155,7 +150,7 @@ document.querySelectorAll("[data-flag]").forEach(function(i){ i.checked=get(i.da
 document.querySelectorAll("[data-val]").forEach(function(s){ var v=get(s.dataset.val); if(v&&[].some.call(s.options,function(o){ return o.value===v; })) s.value=v; s.addEventListener("change",function(){ set(s.dataset.val,s.value); toast("Saved"); }); });
 $("sHist").checked=get("vv_nohist")!=="1"; $("sHist").addEventListener("change",function(){ set("vv_nohist",this.checked?null:"1"); toast(this.checked?"History is on":"History is off"); });
 function blocked(){ try{ var b=JSON.parse(get("vv_blocked")||"[]"); return Array.isArray(b)?b:[]; }catch(e){ return []; } }
-function drawTags(){ var b=blocked(); $("tagbox").innerHTML=b.map(function(t){ return '<button type="button" data-t="'+esc(t)+'" aria-label="Show '+esc(t)+' again">'+esc(t)+X+"</button>"; }).join(""); $("tagbox").hidden=!b.length; }
+function drawTags(){ var b=blocked(); $("tagbox").innerHTML=b.map(function(t){ return '<button type="button" data-t="'+esc(t)+'" aria-label="Show '+esc(t)+' again">'+esc(t)+X+"</button>"; }).join(""); $("tagbox").hidden=!b.length; $("nTags").textContent=b.length||""; }
 $("tagbox").addEventListener("click",function(e){ var b=e.target.closest("[data-t]"); if(!b) return; set("vv_blocked",JSON.stringify(blocked().filter(function(t){ return t!==b.dataset.t; }))); drawTags(); toast("Showing "+b.dataset.t+" again"); });
 $("tagForm").addEventListener("submit",function(e){ e.preventDefault(); var t=$("tagIn").value.trim().toLowerCase(),b=blocked(); if(!t) return; if(b.indexOf(t)<0) b.push(t); set("vv_blocked",JSON.stringify(b)); $("tagIn").value=""; drawTags(); toast("Hiding "+t); });
 $("tagIn").addEventListener("focus",function once(){ this.removeEventListener("focus",once); try{ var l=(JSON.parse(get("vv_tags_v1")||"null")||{}).d||{}; l=Array.isArray(l)?l:l.tags||[]; $("tagList").innerHTML=l.slice(0,400).map(function(t){ return '<option value="'+esc(t.name||t.tag||(typeof t==="string"?t:""))+'">'; }).join(""); }catch(e){} });
@@ -171,47 +166,21 @@ $("deactNo").addEventListener("click",function(){ $("deact").close(); });
 $("deactIn").addEventListener("input",function(){ $("deactYes").disabled=this.value.trim()!==ME.displayName; });
 $("deactYes").addEventListener("click",function(){ var b=this; b.disabled=true; api("/api/profile/deactivate",{body:{reason:"User requested deactivation from the video site"}}).then(function(){ window.__clearAuthToken(); location.href="/"; }).catch(function(x){ note($("nDe"),"bad",x.message); b.disabled=false; }); });
 
-/* ── owner tools ── */
-var adminOn=false;
-function show(el,k,t){ el.className="msg "+k; el.textContent=t; }
-function loadAdmin(){ if(adminOn) return; adminOn=true;
-  api("/api/admin/stats").then(function(s){ var n=$("adminStats").querySelectorAll("b"); [s.total,s.hosted,s.categories,s.artists].forEach(function(v,i){ n[i].textContent=v==null?"–":Number(v).toLocaleString(); }); }).catch(function(){});
-  queues();
-  api("/api/admin/clips").then(function(d){ var l=Array.isArray(d.clips)?d.clips:[]; $("clipCount").textContent=l.length||""; if(l.length) $("clipsList").innerHTML=l.map(function(c){ return '<div class="row"><div class="row-t">'+esc(c.key.replace(/^clips\//,""))+'<small>'+(c.sizeBytes/1048576).toFixed(1)+' MB</small></div><a class="btn sm" href="'+esc(safeUrl(c.url))+'" target="_blank" rel="noopener">Open</a></div>'; }).join(""); }).catch(function(){});
-}
-function queues(){
-  api("/api/admin/video-uploads").then(function(d){ var l=Array.isArray(d.videos)?d.videos:[]; $("upCount").textContent=l.length||"";
-    $("modUploads").innerHTML=l.length?l.map(function(v){ return '<div class="row"><a class="row-th" href="/watch?slug='+encodeURIComponent(v.slug)+'" target="_blank" rel="noopener"><img src="'+esc(v.thumbUrl||"https://cdn.34vault.com/thumbs/"+encodeURIComponent(v.sourceId||"")+".jpg")+'" onerror="this.style.display=\'none\'" alt="" referrerpolicy="no-referrer"></a><div class="row-t">'+esc(v.title)+'<small>by '+esc((v.artists&&v.artists[0])||"unknown")+'</small></div><button type="button" class="btn primary sm" data-up="'+(Number(v.id)||0)+'" data-act="approve">Approve</button><button type="button" class="btn sm" data-up="'+(Number(v.id)||0)+'" data-act="reject">Reject</button></div>'; }).join(""):'<p class="empty">Nothing waiting for review.</p>'; }).catch(function(){ failed($("modUploads"),queues); });
-  api("/api/admin/video-requests").then(function(d){ var l=(Array.isArray(d.requests)?d.requests:[]).filter(function(q){ return q.status==="OPEN"||q.status==="IN_REVIEW"; }); $("rqCount").textContent=l.length||"";
-    $("modRequests").innerHTML=l.length?l.map(function(q){ var u=safeUrl(q.sourceUrl),s=/^https:\/\/(www\.)?rule34video\.com\//i.test(u); return '<div class="row" style="flex-wrap:wrap"><div class="row-t">'+esc(q.title)+(u?'<small><a href="'+esc(u)+'" target="_blank" rel="noopener" style="color:var(--accent)">Open the link</a></small>':"")+'</div>'+(s?'<button type="button" class="btn primary sm" data-scrape="'+esc(q.id)+'" data-url="'+esc(u)+'">Add it</button>':"")+'<button type="button" class="btn sm" data-rq="'+esc(q.id)+'" data-st="DONE">Done</button><button type="button" class="btn sm" data-rq="'+esc(q.id)+'" data-st="REJECTED">Reject</button></div>'; }).join(""):'<p class="empty">No open requests.</p>'; }).catch(function(){ failed($("modRequests"),queues); });
-}
-$("pane-admin").addEventListener("click",function(e){ var b=e.target.closest("[data-up],[data-rq],[data-scrape]"); if(!b) return; b.disabled=true; var d=b.dataset,p;
-  if(d.up) p=api("/api/admin/video-uploads/"+d.up,{body:{action:d.act}}).then(function(){ toast(d.act==="approve"?"Approved":"Rejected"); });
-  else if(d.rq) p=api("/api/admin/video-requests/"+d.rq,{body:{status:d.st}}).then(function(){ toast(d.st==="DONE"?"Marked done":"Rejected"); });
-  else p=api("/api/admin/scrape",{body:{url:d.url,pages:1}}).then(function(){ return api("/api/admin/video-requests/"+d.scrape,{body:{status:"DONE"}}); }).then(function(){ toast("Adding it now"); });
-  p.catch(function(x){ toast(x.message); }).then(queues); });
-$("btnDeepScrape").addEventListener("click",function(){ var b=this,m=$("adminMsg"); b.disabled=true; show(m,"busy","Working out where to pick up…");
-  api("/api/admin/scrape",{body:{url:"https://rule34video.com/latest-updates/",all:true,autoStart:true,maxPages:200}}).then(function(d){ show(m,"ok","Started on pages "+d.startPage+" to "+d.endPage+". New videos will appear over the next while."); }).catch(function(x){ show(m,"err",x.message); }).then(function(){ b.disabled=false; }); });
-$("btnPromoBackfill").addEventListener("click",function(){ var b=this,m=$("promoMsg"); b.disabled=true; show(m,"busy","Starting…");
-  api("/api/admin/promo/backfill",{body:{perChannel:6}}).then(function(d){ show(m,"ok","Filling "+plural(Number(d.channels)||0,"channel")+" with "+d.perChannel+" videos each over the next few minutes."); }).catch(function(x){ show(m,"err",x.message); }).then(function(){ b.disabled=false; }); });
-
 /* ── start ── */
-api("/api/me").then(function(m){ ME=m; $("main").hidden=false; drawMe();
+try{ $("nSaved").textContent=(JSON.parse(get("favoriteSlugs")||"[]")||[]).length||""; }catch(e){}
+api("/api/me").then(function(m){ ME=m; hub.hidden=false; drawMe();
   fN.value=ME.displayName||""; fB.value=ME.bio||""; dirty(); $("sPrivate").checked=!!ME.isPrivate; drawCols(); drawTags();
   $("acctMail").textContent=(ME.email||"")+(ME.email&&ME.emailVerified===false?" (not confirmed yet)":""); if(ME.isPlus) $("plusBtn").textContent="Manage your Plus";
-  if(ME.role==="OWNER"||ME.role==="ADMIN") $("tabAdmin").hidden=false;
-  openTab(location.hash.slice(1)||"uploads"); tabLine($("tabs"));
-  Promise.all([loadUploads(),loadFollows(),loadRequests()]).then(function(){ tabLine($("tabs")); });
+  if(ME.role==="OWNER"||ME.role==="ADMIN"){ $("gOwner").hidden=false; window.hubOwner($("ownerRows")); }
+  route(); loadUploads(); loadFollows(); loadRequests();
 }).catch(function(e){
   if(e.status!==401){ $("gate").hidden=false; $("gate").querySelector("p").textContent=e.message; return; }
   // Not logged in: history and everything saved on this device still work.
-  ME={}; $("main").hidden=false; $("guestBar").hidden=false; $("pfBanner").innerHTML=window.__DIAL||"";
+  ME={}; hub.hidden=false; document.querySelectorAll(".acct").forEach(function(x){ if(x.closest("#hub")) x.hidden=true; });
+  $("pfBanner").innerHTML=window.__DIAL||""; $("pfAv").innerHTML=window.hubIcon(ICO.person); $("pfAv").setAttribute("aria-label","Log in");
   $("pfName").textContent="Not logged in"; $("pfSince").textContent="Log in to follow artists, upload videos and send requests.";
-  $("pfAv").innerHTML='<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>'.replace(/(\.\d)00/g,"$1"); $("pfAv").disabled=true;
-  ["uploads","following","requests"].forEach(function(t){ document.querySelector('#tabs [data-tab="'+t+'"]').hidden=true; });
-  document.querySelectorAll("[data-acct]").forEach(function(x){ x.hidden=true; });
-  $("guestIn").onclick=function(){ window.vaultLogin({}); };
+  $("guestIn").hidden=false; $("guestIn").onclick=function(){ window.vaultLogin({}); };
   if(window.__PREVIEW__&&window.__sampleStart){ $("trySample").hidden=false; $("trySample").onclick=function(){ window.__sampleStart("/profile.html"); }; }
-  drawCols(); drawTags(); var h=location.hash.slice(1); openTab(h==="settings"?h:"history");
+  drawCols(); drawTags(); route();
 });
 })();

@@ -2,13 +2,6 @@
    Loads last, after each page's own styles; the pages' code is untouched. */
 body.staff{padding:calc(var(--topH) + 0px) 0 calc(var(--tabH) + 30px);background:var(--bg);background-image:none;font-family:var(--body);font-size:15px;line-height:1.45;color:var(--text);
   --panel:var(--surface);--panel2:var(--surface2);--muted:var(--sub);--line:var(--border);--radius:10px;--grad-accent:var(--accent);--font-display:var(--display)}
-.staff-nav{position:sticky;top:0;z-index:700;background:var(--bg);border-bottom:1px solid var(--border)}
-.staff-nav>div{position:relative;display:flex;align-items:center;gap:4px;max-width:1240px;margin:0 auto;padding:0 calc(var(--gut) - 10px);overflow-x:auto;scrollbar-width:none}
-.staff-nav>div::-webkit-scrollbar{display:none}
-.staff-nav a,.staff-nav button{flex-shrink:0;display:flex;align-items:center;height:48px;padding:0 11px;border:0;background:none;color:var(--sub);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer}
-.staff-nav a:hover,.staff-nav a.on{color:var(--text)}
-.staff-nav button{margin-left:auto}
-.staff-nav .tl{view-transition-name:staff-line}
 .staff .wrap{max-width:1240px;padding:24px var(--gut) 60px}
 .staff h1{font-family:var(--display);font-weight:400;font-size:clamp(23px,3vw,32px);line-height:1.15;letter-spacing:0;margin:2px 0 6px}
 .staff #main>.sub,.staff .gate .sub{font-size:15px;color:var(--sub);max-width:74ch;margin-bottom:22px;line-height:1.5}
@@ -53,15 +46,6 @@ body.staff{padding:calc(var(--topH) + 0px) 0 calc(var(--tabH) + 30px);background
 .staff .spin{width:15px;height:15px}
 @media(max-width:899px){.staff .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.staff .card,.staff .panel{padding:16px 14px;margin-left:-4px;margin-right:-4px}.staff .item{flex-wrap:wrap}}
 
-/* Add videos: numbers across the top, then two columns */
-@media(min-width:1000px){
-  .staff-admin #main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}
-  .staff-admin #main>:is(h1,.sub,.w2){grid-column:1/-1}
-  .staff-admin .col{min-width:0}
-}
-.staff-admin #main[style*="display: none"],.staff-admin #main[style*="display:none"]{display:none!important}
-.staff-admin .stats.five{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
-
 /* Reel studio and sourcing */
 .staff .step{font-size:14px;font-weight:700;width:26px;height:26px;background:var(--accent);color:var(--on-accent)}
 .staff .reel,.staff .pg,.staff .rescard,.staff .rrow,.staff .trim,.staff .lib .item{border:0;border-radius:8px;background:var(--surface)}
@@ -88,3 +72,27 @@ body.staff{padding:calc(var(--topH) + 0px) 0 calc(var(--tabH) + 30px);background
   .staff-admin :is(#uploads,#requests)>div .btn{flex:1}
 }
 .staff .st-badge{border:0;background:var(--surface2)}
+
+/* The owner menu beside the page */
+.side h2{font-size:15px;font-weight:650;color:var(--sub);margin:14px 0 6px;padding:0 12px}
+.side-me,.staff-back{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--sub);font-weight:600;font-size:15px;text-decoration:none}.side-me{padding:0 12px}.side-me svg,.staff-back svg{width:20px;height:20px}.side-me:hover,.staff-back:hover{color:var(--text)}
+.staff .pane{display:none}.staff .pane.on{display:block;animation:pane-in .24s var(--ease)}
+.staff .pane>.sub{color:var(--sub);font-size:15.5px;margin:0 0 18px;max-width:64ch}
+.staff .hp-h h1{margin:0}
+@media(min-width:1100px){
+  body.sided{padding-left:316px}.side{position:fixed;left:0;top:var(--topH);bottom:0;width:316px;overflow-y:auto;padding:18px 14px 30px 20px;border-right:1px solid var(--border)}
+  .side .hm em:not(.hot){font-size:13.5px}.staff-back,.staff-admin .hp-b{display:none}
+  .staff .wrap{max-width:1040px;margin:0;padding:26px 40px 60px}.staff-dash #app .top{max-width:1040px;margin:0;padding:26px 40px 0}.staff-moderation .wrap,.staff-sourcing .wrap,.staff-studio .wrap{max-width:1240px}
+}
+@media(max-width:1099px){
+  .side{display:none;padding:16px var(--gut) 30px}.menu-home .side{display:block}.menu-home #main,.menu-home #gate~#main{display:none!important}
+  .side h2{font-family:var(--display);font-weight:400;font-size:26px;color:var(--text);padding:0;margin:8px 0 12px}.side-me{padding:0}
+  .side-rows{background:var(--surface);border-radius:14px;padding:6px 4px}.side .hm{min-height:62px;padding:9px 14px}.side .hm small{display:block}
+  .staff-back{padding:6px var(--gut) 0}.staff .hp-b{display:grid}.staff .hp-h{position:static;margin:0 0 8px;padding:0}
+  .staff-admin .wrap{padding-top:10px}
+}
+.side .hm span{white-space:nowrap}
+/* comfortable sizes inside the lists (their own markup asks for tiny text) */
+.staff-admin :is(#uploads,#requests,#users) [style*="font-size:13px"]{font-size:15.5px!important}
+.staff-admin :is(#uploads,#requests,#users) [style*="font-size:11px"]:not(.btn){font-size:14px!important}
+.staff-admin :is(#uploads,#requests,#users) .btn{font-size:15px!important;height:44px!important}

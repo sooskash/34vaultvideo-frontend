@@ -15,7 +15,7 @@
   var btn = mount.querySelector("#avatarBtn"), menu = mount.querySelector("#acctMenu");
   function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function toggle(v) { menu.classList.toggle("open", v === undefined ? !menu.classList.contains("open") : v); }
-  btn.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
+  btn.addEventListener("click", function (e) { e.stopPropagation(); if (matchMedia("(max-width:899px)").matches) { location.href = "/profile.html"; return; } toggle(); });
   document.addEventListener("click", function () { toggle(false); });
   menu.addEventListener("click", function (e) { e.stopPropagation(); });
 

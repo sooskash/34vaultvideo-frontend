@@ -87,14 +87,16 @@
   a.lnk{color:var(--accent,#ecba58);text-decoration:none}
   @media(max-width:640px){ .item .cov{width:104px} .wrap{padding:16px 12px 70px} }
 </style>
-<link rel="stylesheet" href="/base.css?v=6" />
-<link rel="stylesheet" href="/staff.css?v=1" />
+<link rel="stylesheet" href="/base.css?v=7" />
+<link rel="stylesheet" href="/staff.css?v=2" />
+<link rel="stylesheet" href="/hub.css?v=1" />
 </head>
 <body class="staff staff-moderation">
 <div id="siteHeader"></div>
-<script src="/site.js?v=6"></script>
+<script src="/site.js?v=7"></script>
 <nav id="staffNav"></nav>
-<script src="/staff.js?v=2"></script>
+<script src="/hub.js?v=1"></script>
+<script src="/staff.js?v=3"></script>
 
 <!-- Key gate -->
 <div class="wrap" id="gate" style="display:none">
@@ -784,6 +786,6 @@ async function loadLog(){
 api("/api/admin/moderation/stats").then(boot).catch(()=>{ if(KEY) api("/api/admin/moderation/stats").then(boot).catch(gate); else gate(); });
 $("keyInput")&&$("keyInput").addEventListener("keydown",e=>{ if(e.key==="Enter") saveKey(); });
 </script>
-<script src="/account-menu.js?v=6"></script>
+<script src="/account-menu.js?v=7"></script>
 </body>
 </html>

@@ -71,14 +71,16 @@
   .mini{height:30px;padding:0 10px;font-size:11.5px;border-radius:8px}
   select{height:44px;background:var(--surface2,#181b22);border:1px solid var(--border2,#262b3a);border-radius:10px;color:var(--text);font-size:14px;padding:0 10px}
 </style>
-<link rel="stylesheet" href="/base.css?v=6" />
-<link rel="stylesheet" href="/staff.css?v=1" />
+<link rel="stylesheet" href="/base.css?v=7" />
+<link rel="stylesheet" href="/staff.css?v=2" />
+<link rel="stylesheet" href="/hub.css?v=1" />
 </head>
 <body class="staff staff-admin">
 <div id="siteHeader"></div>
-<script src="/site.js?v=6"></script>
+<script src="/site.js?v=7"></script>
 <nav id="staffNav"></nav>
-<script src="/staff.js?v=2"></script>
+<script src="/hub.js?v=1"></script>
+<script src="/staff.js?v=3"></script>
 
 <!-- Key gate -->
 <div class="wrap" id="gate" style="display:none">
@@ -95,32 +97,75 @@
 
 <!-- Main -->
 <div class="wrap" id="main" style="display:none">
-  <h1>Add and host videos</h1>
-  <div class="sub">Paste a rule34video URL — a single video, an artist, a category, a tag, or a search. It's added to your catalog and hosted in the background.</div>
-  <div class="card w2">
-    <div class="stats five" id="stats">
-      <div class="stat"><div class="n" id="sTotal">—</div><div class="l">Catalog</div></div>
-      <div class="stat"><div class="n" id="sHosted">—</div><div class="l">Hosted</div></div>
-      <div class="stat"><div class="n" id="sUnhosted">—</div><div class="l">Queued</div></div>
-      <div class="stat"><div class="n" id="sCats">—</div><div class="l">Categories</div></div>
-      <div class="stat"><div class="n" id="sArtists">—</div><div class="l">Artists</div></div>
+  <div class="hp-h"><a class="hp-b" href="admin.html" id="paneBack" aria-label="Back to the menu"></a><h1 id="paneTitle"></h1></div>
+  <section class="pane" data-pane="links" data-title="X links">
+  <p class="sub">Who clicked through from X, Telegram, Discord and the rest.</p>
+  <div class="card" id="trafficCard">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">Traffic from your links</h2>
+      <div class="seg" id="tDays">
+        <button data-d="1">Today</button><button data-d="7" class="on">7 days</button><button data-d="30">30 days</button>
+      </div>
     </div>
-    <div class="stats five" style="margin-top:10px">
-      <div class="stat"><div class="n" id="sPublic">—</div><div class="l">Public</div></div>
-      <div class="stat"><div class="n" id="sRemoved">—</div><div class="l">Removed for users</div></div>
-      <div class="stat"><div class="n" id="sReview">—</div><div class="l">In review</div></div>
-      <div class="stat"><div class="n" id="sBlocked">—</div><div class="l">Blocked</div></div>
-      <div class="stat"><div class="n" id="sDone">—</div><div class="l">Reviewed (done)</div></div>
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><div class="n" id="tTotal">–</div><div class="l">Visitors from links</div></div>
+      <div class="stat"><div class="n" id="tTop">–</div><div class="l">Top source</div></div>
+      <div class="stat"><div class="n" id="tVids">–</div><div class="l">Videos clicked</div></div>
     </div>
-    <div class="row" style="margin-top:14px">
-      <button class="btn" id="hostBtn" onclick="host()">Host queued videos</button>
-      <button class="btn ghost" onclick="loadStats()">Refresh</button>
-    </div>
-    <div class="msg" id="hostMsg"></div>
-    <div class="hint">Hosting downloads the queued videos into R2 (your CDN) so they play in your player. Runs in the background — refresh stats after a couple minutes.</div>
+    <div class="bars" id="tSources"></div>
+    <div class="days" id="tDaily" title="Clicks per day"></div>
+    <div class="top" id="tVideos"></div>
+    <div class="hint">Counts real people who opened a short link (<code>34vaultvideo.com/v/…</code>). Preview bots from Discord, X, Telegram and so on are not counted.</div>
   </div>
 
-  <div class="col">
+  <div class="card">
+    <h2>Make a share link</h2>
+    <div class="row">
+      <div class="f"><label>Video page URL or slug</label><input id="slInput" placeholder="https://34vaultvideo.com/watch.html?slug=…" /></div>
+      <div><label>Where you'll post it</label>
+        <select id="slSrc"><option value="x">X / Twitter</option><option value="ig">Instagram</option><option value="tg">Telegram</option><option value="dc">Discord</option><option value="reddit">Reddit</option><option value="tiktok">TikTok</option><option value="direct">Other</option></select></div>
+      <button class="btn" onclick="makeLink()">Make link</button>
+    </div>
+    <div class="msg" id="slMsg"></div>
+  </div>
+  </section>
+  <section class="pane" data-pane="requests" data-title="Requests">
+  <p class="sub">Videos people asked you to find. Scrape it adds the video and marks the request done.</p>
+  <div class="card">
+    <h2>Video requests <span class="tag" id="rqCount" style="margin-left:6px">0</span></h2>
+    <div class="rq-tabs" id="rqTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">
+      <button class="btn ghost on" data-st="open">Open</button>
+      <button class="btn ghost" data-st="DONE">Done</button>
+      <button class="btn ghost" data-st="REJECTED">Rejected</button>
+      <button class="btn ghost" data-st="all">All</button>
+    </div>
+    <div id="requests"><div class="hint">No open requests.</div></div>
+    <div class="msg" id="rqMsg"></div>
+  </div>
+  </section>
+  <section class="pane" data-pane="uploads" data-title="Uploads to check">
+  <p class="sub">Videos your members uploaded. They go live when you approve them.</p>
+  <div class="card">
+    <h2>Pending uploads <span class="tag" id="upCount" style="margin-left:6px">0</span></h2>
+    <div id="uploads"><div class="hint">Nothing waiting for review.</div></div>
+    <div class="msg" id="upMsg"></div>
+  </div>
+  </section>
+  <section class="pane" data-pane="users" data-title="Users">
+  <p class="sub">Everyone who joined, newest first.</p>
+  <div class="card">
+    <h2>Users <span class="tag" id="usCount" style="margin-left:6px">0</span></h2>
+    <div style="display:flex;gap:8px;margin:4px 0 8px">
+      <input id="usQ" placeholder="Search by display name" style="flex:1" />
+      <button class="btn ghost" id="usGo" style="height:44px">Search</button>
+    </div>
+    <div id="users"><div class="hint">Loading…</div></div>
+    <button class="btn ghost" id="usMore" style="display:none;margin-top:10px;height:36px;font-size:12px">Load more</button>
+    <div class="msg" id="usMsg"></div>
+  </div>
+  </section>
+  <section class="pane" data-pane="add" data-title="Add videos">
+  <p class="sub">Paste a rule34video link: one video, an artist, a category, a tag or a search.</p>
   <div class="card">
     <h2>Add content</h2>
     <label>rule34video URL</label>
@@ -158,6 +203,29 @@
   </div>
 
   <div class="card">
+    <div class="stats" id="stats">
+      <div class="stat"><div class="n" id="sTotal">—</div><div class="l">Catalog</div></div>
+      <div class="stat"><div class="n" id="sHosted">—</div><div class="l">Hosted</div></div>
+      <div class="stat"><div class="n" id="sUnhosted">—</div><div class="l">Queued</div></div>
+      <div class="stat"><div class="n" id="sCats">—</div><div class="l">Categories</div></div>
+      <div class="stat"><div class="n" id="sArtists">—</div><div class="l">Artists</div></div>
+    </div>
+    <div class="stats" style="margin-top:10px">
+      <div class="stat"><div class="n" id="sPublic">—</div><div class="l">Public</div></div>
+      <div class="stat"><div class="n" id="sRemoved">—</div><div class="l">Removed for users</div></div>
+      <div class="stat"><div class="n" id="sReview">—</div><div class="l">In review</div></div>
+      <div class="stat"><div class="n" id="sBlocked">—</div><div class="l">Blocked</div></div>
+      <div class="stat"><div class="n" id="sDone">—</div><div class="l">Reviewed (done)</div></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="hostBtn" onclick="host()">Host queued videos</button>
+      <button class="btn ghost" onclick="loadStats()">Refresh</button>
+    </div>
+    <div class="msg" id="hostMsg"></div>
+    <div class="hint">Hosting downloads the queued videos into R2 (your CDN) so they play in your player. Runs in the background — refresh stats after a couple minutes.</div>
+  </div>
+
+  <div class="card">
     <h2>Deep backfill</h2>
     <div class="row">
       <button class="btn" id="deepBtn" onclick="deepScrape()">Run deep backfill now</button>
@@ -166,66 +234,14 @@
     <div class="msg" id="deepMsg"></div>
     <div class="hint">Estimates where your catalog leaves off in rule34video's listing and crawls ~200 pages forward from there, skipping anything already in your catalog. A cron also runs this automatically every 4 hours.</div>
   </div>
-
-  <div class="card">
-    <h2>Users <span class="tag" id="usCount" style="margin-left:6px">0</span></h2>
-    <div style="display:flex;gap:8px;margin:4px 0 8px">
-      <input id="usQ" placeholder="Search by display name" style="flex:1" />
-      <button class="btn ghost" id="usGo" style="height:44px">Search</button>
-    </div>
-    <div id="users"><div class="hint">Loading…</div></div>
-    <button class="btn ghost" id="usMore" style="display:none;margin-top:10px;height:36px;font-size:12px">Load more</button>
-    <div class="msg" id="usMsg"></div>
-  </div>
-  </div>
-  <div class="col">
-  <div class="card">
-    <h2>Pending uploads <span class="tag" id="upCount" style="margin-left:6px">0</span></h2>
-    <div id="uploads"><div class="hint">Nothing waiting for review.</div></div>
-    <div class="msg" id="upMsg"></div>
-  </div>
-
-  <div class="card">
-    <h2>Video requests <span class="tag" id="rqCount" style="margin-left:6px">0</span></h2>
-    <div class="rq-tabs" id="rqTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px">
-      <button class="btn ghost on" data-st="open">Open</button>
-      <button class="btn ghost" data-st="DONE">Done</button>
-      <button class="btn ghost" data-st="REJECTED">Rejected</button>
-      <button class="btn ghost" data-st="all">All</button>
-    </div>
-    <div id="requests"><div class="hint">No open requests.</div></div>
-    <div class="msg" id="rqMsg"></div>
-  </div>
-
-  <div class="card">
-    <h2>Make a share link</h2>
-    <div class="row">
-      <div class="f"><label>Video page URL or slug</label><input id="slInput" placeholder="https://34vaultvideo.com/watch.html?slug=…" /></div>
-      <div><label>Where you'll post it</label>
-        <select id="slSrc"><option value="x">X / Twitter</option><option value="ig">Instagram</option><option value="tg">Telegram</option><option value="dc">Discord</option><option value="reddit">Reddit</option><option value="tiktok">TikTok</option><option value="direct">Other</option></select></div>
-      <button class="btn" onclick="makeLink()">Make link</button>
-    </div>
-    <div class="msg" id="slMsg"></div>
-  </div>
-
-  <div class="card" id="trafficCard">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <h2 style="margin:0">Traffic from your links</h2>
-      <div class="seg" id="tDays">
-        <button data-d="1">Today</button><button data-d="7" class="on">7 days</button><button data-d="30">30 days</button>
-      </div>
-    </div>
-    <div class="stats" style="margin-top:14px">
-      <div class="stat"><div class="n" id="tTotal">–</div><div class="l">Visitors from links</div></div>
-      <div class="stat"><div class="n" id="tTop">–</div><div class="l">Top source</div></div>
-      <div class="stat"><div class="n" id="tVids">–</div><div class="l">Videos clicked</div></div>
-    </div>
-    <div class="bars" id="tSources"></div>
-    <div class="days" id="tDaily" title="Clicks per day"></div>
-    <div class="top" id="tVideos"></div>
-    <div class="hint">Counts real people who opened a short link (<code>34vaultvideo.com/v/…</code>). Preview bots from Discord, X, Telegram and so on are not counted.</div>
-  </div>
-  </div>
+  </section>
+  <section class="pane" data-pane="promo" data-title="Promo posts">
+  <p class="sub">Clips made for posting, and your Discord channels.</p>
+  <div class="card"><h2>Fill Discord channels</h2>
+    <div class="hint" style="margin:0 0 12px">New videos post by themselves every 2 hours. This also fills each Discord channel with its most viewed videos, which is worth doing once when a server launches.</div>
+    <button class="btn" id="btnPromoBackfill" type="button">Fill Discord channels now</button><div class="msg" id="promoMsg"></div></div>
+  <div class="card"><h2>Recent promo clips <span class="tag" id="clipCount">0</span></h2><div id="clipsList"><div class="hint">No clips yet.</div></div></div>
+  </section>
 </div>
 
 <script>
@@ -561,6 +577,22 @@ api("/api/admin/stats")
 $("keyInput")&&$("keyInput").addEventListener("keydown",e=>{ if(e.key==="Enter") saveKey(); });
 $("url")&&$("url").addEventListener("keydown",e=>{ if(e.key==="Enter") scrape(); });
 </script>
-<script src="/account-menu.js?v=6"></script>
+<script>
+// One section at a time (admin.html#requests …). With no section named, a phone shows the menu and a computer shows X links.
+(function(){
+  const wide=matchMedia("(min-width:1100px)");
+  function route(){
+    const h=location.hash.slice(1),p=document.querySelector('.pane[data-pane="'+h+'"]'),k=p?h:wide.matches?"links":"";
+    document.body.classList.toggle("menu-home",!k);
+    document.querySelectorAll(".pane").forEach(x=>{ const on=x.dataset.pane===k; x.classList.toggle("on",on); if(on) document.getElementById("paneTitle").textContent=x.dataset.title; });
+    if(window.staffMark) staffMark(k); if(!wide.matches) scrollTo(0,0);
+  }
+  addEventListener("hashchange",route); wide.addEventListener("change",route); route();
+})();
+async function loadPromo(){ try{ const d=await api("/api/admin/clips"),l=d.clips||[]; $("clipCount").textContent=l.length; if(l.length) $("clipsList").innerHTML=l.map(c=>`<div class="top"><div class="r"><span class="t">${escH(c.key.replace(/^clips\//,""))}</span><span class="k">${(c.sizeBytes/1048576).toFixed(1)} MB</span><a class="btn ghost mini" href="${escH(/^https?:/.test(c.url||"")?c.url:"#")}" target="_blank" rel="noopener">Open</a></div></div>`).join(""); }catch(e){} }
+$("btnPromoBackfill").addEventListener("click",async()=>{ const b=$("btnPromoBackfill"); b.disabled=true; show($("promoMsg"),"busy","Starting…"); try{ const d=await api("/api/admin/promo/backfill",{method:"POST",body:JSON.stringify({perChannel:6})}); show($("promoMsg"),"ok",`Filling ${d.channels} channel${d.channels===1?"":"s"} with ${d.perChannel} videos each over the next few minutes.`); }catch(e){ show($("promoMsg"),"err",e.message||"Failed"); } b.disabled=false; });
+loadPromo();
+</script>
+<script src="/account-menu.js?v=7"></script>
 </body>
 </html>

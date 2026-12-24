@@ -136,14 +136,16 @@
   .rescard .sub{font-size:10px;color:var(--sub,#8891a8);padding:0 7px 6px}
   .resgrid .empty{grid-column:1/-1;text-align:center;color:var(--sub);font-size:12px;padding:20px 6px}
 </style>
-<link rel="stylesheet" href="/base.css?v=6" />
-<link rel="stylesheet" href="/staff.css?v=1" />
+<link rel="stylesheet" href="/base.css?v=7" />
+<link rel="stylesheet" href="/staff.css?v=2" />
+<link rel="stylesheet" href="/hub.css?v=1" />
 </head>
 <body class="staff staff-studio">
 <div id="siteHeader"></div>
-<script src="/site.js?v=6"></script>
+<script src="/site.js?v=7"></script>
 <nav id="staffNav"></nav>
-<script src="/staff.js?v=2"></script>
+<script src="/hub.js?v=1"></script>
+<script src="/staff.js?v=3"></script>
 
 <!-- gate -->
 <div class="wrap" id="gate" style="display:none">
@@ -1146,6 +1148,6 @@ $("linkin")&&$("linkin").addEventListener("keydown",e=>{ if(e.key==="Enter") loa
 $("srcVideo")&&$("srcVideo").addEventListener("timeupdate",syncPlayhead);
 ["cap1","cap2","bg","band","bandY"].forEach(id=>{ const el=$(id); if(el){ el.addEventListener("input",renderMockup); el.addEventListener("change",renderMockup); } });
 </script>
-<script src="/account-menu.js?v=6"></script>
+<script src="/account-menu.js?v=7"></script>
 </body>
 </html>

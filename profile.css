@@ -98,3 +98,6 @@ dialog p{margin:0 0 14px;color:var(--sub)}
 .crop:not(.wide) .fr::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 400px rgba(8,8,12,.6);pointer-events:none}
 .crop input[type=range]{accent-color:var(--accent);height:44px;margin:4px 0}
 dialog .acts{justify-content:flex-end;margin-top:6px}
+.lead{color:var(--sub);font-size:15.5px;margin:0 0 20px;max-width:60ch}.lead a{color:var(--accent)}
+.pane .st-b{max-width:560px}
+@media(max-width:899px){.pane{animation:none!important}}

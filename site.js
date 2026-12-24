@@ -145,12 +145,6 @@
     var c=box.querySelector(".c-cover"); if(c&&img){ var old=document.querySelector(".player-shell"); if(old) old.style.viewTransitionName="none"; c.style.viewTransitionName="hero"; }
   },true);
 
-  // On phones the You tab opens the account menu (profile, saved, upload, admin, log out).
-  var you=document.getElementById("tabYou");
-  you.addEventListener("click",function(e){
-    var m=document.getElementById("acctMenu"); if(!m||!m.children.length) return;
-    e.preventDefault(); e.stopPropagation(); m.classList.toggle("open"); try{ if(window.__inMini&&m.classList.contains("open")) window.top.__miniUp(); }catch(_){}
-  });
 
   if(window.__PREVIEW__){
     var looks=[["","Black and gold","#0b0c10","#ecba58"],["plum","Plum","#21162a","#ecba58"],["midnight","Midnight blue","#0f1a2b","#ecba58"],["cherry","Cherry","#1a0d11","#ff6480"]];
