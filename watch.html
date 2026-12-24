@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=9"></script>
+<script src="/config.js?v=10"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <!-- NO-REFERRER, page-wide: the source CDN 403s the mp4 stream + poster when a foreign
      Referer is sent, but serves fine with none. <video> has no referrerpolicy attribute
@@ -81,53 +81,7 @@ function fmtDur(sec){
 function normTags(t){ if(!t)return[]; if(Array.isArray(t))return t.map(x=>String(x).trim()).filter(Boolean); return String(t).split(",").map(x=>x.trim()).filter(Boolean); }
 
 const PLAY_ICO='<svg viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20 7 4"/></svg>';
-const NO_THUMB="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22180%22%3E%3Crect fill=%22%230d1018%22 width=%22320%22 height=%22180%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%231a1e2a%22 font-size=%2214%22 font-family=%22sans-serif%22%3ENo Thumb%3C/text%3E%3C/svg%3E";
-
-// CDN-direct thumbs (no API 302 hop); fall back to the API proxy (mirrors on first
-// hit), then the placeholder.
-const THUMB_HOST=window.__PREVIEW__?"https://34vaultvideo.com":"";
-const CDN_THUMBS="https://cdn.34vault.com/thumbs";
-// Source-first (see index.html): the source CDN serves thumbs fast with no referer;
-// our R2 mirror + API proxy are fallbacks. Was CDN-first, which 404'd for ~99.5% of
-// the catalog and fell to the slow proxy.
-window.__thumbFall=function(img,sid){
-  var stage=img.dataset.p||"0";
-  if(/\/thumb\/\d/.test(img.src)){
-    var m=img.src.match(/\/(\d+)\.jpg$/);
-    if(m){
-      var n=+m[1];
-      if(n===1){ img.dataset.p=stage; img.src=img.src.replace(/\/1\.jpg$/,'/3.jpg'); return; }
-      if(n===3){ img.dataset.p=stage; img.src=img.src.replace(/\/3\.jpg$/,'/2.jpg'); return; }
-    }
-  }
-  if(stage==="0"&&sid){ img.dataset.p="1"; img.src=CDN_THUMBS+"/"+sid+".jpg?cb="+Date.now(); return; }
-  if(stage==="1"&&sid){ img.dataset.p="2"; img.src=API+"/api/thumb/"+sid; return; }
-  img.onerror=null; img.src=NO_THUMB;
-};
-function thumbSrc(x){
-  if(!x) return NO_THUMB;
-  var url = x.thumbUrl || '';
-  if(!url && x.sourceId && /^\d+$/.test(x.sourceId)){
-    var sid=+x.sourceId, folder=Math.floor(sid/1000)*1000;
-    url=THUMB_HOST+'/thumb/'+folder+'/'+sid+'/336x189/1.jpg';
-  }
-  if(!url) url = x.sourceId ? CDN_THUMBS+"/"+x.sourceId+".jpg" : NO_THUMB;
-  if(url && url.indexOf('rule34video.com/contents/videos_screenshots/')>-1){
-    url = THUMB_HOST+'/thumb/' + url.split('videos_screenshots/')[1];
-  }
-  return url;
-}
-// A stalled source thumb never fires `error`; sweep unloaded thumbs and push them down the
-// fallback chain (our CDN → proxy → placeholder) past a short deadline. See index.html.
-setInterval(function(){
-  var now=Date.now();
-  document.querySelectorAll("img.c-img").forEach(function(img){
-    if(!img.onerror||(img.complete&&img.naturalWidth>0)) return;
-    var t=+(img.dataset.ts||0);
-    if(!t){ img.dataset.ts=now; return; }
-    if(now-t>4000){ img.dataset.ts=now; img.dispatchEvent(new Event("error")); }
-  });
-},2000);
+// Thumbnails: thumbSrc() and __thumbFall() live in config.js, shared by every page.
 
 function artistRow(v){
   const l=(Array.isArray(v.artists)?v.artists:[]).map((n,i)=>({n,s:(v.artistSlugs&&v.artistSlugs[i])||n})).filter(a=>a.n&&a.n!=="Unknown Artist"); if(!l.length) return "";
@@ -1262,7 +1216,7 @@ async function load(){
       setupUpNext(vid,list[0]);
       // Preload the up-next thumbnail through the API proxy NOW — by the time the
       // video ends it's mirrored + browser-cached, so the overlay never shows blank.
-      if(list[0]&&list[0].sourceId){ const pre=new Image(); pre.src=API+"/api/thumb/"+list[0].sourceId; }
+      if(list[0]) new Image().src=thumbSrc(list[0]);
     }).catch(()=>{});
 
   }catch{

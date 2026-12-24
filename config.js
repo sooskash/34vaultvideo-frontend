@@ -205,3 +205,47 @@ window.__API__ = window.__PREVIEW__ ? location.origin + "/testapi" : "https://ap
 
 // Test site: the optional sample account (see sample.js). Must be in place before any page asks who you are.
 if (window.__PREVIEW__ && document.readyState === "loading") document.write('<script src="/sample.js?v=1"><\/script>');
+
+// ── Thumbnails, for every page ──────────────────────────────────────────────
+// Our own picture first (api.34vault.com/uploads/t/ID.webp). If a request fails: ask
+// again, then our picture by video number (old saved lists hold old addresses), then the
+// source's own picture, and only then a plain tile. A picture further down the page that
+// the browser hasn't asked for yet is NOT a failure: never touch those.
+(function () {
+  var OWN = "https://api.34vault.com/uploads/t/", SRC = (window.__PREVIEW__ ? "https://34vaultvideo.com" : "") + "/thumb/";
+  window.__NOTHUMB = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#171a21"/><path d="M148 72v36l30-18z" fill="#3a404d"/></svg>');
+  function num(x) { var m = /^(?:rule34video-)?(\d+)$/.exec(String(x || "")); return m ? m[1] : ""; }
+  window.thumbSrc = function (v) {
+    var u = (v && v.thumbUrl) || "", at = u.indexOf("rule34video.com/contents/videos_screenshots/");
+    if (at > -1) return SRC + u.split("videos_screenshots/")[1];
+    if (/^(https?:|\/)/.test(u)) return u;
+    var n = num(v && v.sourceId); return n ? OWN + n + ".webp" : window.__NOTHUMB;
+  };
+  window.__thumbFall = function (img, sid) {
+    var q = img.__next;
+    if (!q) {
+      var now = img.src, n = num(sid) || (/\/(\d{4,})(?:\/|\.webp|\.jpg)(?!.*\/\d{4,}[\/.])/.exec(now) || [])[1];
+      img.__first = now; q = img.__next = [];
+      if (/^https?:/.test(now) && now.indexOf("/thumb/") < 0) q.push(now + (now.indexOf("?") < 0 ? "?" : "&") + "r=1");
+      if (n) { var d = SRC + Math.floor(+n / 1000) * 1000 + "/" + n + "/336x189/"; [OWN + n + ".webp", d + "1.jpg", d + "2.jpg"].forEach(function (u) { if (now.indexOf(u) < 0) q.push(u); }); }
+    }
+    var u = q.shift();
+    if (!u) { img.__gone = true; img.onerror = null; img.src = window.__NOTHUMB; return; }
+    if (/[?&]r=1$/.test(u)) setTimeout(function () { img.src = u; }, 900); else img.src = u;
+  };
+  // Back online: give the ones that gave up another go.
+  addEventListener("online", function () {
+    document.querySelectorAll("img").forEach(function (i) { if (i.__gone) { i.__gone = false; i.__next = null; i.onerror = function () { window.__thumbFall(i); }; i.src = i.__first; } });
+  });
+  // A picture that is on screen and still not here after 12 s gets asked for once more.
+  setInterval(function () {
+    if (document.hidden) return;
+    document.querySelectorAll("img.c-img").forEach(function (i) {
+      if (i.__kick || (i.complete && i.naturalWidth > 0)) return;
+      var r = i.getBoundingClientRect();
+      if (!r.width || r.bottom < 0 || r.top > innerHeight) { i.__seen = 0; return; }
+      if (!i.__seen) { i.__seen = Date.now(); return; }
+      if (Date.now() - i.__seen > 12000) { i.__kick = true; window.__thumbFall(i); }
+    });
+  }, 3000);
+})();

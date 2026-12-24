@@ -56,7 +56,7 @@ $("hubBack").addEventListener("click",function(){ if(history.state&&history.stat
 addEventListener("popstate",route); addEventListener("hashchange",route); wide.addEventListener("change",route);
 
 /* ── lists ── */
-function cover(v){ return '<div class="c-cover"><img class="c-img" src="'+esc(v.thumbUrl&&!/^data:/.test(v.thumbUrl)?v.thumbUrl:"https://cdn.34vault.com/thumbs/"+encodeURIComponent(v.sourceId||"")+".jpg")+'" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add(\'in\')" onerror="this.style.visibility=\'hidden\'">'; }
+function cover(v){ return '<div class="c-cover"><img class="c-img" src="'+esc(window.thumbSrc(v))+'" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add(\'in\')" onerror="__thumbFall(this,\''+esc(String(v.sourceId||""))+'\')">'; }
 function failed(el,again){ el.innerHTML='<p class="empty">This didn\'t load.</p><button type="button" class="btn sm">Try again</button>'; el.querySelector("button").onclick=again; }
 function loadUploads(){
   return api("/api/me/video-uploads").then(function(d){ var l=Array.isArray(d.videos)?d.videos:[]; $("nUploads").textContent=l.length||"";

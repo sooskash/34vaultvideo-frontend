@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=9"></script>
+<script src="/config.js?v=10"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#0b0c10" />
@@ -164,60 +164,7 @@ let activeCategory=null, activeCategoryName="";
 // `all` holds only the loaded window; the server does filtering/sorting/paging.
 let total=0, offset=0, loading=false, done=false, _qToken=0;
 
-// ── Thumbnails: load the SOURCE thumb straight from rule34video's CDN (fast, global,
-// no backend hop). The page is referrerpolicy=no-referrer, which the source serves fine
-// (verified). Only ~0.5% of the 300k catalog is mirrored to our R2, so CDN-first meant
-// nearly every grid image 404'd → slow API-proxy round-trip. Source-first fixes that.
-// __thumbFall cascades source → our CDN mirror → API proxy (mirrors on first hit) → blank.
-const THUMB_HOST=window.__PREVIEW__?"https://34vaultvideo.com":"";
-const CDN_THUMBS="https://cdn.34vault.com/thumbs";
-window.__NOTHUMB="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22180%22%3E%3Crect fill=%22%230d1018%22 width=%22320%22 height=%22180%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%231a1e2a%22 font-size=%2214%22 font-family=%22sans-serif%22%3ENo Thumb%3C/text%3E%3C/svg%3E";
-window.__thumbFall=function(img,sid){
-  var stage=img.dataset.p||"0";
-  // If we built a /thumb/ URL, try other frame numbers (1→3→2) before giving up
-  if(/\/thumb\/\d/.test(img.src)){
-    var m=img.src.match(/\/(\d+)\.jpg$/);
-    if(m){
-      var n=+m[1];
-      if(n===1){ img.dataset.p=stage; img.src=img.src.replace(/\/1\.jpg$/,'/3.jpg'); return; }
-      if(n===3){ img.dataset.p=stage; img.src=img.src.replace(/\/3\.jpg$/,'/2.jpg'); return; }
-    }
-  }
-  if(stage==="0"&&sid){ img.dataset.p="1"; img.src=CDN_THUMBS+"/"+sid+".jpg?cb="+Date.now(); return; }
-  if(stage==="1"&&sid){ img.dataset.p="2"; img.src=(window.__API__||"")+"/api/thumb/"+sid; return; }
-  img.onerror=null; img.src=window.__NOTHUMB;
-};
-// Use thumbUrl directly: scraped videos → the source CDN (fast); owner-edited/uploaded
-// videos → our CDN (the backend sets thumbUrl to the CDN url with a ?v= cache-buster when
-// a thumb is saved). Empty thumbUrl → our CDN keyed by sourceId. (No updatedAt heuristic —
-// updatedAt bumps on every view, so it can't tell "edited thumbnail" from "watched".)
-function thumbSrc(v){
-  if(!v) return window.__NOTHUMB;
-  var url = v.thumbUrl || '';
-  // Empty or missing thumbUrl: build it from sourceId (rule34video pattern)
-  if(!url && v.sourceId && /^\d+$/.test(v.sourceId)){
-    var sid=+v.sourceId, folder=Math.floor(sid/1000)*1000;
-    url=THUMB_HOST+'/thumb/'+folder+'/'+sid+'/336x189/1.jpg';
-  }
-  if(!url) url = v.sourceId ? CDN_THUMBS+"/"+v.sourceId+".jpg" : window.__NOTHUMB;
-  // Proxy rule34video thumbnails through Cloudflare cache for speed
-  if(url && url.indexOf('rule34video.com/contents/videos_screenshots/')>-1){
-    url = THUMB_HOST+'/thumb/' + url.split('videos_screenshots/')[1];
-  }
-  return url;
-}
-// Some networks stall on the source CDN without ever firing `error`, which would leave a
-// blank thumb forever. Sweep unloaded thumbs and, past a short deadline, push them down the
-// fallback chain (our CDN → proxy → placeholder) by firing their onerror handler.
-setInterval(function(){
-  var now=Date.now();
-  document.querySelectorAll("img.c-img").forEach(function(img){
-    if(!img.onerror||(img.complete&&img.naturalWidth>0)) return;
-    var t=+(img.dataset.ts||0);
-    if(!t){ img.dataset.ts=now; return; }
-    if(now-t>4000){ img.dataset.ts=now; img.dispatchEvent(new Event("error")); }
-  });
-},2000);
+// Thumbnails: thumbSrc() and __thumbFall() live in config.js, shared by every page.
 
 // Elements
 const grid       = document.getElementById("grid");
@@ -600,7 +547,7 @@ function shelf(){
   h=h.filter(x=>{ const p=x.d&&POS[x.id]?POS[x.id][0]/x.d:0; return p>.03&&p<.93; }).slice(0,12); if(!h.length) return;
   const c=grid.querySelectorAll(".card"), cols=getComputedStyle(grid).gridTemplateColumns.split(" ").length, at=c[cols<3?4:cols]; if(!at) return;
   const el=document.createElement("section"); el.className="cw"; el.setAttribute("aria-label","Continue watching");
-  el.innerHTML=`<div class="cw-h"><h2>Continue watching</h2><a href="/profile.html#history">History</a></div><div class="cw-r">${h.map(x=>`<a href="/watch?slug=${encodeURIComponent(x.s)}"><span class="c-cover"><img src="${esc(x.i)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="c-dur">${fmtDur(Math.max(0,x.d-POS[x.id][0]))} left</span><i class="c-prog" style="width:${Math.max(5,POS[x.id][0]/x.d*100)}%"></i></span><b>${esc(x.t)}</b></a>`).join("")}</div>`;
+  el.innerHTML=`<div class="cw-h"><h2>Continue watching</h2><a href="/profile.html#history">History</a></div><div class="cw-r">${h.map(x=>`<a href="/watch?slug=${encodeURIComponent(x.s)}"><span class="c-cover"><img src="${esc(thumbSrc({thumbUrl:x.i}))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="__thumbFall(this)"><span class="c-dur">${fmtDur(Math.max(0,x.d-POS[x.id][0]))} left</span><i class="c-prog" style="width:${Math.max(5,POS[x.id][0]/x.d*100)}%"></i></span><b>${esc(x.t)}</b></a>`).join("")}</div>`;
   grid.insertBefore(el,at);
 }
 addEventListener("pageshow",e=>{ if(e.persisted) shelf(); });
@@ -703,8 +650,6 @@ function getBadge(v){
 
 function mkCard(v,favs){
   const slug=v.slug||"",title=v.title||"Untitled",
-        // CDN-direct thumb (mirrored in R2); __thumbFall retries via the API proxy
-        // (which mirrors on first hit), then a placeholder.
         thumb=thumbSrc(v),
         isFav=favs.has(slug);
   const tags=normTags(v.tags);

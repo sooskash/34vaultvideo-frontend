@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=9"></script>
+<script src="/config.js?v=10"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="preconnect" href="https://api.34vault.com" />
@@ -327,7 +327,7 @@ async function loadMine(){
     if(!list.length) return;
     $("mine").innerHTML=list.map(v=>`
       <div class="mu">
-        <a class="mu-th" href="watch.html?slug=${encodeURIComponent(v.slug)}"><img src="https://cdn.34vault.com/thumbs/${esc(v.sourceId)}.jpg" onerror="this.style.display='none'" alt=""/></a>
+        <a class="mu-th" href="watch.html?slug=${encodeURIComponent(v.slug)}"><img src="${esc(thumbSrc(v))}" onerror="__thumbFall(this,'${esc(String(v.sourceId||""))}')" alt=""/></a>
         <a class="mu-t" href="watch.html?slug=${encodeURIComponent(v.slug)}">${esc(v.title)}</a>
         <span class="mu-s ${v.approved?"live":"pend"}">${v.approved?"LIVE":"PENDING"}</span>
       </div>`).join("");

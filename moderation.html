@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/config.js?v=9"></script>
+<script src="/config.js?v=10"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -292,7 +292,6 @@ https://rule34video.com/video/4764095/belle-x-jane-x-zhu-p2-full-bz3d/
 
 <script>
 const API=window.__API__||"https://api.34vault.com";
-const CDN="https://cdn.34vault.com";
 const $=id=>document.getElementById(id);
 let KEY=localStorage.getItem("_vadminKey")||"";
 let ROLE="ADMIN";
@@ -520,8 +519,7 @@ function itemHtml(v,opts){
   const watch="https://34vaultvideo.com/watch.html?slug="+encodeURIComponent(v.slug||"");
   return `<div class="item" data-id="${Number(v.id)||0}">
     <a class="cov" href="${esc(watch)}" target="_blank" rel="noopener">
-      <img src="${CDN}/thumbs/${encodeURIComponent(String(v.sourceId||""))}.jpg"
-           data-fb="${API}/api/thumb/${encodeURIComponent(String(v.sourceId||""))}"
+      <img src="${esc(thumbSrc(v))}" data-sid="${esc(String(v.sourceId||""))}" loading="lazy" referrerpolicy="no-referrer"
            class="thumb" alt="" />
     </a>
     <div class="meta">
@@ -546,10 +544,7 @@ function itemHtml(v,opts){
   </div>`;
 }
 function wireItems(root,handler){
-  root.querySelectorAll("img.thumb").forEach(img=>img.addEventListener("error",function(){
-    if(this.dataset.fb&&this.src!==this.dataset.fb){ this.src=this.dataset.fb; this.dataset.fb=""; }
-    else this.style.display="none";
-  },{once:false}));
+  root.querySelectorAll("img.thumb").forEach(img=>{ img.onerror=()=>__thumbFall(img,img.dataset.sid); });
   root.querySelectorAll("button.act").forEach(b=>b.addEventListener("click",()=>handler(Number(b.dataset.id),b.dataset.act,b)));
 }
 
