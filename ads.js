@@ -44,7 +44,7 @@
         outstream:    { id: "6003898", cls: "eas6a97888e37" },  // Outstream Video, responsive, hides 1h once closed
         // Mobile Fullpage (6003902, cls eas6a97888e33, host a.pemsrv.com) is switched off:
         // a full-screen takeover is the most disruptive format. Restore the object to re-enable.
-        interstitial: "",
+        interstitial: { id: "6003902", cls: "eas6a97888e33", host: "a.pemsrv.com" },
         slider:       ""                                        // no zone; nothing in ads.js serves this slot
       }
     },
@@ -58,7 +58,10 @@
     headSnippets: [],
     // Popunder — engine fires EXACTLY ONE (never stack). TrafficStars auto-included when
     // its spot is set; add others as { net:"juicyads", html:"<pop code>" }.
-    popunder: []
+    popunder: [
+      { net: "exoclick", zid: "6152170", html: '<script type="text/javascript" src="https://a.magsrv.com/ad-provider.js"></script><ins class="eas6a97888e2" data-zoneid="6152170"></ins><script>(AdProvider = window.AdProvider || []).push({"serve": {}});</script>' },
+      { net: "exoclick", zid: "6152166", html: '<script type="text/javascript" src="https://a.magsrv.com/ad-provider.js"></script><ins class="eas6a97888e2" data-zoneid="6152166"></ins><script>(AdProvider = window.AdProvider || []).push({"serve": {}});</script>' }
+    ]
   };
   var CFG = window.AD_CONFIG;
   var API = window.__API__ || "";
@@ -372,18 +375,16 @@
     if (!window.ADS_ENABLED || !vid || vid.__preroll) return;
     vid.__preroll = true;
     var ad = null, done = false, answered = false, asked = null;
-    function capped() { try { return Date.now() - (+sessionStorage.getItem("_prAt") || 0) < 2 * 60 * 1000; } catch (e) { return false; } }
     function ask() {
       return asked || (asked = loadVast(VAST_URL, 0).then(function (a) { ad = a; answered = true; return !!a; }).catch(function () { answered = true; return false; }));
     }
-    // One ad per 2 minutes: no point asking for one that can't be shown yet.
-    // The promise lets autoplay wait for the answer.
-    vid.__prerollReady = capped() ? Promise.resolve(false) : ask();
+    // An ad on every video that is opened (owner's decision, 2026-12-24). Zone 6003918 has no
+    // frequency cap either ("show every page"). The promise lets autoplay wait for the answer.
+    vid.__prerollReady = ask();
     function onPlay() {
       if (done) return;
       done = true;
       vid.removeEventListener("play", onPlay, true);
-      if (capped()) return;
       if (answered) {
         if (!ad || !ad.media) return;             // no fill: the film just plays
         vid.pause(); runAd(vid, ad); return;
@@ -456,7 +457,6 @@
     updateSkip();
     av.addEventListener("playing", function () {
       if (started) return; started = true; clearTimeout(stall);
-      try { sessionStorage.setItem("_prAt", String(Date.now())); } catch (e) {} // the 2-minute gap counts from an ad that really played
       ad.impressions.forEach(ping); fire(ad, "creativeView"); fire(ad, "start");
     });
     av.addEventListener("timeupdate", function () {

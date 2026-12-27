@@ -390,6 +390,7 @@ async function load(){
         const n=12, more=all.length-n;
         return `<div class="v-tags" id="vTags">${all.map((h,i)=>i<n?h:h.replace('class="v-tag','class="xtra v-tag')).join("")}${more>0?`<button type="button" class="v-tag more" id="vMore">${more} more</button>`:""}</div>`; })()}
       <div class="ad-slot" id="watchAdSlot"></div>
+      <div class="ad-slot" id="outstreamSlot" style="margin-top:16px"></div>
       </div></div>
       <aside class="w-side"><h2>Watch next</h2><div class="rel" id="moreGrid"></div></aside>
     </div>
@@ -435,7 +436,6 @@ async function load(){
     // Pre-roll is handled by ads.js setupPreroll() — it fires ExoClick tracking
     // beacons correctly (impression on "playing", quartile events on timeupdate).
     // The old custom VAST player here fired on "loadedmetadata" which ExoClick didn't count.
-    // The 2-minute gap between ads is kept in ads.js too.
     let prerollShown = false;
     // Bridges the player's first play to ads.js: vid.__adRunning is true while the
     // ad is up, or while its answer is still on the way.
@@ -1190,6 +1190,7 @@ async function load(){
         var kw=window.AD_KEYWORDS;
         if(window.injectMultiformat) injectMultiformat("watchAdSlot","watch_mf",kw);
         else if(window.injectRecommendationWidget) injectRecommendationWidget("watchAdSlot","watch_native",kw);
+        if(window.injectOutstreamVideo) injectOutstreamVideo("outstreamSlot","watch_outstream",kw);
       });
     }
 
@@ -1231,7 +1232,7 @@ load();
      into AD_CONFIG in ads.js, then set window.ADS_ENABLED=true at the top of this page.
      Units stay silent until their id is filled in. If a network requires a referrer,
      re-check <meta name="referrer"> in <head> against its domain-verification rules. -->
-<script src="/ads.js?v=15" defer></script>
+<script src="/ads.js?v=16" defer></script>
 <script>
 window.onAdsReady = window.onAdsReady || function(fn){
   var t=0; var p=setInterval(function(){t++;if(window.__adsReady){clearInterval(p);fn();}else if(t>40)clearInterval(p);},100);
