@@ -42,8 +42,7 @@
         multiformat:  { id: "6003904", cls: "eas6a97888e38" },  // Multi-Format: 300x250 banner + native compete
         native:       { id: "6003896", cls: "eas6a97888e20" },  // Recommendation Widget, 2x2 desktop / 1x2 mobile
         outstream:    { id: "6003898", cls: "eas6a97888e37" },  // Outstream Video, responsive, hides 1h once closed
-        // Mobile Fullpage (6003902, cls eas6a97888e33, host a.pemsrv.com) is switched off:
-        // a full-screen takeover is the most disruptive format. Restore the object to re-enable.
+        // Mobile Fullpage: live, shown from the 2nd pageview, at most once per 15 minutes.
         interstitial: { id: "6003902", cls: "eas6a97888e33", host: "a.pemsrv.com" },
         slider:       ""                                        // no zone; nothing in ads.js serves this slot
       }
@@ -58,10 +57,11 @@
     headSnippets: [],
     // Popunder — engine fires EXACTLY ONE (never stack). TrafficStars auto-included when
     // its spot is set; add others as { net:"juicyads", html:"<pop code>" }.
-    // ExoClick popunders use redirect URLs, NOT banner <ins> tags.
+    // ExoClick popunders run through ExoClick's own popunder script (popunder1000.js),
+    // configured by the ad_* settings in exoPop() below. One zone per device.
     popunder: [
-      { net: "exoclick", zid: "6152170", device: "desktop", url: "https://s.pemsrv.com/v1/link.php?cat=&idzone=6152170&type=8" },
-      { net: "exoclick", zid: "6152166", device: "mobile",  url: "https://s.pemsrv.com/v1/link.php?cat=&idzone=6152166&type=8" }
+      { net: "exoclick", zid: "6152170", device: "desktop", exo: true },
+      { net: "exoclick", zid: "6152166", device: "mobile",  exo: true }
     ]
   };
   var CFG = window.AD_CONFIG;
@@ -266,50 +266,44 @@
     o.observe(el);
   };
 
-  // ─────────── popunder: fire exactly ONE on first user click ───────────
-  var POP_COOLDOWN_MS = 3600000; // 1 hour between popunders
+  // ─────────── popunder: ONE network per page, ExoClick's own script ───────────
+  // Settings (owner's decision, 2026-12-29): any click fires it, the player included,
+  // never while a video is fullscreen, at most one per visitor every POP_EVERY_MIN minutes.
+  var POP_EVERY_MIN = 5;
   function isMobile() { return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768; }
+  function inFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement); }
+  function exoPop(zid) {
+    if (window.__exoPopLoaded) return true;
+    window.__exoPopLoaded = true;
+    window.ad_idzone = String(zid);
+    window.ad_popup_fallback = false;
+    window.ad_popup_force = false;
+    window.ad_chrome_enabled = true;
+    window.ad_new_tab = false;
+    window.ad_frequency_period = POP_EVERY_MIN;   // minutes
+    window.ad_frequency_count = 1;
+    window.ad_trigger_method = 1;                 // 1 = a click anywhere on the page
+    window.ad_trigger_delay = 0;
+    window.ad_capping_enabled = true;
+    window.ad_tags = kw();
+    window.ad_should_fire = function () { return !inFullscreen(); };
+    var s = document.createElement("script");
+    s.type = "application/javascript"; s.src = "https://a.pemsrv.com/popunder1000.js";
+    document.body.appendChild(s);
+    return true;
+  }
 
   function firePopunder() {
-    // Check cooldown
-    var lastPop = 0;
-    try { lastPop = parseInt(localStorage.getItem("_popT"), 10) || 0; } catch (e) {}
-    if (Date.now() - lastPop < POP_COOLDOWN_MS) return;
-
-    // Build candidate list: TrafficStars if configured, then ExoClick URL-based pops
     var cands = [];
     if (tsOn("popunder")) cands.push({ net: "trafficstars", zid: ts.spots.popunder, run: tsPopunder });
     var mobile = isMobile();
     (CFG.popunder || []).forEach(function (p) {
       if (!p) return;
-      if (p.net === "trafficstars") return;
-      // Device filter: desktop pop only on desktop, mobile pop only on mobile
+      if (p.net === "trafficstars") return;                 // already handled above
       if (p.device === "desktop" && mobile) return;
       if (p.device === "mobile" && !mobile) return;
-      // URL-based popunder (ExoClick redirect)
-      if (p.url) {
-        cands.push({ net: p.net || "house", zid: p.zid, run: function () {
-          // Open popunder on first user click
-          var fired = false;
-          function onInteract(e) {
-            if (fired) return;
-            fired = true;
-            document.removeEventListener("click", onInteract, true);
-            document.removeEventListener("mousedown", onInteract, true);
-            try { localStorage.setItem("_popT", String(Date.now())); } catch (ex) {}
-            // Open the popunder behind the current window
-            var w = window.open(p.url, "_blank");
-            if (w) { try { w.blur(); window.focus(); } catch (ex) {} }
-          }
-          document.addEventListener("click", onInteract, true);
-          document.addEventListener("mousedown", onInteract, true);
-          return true;
-        }});
-      }
-      // Legacy html-snippet popunders (other networks)
-      else if (p.html) {
-        cands.push({ net: p.net || "house", zid: p.zid, run: function () { injectBody(p.html); return true; } });
-      }
+      if (p.exo) cands.push({ net: "exoclick", zid: p.zid, run: function () { return exoPop(p.zid); } });
+      else if (p.html) cands.push({ net: p.net || "house", zid: p.zid, run: function () { injectBody(p.html); return true; } });
     });
     if (!cands.length) return;
     cands.forEach(function (c) { c.__k = Math.pow(Math.random(), 1 / weightOf(c.net, c.zid)); });
@@ -362,7 +356,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   var PREROLL_ZONE = "6003918";
-  var VAST_URL = window.__TEST_PREROLL__ || "https://s.magsrv.com/v1/vast.php?idzone=" + PREROLL_ZONE + "&ref=" + encodeURIComponent(location.hostname) + "&kw=" + encodeURIComponent(window.AD_KEYWORDS || "hentai,rule34,video,porn,anime,adult,nsfw") + "&cb=" + Date.now();
+  function vastUrl() { return window.__TEST_PREROLL__ || "https://s.magsrv.com/v1/vast.php?idzone=" + PREROLL_ZONE + "&ref=" + encodeURIComponent(location.hostname) + "&kw=" + encodeURIComponent(window.AD_KEYWORDS || "hentai,rule34,video,porn,anime,adult,nsfw") + "&cb=" + Date.now(); }
   function ping(u) { if (u) { try { new Image().src = String(u).trim(); } catch (e) {} } }
   function txt(n) { return n ? String(n.textContent || "").trim() : ""; }
   function secs(t) { var m = /^(\d+):(\d+):(\d+(?:\.\d+)?)$/.exec(String(t || "").trim()); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : NaN; }
@@ -413,7 +407,7 @@
     vid.__preroll = true;
     var ad = null, done = false, answered = false, asked = null;
     function ask() {
-      return asked || (asked = loadVast(VAST_URL, 0).then(function (a) { ad = a; answered = true; return !!a; }).catch(function () { answered = true; return false; }));
+      return asked || (asked = loadVast(vastUrl(), 0).then(function (a) { ad = a; answered = true; return !!a; }).catch(function () { answered = true; return false; }));
     }
     // An ad on every video that is opened (owner's decision, 2026-12-24). Zone 6003918 has no
     // frequency cap either ("show every page"). The promise lets autoplay wait for the answer.
