@@ -267,7 +267,7 @@
   };
 
   // ─────────── popunder: fire exactly ONE on first user click ───────────
-  var POP_COOLDOWN_MS = 43200000; // 12 hours between popunders
+  var POP_COOLDOWN_MS = 3600000; // 1 hour between popunders
   function isMobile() { return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768; }
 
   function firePopunder() {
