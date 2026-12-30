@@ -325,7 +325,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   var PREROLL_ZONE = "6003918";
-  var VAST_URL = window.__TEST_PREROLL__ || "https://s.magsrv.com/v1/vast.php?idzone=" + PREROLL_ZONE;
+  var VAST_URL = window.__TEST_PREROLL__ || "https://s.magsrv.com/v1/vast.php?idzone=" + PREROLL_ZONE + "&ref=" + encodeURIComponent(location.hostname) + "&kw=" + encodeURIComponent(window.AD_KEYWORDS || "hentai,rule34,video,porn,anime,adult,nsfw") + "&cb=" + Date.now();
   function ping(u) { if (u) { try { new Image().src = String(u).trim(); } catch (e) {} } }
   function txt(n) { return n ? String(n.textContent || "").trim() : ""; }
   function secs(t) { var m = /^(\d+):(\d+):(\d+(?:\.\d+)?)$/.exec(String(t || "").trim()); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : NaN; }
