@@ -58,9 +58,10 @@
     headSnippets: [],
     // Popunder — engine fires EXACTLY ONE (never stack). TrafficStars auto-included when
     // its spot is set; add others as { net:"juicyads", html:"<pop code>" }.
+    // ExoClick popunders use redirect URLs, NOT banner <ins> tags.
     popunder: [
-      { net: "exoclick", zid: "6152170", html: '<script type="text/javascript" src="https://a.magsrv.com/ad-provider.js"></script><ins class="eas6a97888e2" data-zoneid="6152170"></ins><script>(AdProvider = window.AdProvider || []).push({"serve": {}});</script>' },
-      { net: "exoclick", zid: "6152166", html: '<script type="text/javascript" src="https://a.magsrv.com/ad-provider.js"></script><ins class="eas6a97888e2" data-zoneid="6152166"></ins><script>(AdProvider = window.AdProvider || []).push({"serve": {}});</script>' }
+      { net: "exoclick", zid: "6152170", device: "desktop", url: "https://s.pemsrv.com/v1/link.php?cat=&idzone=6152170&type=8" },
+      { net: "exoclick", zid: "6152166", device: "mobile",  url: "https://s.pemsrv.com/v1/link.php?cat=&idzone=6152166&type=8" }
     ]
   };
   var CFG = window.AD_CONFIG;
@@ -265,14 +266,50 @@
     o.observe(el);
   };
 
-  // ─────────── popunder: fire exactly ONE, weighted ───────────
+  // ─────────── popunder: fire exactly ONE on first user click ───────────
+  var POP_COOLDOWN_MS = 43200000; // 12 hours between popunders
+  function isMobile() { return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768; }
+
   function firePopunder() {
+    // Check cooldown
+    var lastPop = 0;
+    try { lastPop = parseInt(localStorage.getItem("_popT"), 10) || 0; } catch (e) {}
+    if (Date.now() - lastPop < POP_COOLDOWN_MS) return;
+
+    // Build candidate list: TrafficStars if configured, then ExoClick URL-based pops
     var cands = [];
     if (tsOn("popunder")) cands.push({ net: "trafficstars", zid: ts.spots.popunder, run: tsPopunder });
+    var mobile = isMobile();
     (CFG.popunder || []).forEach(function (p) {
       if (!p) return;
-      if (p.net === "trafficstars") return;                 // already handled above
-      if (p.html) cands.push({ net: p.net || "house", zid: p.zid, run: function () { injectBody(p.html); return true; } });
+      if (p.net === "trafficstars") return;
+      // Device filter: desktop pop only on desktop, mobile pop only on mobile
+      if (p.device === "desktop" && mobile) return;
+      if (p.device === "mobile" && !mobile) return;
+      // URL-based popunder (ExoClick redirect)
+      if (p.url) {
+        cands.push({ net: p.net || "house", zid: p.zid, run: function () {
+          // Open popunder on first user click
+          var fired = false;
+          function onInteract(e) {
+            if (fired) return;
+            fired = true;
+            document.removeEventListener("click", onInteract, true);
+            document.removeEventListener("mousedown", onInteract, true);
+            try { localStorage.setItem("_popT", String(Date.now())); } catch (ex) {}
+            // Open the popunder behind the current window
+            var w = window.open(p.url, "_blank");
+            if (w) { try { w.blur(); window.focus(); } catch (ex) {} }
+          }
+          document.addEventListener("click", onInteract, true);
+          document.addEventListener("mousedown", onInteract, true);
+          return true;
+        }});
+      }
+      // Legacy html-snippet popunders (other networks)
+      else if (p.html) {
+        cands.push({ net: p.net || "house", zid: p.zid, run: function () { injectBody(p.html); return true; } });
+      }
     });
     if (!cands.length) return;
     cands.forEach(function (c) { c.__k = Math.pow(Math.random(), 1 / weightOf(c.net, c.zid)); });
