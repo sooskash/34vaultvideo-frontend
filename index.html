@@ -570,11 +570,18 @@ function appendCards(slice,favs){
       grid.appendChild(adDiv);
       (function(id,r){
         window.onAdsReady(function(){
-          var kw=window.AD_KEYWORDS||"hentai,rule34,video,porn,anime,adult,nsfw";
-          // Blend as a card — multi-format is 300×250 banner (fits our card), served
-          // from ExoClick's 34vaultvideo multi-format zone. Native widget is reserved
-          // for the standalone "Recommended" rail below the grid where it has room.
-          if(window.injectMultiformat) injectMultiformat(id,"grid_mf",kw);
+          var kw=window.AD_KEYWORDS||"";
+          // Lazy-load below-fold ads so we don't waste impressions users never see.
+          // First slot loads immediately (above fold), rest lazy-load on scroll.
+          // Alternate between multiformat (banner) and native widget for variety.
+          var inject = function(){
+            if(r%2===0 && window.injectMultiformat) injectMultiformat(id,"grid_mf",kw);
+            else if(window.injectRecommendationWidget) injectRecommendationWidget(id,"grid_native",kw);
+            else if(window.injectMultiformat) injectMultiformat(id,"grid_mf",kw);
+          };
+          if(r===0) inject(); // first slot: immediate (visible above fold)
+          else if(window.lazyInject) lazyInject(id, inject); // rest: lazy
+          else inject();
         });
       })(adId, slot);
     }

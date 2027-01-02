@@ -394,7 +394,11 @@ async function load(){
       <div class="ad-slot" id="watchAdSlot"></div>
       <div class="ad-slot" id="outstreamSlot" style="margin-top:16px"></div>
       </div></div>
-      <aside class="w-side"><h2>Watch next</h2><div class="rel" id="moreGrid"></div></aside>
+      <aside class="w-side">
+        <div class="ad-slot" id="sidebarAdSlot" style="margin-bottom:16px"></div>
+        <h2>Watch next</h2><div class="rel" id="moreGrid"></div>
+        <div class="ad-slot" id="sidebarAdSlot2" style="margin-top:16px"></div>
+      </aside>
     </div>
     `;
 
@@ -1190,9 +1194,17 @@ async function load(){
     if(window.ADS_ENABLED){
       window.onAdsReady(function(){
         var kw=window.AD_KEYWORDS;
+        // Below-video banner — loads immediately (high viewability, user just watched the video)
         if(window.injectMultiformat) injectMultiformat("watchAdSlot","watch_mf",kw);
         else if(window.injectRecommendationWidget) injectRecommendationWidget("watchAdSlot","watch_native",kw);
-        if(window.injectOutstreamVideo) injectOutstreamVideo("outstreamSlot","watch_outstream",kw);
+        // Outstream video — lazy-load (below fold, only load when user scrolls to it)
+        if(window.lazyInject) lazyInject("outstreamSlot",function(){ if(window.injectOutstreamVideo) injectOutstreamVideo("outstreamSlot","watch_outstream",kw); });
+        else if(window.injectOutstreamVideo) injectOutstreamVideo("outstreamSlot","watch_outstream",kw);
+        // Sidebar ads (desktop only — high viewability while browsing related videos)
+        if(window.innerWidth>=1020){
+          if(window.injectMultiformat) injectMultiformat("sidebarAdSlot","sidebar_mf",kw);
+          if(window.lazyInject) lazyInject("sidebarAdSlot2",function(){ if(window.injectRecommendationWidget) injectRecommendationWidget("sidebarAdSlot2","sidebar_native",kw); });
+        }
       });
     }
 

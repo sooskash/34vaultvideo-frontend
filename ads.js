@@ -331,7 +331,7 @@
     if (exoOn("interstitial") && !onReader && window.innerWidth < 900) {
       var pv = 0; try { pv = (parseInt(sessionStorage.getItem("_pv"), 10) || 0) + 1; sessionStorage.setItem("_pv", String(pv)); } catch (e) {}
       var last = 0; try { last = parseInt(localStorage.getItem("_fsT"), 10) || 0; } catch (e) {}
-      if (pv >= 2 && (Date.now() - last) > 900000) {
+      if (pv >= 2 && (Date.now() - last) > 300000) {  // 5 min cooldown (was 15 min)
         try { localStorage.setItem("_fsT", String(Date.now())); } catch (e) {}
         var el = document.createElement("div"); el.id = "_fsm"; el.style.display = "none"; document.body.appendChild(el);
         setTimeout(function () { exoIns("_fsm", "interstitial"); }, 2500);
