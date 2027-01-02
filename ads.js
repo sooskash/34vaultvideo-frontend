@@ -66,7 +66,7 @@
   };
   var CFG = window.AD_CONFIG;
   var API = window.__API__ || "";
-  var KW_DEFAULT = "hentai,rule34,video,porn,anime,adult,nsfw";
+  var KW_DEFAULT = "hentai,rule34,video,porn,anime,adult,nsfw,cartoon,ai,3d,animation,manga,ecchi,waifu,cosplay,fanart,gaming,genshin,pokemon,furry";
   function kw(x) { var b = window.AD_KEYWORDS || KW_DEFAULT; return x ? x + "," + b : b; }
   var onReader = /watch/.test(location.pathname);
 
@@ -356,7 +356,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   var PREROLL_ZONE = "6003918";
-  function vastUrl() { return window.__TEST_PREROLL__ || "https://s.magsrv.com/v1/vast.php?idzone=" + PREROLL_ZONE + "&ref=" + encodeURIComponent(location.hostname) + "&kw=" + encodeURIComponent(window.AD_KEYWORDS || "hentai,rule34,video,porn,anime,adult,nsfw") + "&cb=" + Date.now(); }
+  function vastUrl() { return window.__TEST_PREROLL__ || "https://s.magsrv.com/v1/vast.php?idzone=" + PREROLL_ZONE + "&ref=" + encodeURIComponent(location.hostname) + "&kw=" + encodeURIComponent(window.AD_KEYWORDS || KW_DEFAULT) + "&cb=" + Date.now(); }
   function ping(u) { if (u) { try { new Image().src = String(u).trim(); } catch (e) {} } }
   function txt(n) { return n ? String(n.textContent || "").trim() : ""; }
   function secs(t) { var m = /^(\d+):(\d+):(\d+(?:\.\d+)?)$/.exec(String(t || "").trim()); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : NaN; }
