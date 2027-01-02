@@ -391,8 +391,8 @@ async function load(){
         if(!all.length) return "";
         const n=12, more=all.length-n;
         return `<div class="v-tags" id="vTags">${all.map((h,i)=>i<n?h:h.replace('class="v-tag','class="xtra v-tag')).join("")}${more>0?`<button type="button" class="v-tag more" id="vMore">${more} more</button>`:""}</div>`; })()}
-      <div class="ad-slot" id="watchAdSlot"></div>
       <div class="ad-slot" id="outstreamSlot" style="margin-top:16px"></div>
+      <div class="ad-slot" id="watchAdSlot" style="margin-top:16px"></div>
       </div></div>
       <aside class="w-side">
         <div class="ad-slot" id="sidebarAdSlot" style="margin-bottom:16px"></div>
@@ -1194,12 +1194,18 @@ async function load(){
     if(window.ADS_ENABLED){
       window.onAdsReady(function(){
         var kw=window.AD_KEYWORDS;
-        // Below-video banner — loads immediately (high viewability, user just watched the video)
-        if(window.injectMultiformat) injectMultiformat("watchAdSlot","watch_mf",kw);
-        else if(window.injectRecommendationWidget) injectRecommendationWidget("watchAdSlot","watch_native",kw);
-        // Outstream video — lazy-load (below fold, only load when user scrolls to it)
-        if(window.lazyInject) lazyInject("outstreamSlot",function(){ if(window.injectOutstreamVideo) injectOutstreamVideo("outstreamSlot","watch_outstream",kw); });
-        else if(window.injectOutstreamVideo) injectOutstreamVideo("outstreamSlot","watch_outstream",kw);
+        // Outstream video — #1 earner, placed right after tags for high viewability.
+        // Loads immediately — users naturally scroll past tags after watching.
+        if(window.injectOutstreamVideo) injectOutstreamVideo("outstreamSlot","watch_outstream",kw);
+        // Banner/native below outstream — lazy-load (further down, load on scroll)
+        if(window.lazyInject) lazyInject("watchAdSlot",function(){
+          if(window.injectMultiformat) injectMultiformat("watchAdSlot","watch_mf",kw);
+          else if(window.injectRecommendationWidget) injectRecommendationWidget("watchAdSlot","watch_native",kw);
+        });
+        else {
+          if(window.injectMultiformat) injectMultiformat("watchAdSlot","watch_mf",kw);
+          else if(window.injectRecommendationWidget) injectRecommendationWidget("watchAdSlot","watch_native",kw);
+        }
         // Sidebar ads (desktop only — high viewability while browsing related videos)
         if(window.innerWidth>=1020){
           if(window.injectMultiformat) injectMultiformat("sidebarAdSlot","sidebar_mf",kw);
