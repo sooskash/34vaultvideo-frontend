@@ -71,14 +71,39 @@
 
 /* Ads */
 .ad-row{grid-column:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;overflow:hidden;margin:0!important;text-align:center}
-.ad-row:not(:empty)::after,.ad-slot:not(:empty)::after{content:"Ad";font-size:13px;color:var(--dim);margin-top:4px}
+.ad-row:not(:empty)::after,.ad-slot:not(:empty)::after{content:"Ad";font-size:11px;color:var(--dim);margin-top:2px;opacity:.5}
 .ad-row ins,.ad-row iframe,.ad-row>div{max-width:100%!important}
 .ad-row:empty,.ad-slot:empty{display:none!important}
 @media(max-width:699px){.ad-row{grid-column:1/-1}}
-/* columns narrower than a 300px banner: give the ad two, so none of it is cut off */
 @media(min-width:700px) and (max-width:1019px),(min-width:1180px) and (max-width:1339px){.grid{grid-auto-flow:row dense}.grid>.ad-row{grid-column:span 2}}
 .ad-slot{margin:22px 0 0;text-align:center}
 .ad-slot>*{margin:0 auto}
+
+/* Promotional Content section — native ads styled like content */
+.promo-section{margin:24px 0 0;padding:0}
+.promo-section h3{font-size:14px;color:var(--sub);font-weight:600;margin:0 0 12px;text-transform:uppercase;letter-spacing:.5px;opacity:.7}
+.promo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:700px){.promo-grid{grid-template-columns:repeat(3,1fr);gap:16px}}
+@media(min-width:1180px){.promo-grid{grid-template-columns:repeat(4,1fr);gap:18px}}
+.promo-grid ins,.promo-grid>div{min-width:0;overflow:hidden;border-radius:6px}
+
+/* Native widget restyled to match video cards */
+.ad-native{text-align:left}
+.ad-native ins{display:block!important;width:100%!important}
+.ad-native::after{content:none!important}
+/* ExoClick native widget CSS overrides — make thumbnails look like video cards */
+.ad-native .widget-item,.ad-native .native-item{border-radius:6px!important;overflow:hidden!important;background:var(--ink)!important;border:none!important;margin:0!important;padding:0!important}
+.ad-native .widget-item img,.ad-native .native-item img{width:100%!important;aspect-ratio:16/9!important;object-fit:cover!important;border-radius:6px 6px 0 0!important;display:block!important}
+.ad-native .widget-item .title,.ad-native .native-item .title{font-size:14px!important;font-weight:600!important;line-height:1.32!important;color:var(--text)!important;padding:8px 10px 4px!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+.ad-native .widget-item .description,.ad-native .native-item .description{font-size:12.5px!important;color:var(--sub)!important;padding:0 10px 8px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+
+/* In-feed native ad card — blends with video grid */
+.ad-card{min-width:0;overflow:hidden}
+.ad-card ins{display:block!important;width:100%!important}
+.ad-card .widget-item,.ad-card .native-item{border-radius:6px!important;overflow:hidden!important;background:transparent!important;border:none!important;margin:0!important;padding:0!important}
+.ad-card .widget-item img,.ad-card .native-item img{width:100%!important;aspect-ratio:16/9!important;object-fit:cover!important;border-radius:6px!important;display:block!important}
+.ad-card .widget-item .title,.ad-card .native-item .title{font-size:14.5px!important;font-weight:600!important;line-height:1.32!important;color:var(--text)!important;margin:9px 0 0!important;padding:0!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+.ad-card .widget-item .description,.ad-card .native-item .description{font-size:13px!important;color:var(--sub)!important;margin-top:4px!important;padding:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 
 /* Loading, empty, error */
 .sk-c{aspect-ratio:16/9;border-radius:6px;background:var(--surface)}

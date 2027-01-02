@@ -259,6 +259,40 @@
   };
   window.injectTSNative = function (elId) { tsNative(elId); };
   window.injectRawSnippet = injectRaw;
+
+  // Native ad styled as a video card — blends into the grid
+  window.injectNativeCard = function (elId, sub, keywords) {
+    var el = document.getElementById(elId); if (!el) return;
+    el.classList.add("ad-card");
+    serveWeighted(elId, [
+      { net: "exoclick", zid: exoZid("native"), run: function () { return exoIns(elId, "native", keywords); } },
+      { net: "juicyads", zid: ja.zones && ja.zones.native, run: function () { return jaIns(elId, "native"); } },
+      { net: "trafficstars", zid: ts.spots && ts.spots.native, run: function () { return tsNative(elId); } }
+    ].concat(rawCands("native")));
+  };
+
+  // Promotional Content section — native ads in a labeled grid (like hdporncomics)
+  window.injectPromoSection = function (parentId, keywords) {
+    var parent = document.getElementById(parentId); if (!parent) return;
+    var section = document.createElement("div");
+    section.className = "promo-section";
+    section.innerHTML = '<h3>Promotional Content</h3><div class="promo-grid" id="' + parentId + '_promoGrid"></div>';
+    parent.appendChild(section);
+    var grid = section.querySelector(".promo-grid");
+    // Inject 2 native ad slots styled as content cards
+    for (var i = 0; i < 2; i++) {
+      var slot = document.createElement("div");
+      slot.className = "ad-native";
+      slot.id = parentId + "_promo" + i;
+      grid.appendChild(slot);
+      (function (sid) {
+        serveWeighted(sid, [
+          { net: "exoclick", zid: exoZid("native"), run: function () { return exoIns(sid, "native", keywords); } },
+          { net: "trafficstars", zid: ts.spots && ts.spots.native, run: function () { return tsNative(sid); } }
+        ].concat(rawCands("native")));
+      })(slot.id);
+    }
+  };
   window.lazyInject = function (elId, fn) {
     var el = document.getElementById(elId); if (!el) return;
     if (!window.IntersectionObserver) return fn();

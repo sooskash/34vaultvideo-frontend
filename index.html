@@ -571,16 +571,16 @@ function appendCards(slice,favs){
       (function(id,r){
         window.onAdsReady(function(){
           var kw=window.AD_KEYWORDS||"";
-          // Lazy-load below-fold ads so we don't waste impressions users never see.
-          // First slot loads immediately (above fold), rest lazy-load on scroll.
-          // Alternate between multiformat (banner) and native widget for variety.
+          // Native card ads blend into the grid like content thumbnails (hdporncomics style).
+          // First slot immediate (above fold), rest lazy-load on scroll.
+          // Alternate: native card (looks like video) / multiformat banner for variety.
           var inject = function(){
-            if(r%2===0 && window.injectMultiformat) injectMultiformat(id,"grid_mf",kw);
-            else if(window.injectRecommendationWidget) injectRecommendationWidget(id,"grid_native",kw);
+            if(r%2===0 && window.injectNativeCard) injectNativeCard(id,"grid_native",kw);
             else if(window.injectMultiformat) injectMultiformat(id,"grid_mf",kw);
+            else if(window.injectNativeCard) injectNativeCard(id,"grid_native",kw);
           };
-          if(r===0) inject(); // first slot: immediate (visible above fold)
-          else if(window.lazyInject) lazyInject(id, inject); // rest: lazy
+          if(r===0) inject();
+          else if(window.lazyInject) lazyInject(id, inject);
           else inject();
         });
       })(adId, slot);

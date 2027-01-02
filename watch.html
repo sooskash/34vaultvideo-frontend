@@ -393,6 +393,7 @@ async function load(){
         return `<div class="v-tags" id="vTags">${all.map((h,i)=>i<n?h:h.replace('class="v-tag','class="xtra v-tag')).join("")}${more>0?`<button type="button" class="v-tag more" id="vMore">${more} more</button>`:""}</div>`; })()}
       <div class="ad-slot" id="outstreamSlot" style="margin-top:16px"></div>
       <div class="ad-slot" id="watchAdSlot" style="margin-top:16px"></div>
+      <div id="promoArea"></div>
       </div></div>
       <aside class="w-side">
         <div class="ad-slot" id="sidebarAdSlot" style="margin-bottom:16px"></div>
@@ -1206,6 +1207,9 @@ async function load(){
           if(window.injectMultiformat) injectMultiformat("watchAdSlot","watch_mf",kw);
           else if(window.injectRecommendationWidget) injectRecommendationWidget("watchAdSlot","watch_native",kw);
         }
+        // "Promotional Content" section — native ads styled like content cards (like hdporncomics)
+        if(window.lazyInject) lazyInject("promoArea",function(){ if(window.injectPromoSection) injectPromoSection("promoArea",kw); });
+        else if(window.injectPromoSection) injectPromoSection("promoArea",kw);
         // Sidebar ads (desktop only — high viewability while browsing related videos)
         if(window.innerWidth>=1020){
           if(window.injectMultiformat) injectMultiformat("sidebarAdSlot","sidebar_mf",kw);
