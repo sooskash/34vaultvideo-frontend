@@ -118,7 +118,7 @@
   function exoProvider(host) {
     host = host || "a.magsrv.com";
     if (document.querySelector('script[src="https://' + host + '/ad-provider.js"]')) return;
-    var s = document.createElement("script"); s.async = true; s.src = "https://" + host + "/ad-provider.js"; document.head.appendChild(s);
+    var s = document.createElement("script"); s.async = true; s.src = "https://" + host + "/ad-provider.js"; s.referrerPolicy = "strict-origin-when-cross-origin"; document.head.appendChild(s);
   }
   function exoServe() { (window.AdProvider = window.AdProvider || []).push({ serve: {} }); }
   // Keep 250px free while an ad loads and give it back after 7 s if nothing came. If the ad turns up
@@ -288,7 +288,7 @@
     window.ad_tags = kw();
     window.ad_should_fire = function () { return !inFullscreen(); };
     var s = document.createElement("script");
-    s.type = "application/javascript"; s.src = "https://a.pemsrv.com/popunder1000.js";
+    s.type = "application/javascript"; s.src = "https://a.pemsrv.com/popunder1000.js"; s.referrerPolicy = "strict-origin-when-cross-origin";
     document.body.appendChild(s);
     return true;
   }
